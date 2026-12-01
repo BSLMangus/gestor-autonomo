@@ -30,9 +30,9 @@ import {
   resolveQuoteAdvancePolicy,
 } from "../../core/fiscal/fiscalEngine";
 import type { PdfPort } from "../../core/ports/mediaPorts";
-import { sanitizeQuoteItemDescription } from "../../core/text/quoteDescriptionSanitizer";
 import { ConfirmDeleteDialog } from "../../ui/ConfirmDeleteDialog";
 import { getBillingModeBadgeLabel } from "../jobs/BillingModeSelector";
+import { DocumentLinesBlocks } from "./DocumentLinesBlocks";
 import { PAYMENT_METHOD_LABELS } from "./QuotePaymentValidityEditor";
 
 interface QuoteDetailViewProps {
@@ -646,51 +646,11 @@ export function QuoteDetailView({
               : "Este presupuesto no tiene partidas registradas."}
           </div>
         ) : (
-          <div className="space-y-2">
-            {items.map((item, idx) => {
-              const cleanDescription = sanitizeQuoteItemDescription(item.description, {
-                knownPricesCents: [item.unit_price_cents, item.line_subtotal_cents],
-              });
-              return (
-                <div
-                  key={item.id}
-                  data-testid={`quote-detail-line-${idx}`}
-                  className="w-full max-w-full overflow-hidden rounded-xl border border-[#E5DFD2] bg-[#FFFDF7]/90 p-3"
-                >
-                  {isLaborOnly ? (
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-[13px] font-semibold text-[#2C2621] leading-snug">
-                        {cleanDescription}
-                      </div>
-                      <span className="shrink-0 rounded-full bg-[#EAE5D9] border border-[#E5DFD2] px-2 py-0.5 text-[10px] font-semibold text-[#3D352E]">
-                        {item.category}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="break-words [overflow-wrap:anywhere] text-[13px] font-semibold text-[#2C2621] leading-snug">
-                          {cleanDescription}
-                        </div>
-                        <span className="inline-flex rounded-full bg-[#EAE5D9] border border-[#E5DFD2] px-2 py-0.5 text-[10px] font-semibold text-[#3D352E]">
-                          {item.category}
-                        </span>
-                      </div>
-                      <div className="shrink-0 text-right space-y-0.5">
-                        <div className="font-mono font-mono-nums text-[11px] text-[#6B6860] tabular-nums">
-                          {formatThousandthsEs(item.quantity_thousandths)} {item.unit} ×{" "}
-                          {formatCentsEs(item.unit_price_cents)}
-                        </div>
-                        <div className="font-mono font-mono-nums text-[13px] font-bold text-[#2C2621] tabular-nums">
-                          {formatCentsEs(item.line_subtotal_cents)}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <DocumentLinesBlocks
+            items={items}
+            isLaborOnly={isLaborOnly}
+            testIdPrefix="quote-detail-blocks"
+          />
         )}
 
         {/* Desglose económico */}

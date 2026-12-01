@@ -20,6 +20,7 @@ export type AppRoute =
   | { name: "fiscal" }
   | { name: "activity" }
   | { name: "pricing" }
+  | { name: "materials" }
   | { name: "settings"; section?: "general" | "personalizacion" };
 
 export function parseHashToRoute(rawHash: string): AppRoute {
@@ -122,6 +123,9 @@ export function parseHashToRoute(rawHash: string): AppRoute {
   if (normalized === "/tarifario" || normalized === "/personalizacion") {
     return { name: "pricing" };
   }
+  if (normalized === "/materiales") {
+    return { name: "materials" };
+  }
   if (normalized === "/ajustes/personalizacion") {
     return { name: "settings", section: "personalizacion" };
   }
@@ -172,6 +176,8 @@ export function routeToHash(route: AppRoute): string {
       return "#/actividad";
     case "pricing":
       return "#/tarifario";
+    case "materials":
+      return "#/materiales";
     case "settings":
       return route.section === "personalizacion"
         ? "#/ajustes/personalizacion"
@@ -240,6 +246,8 @@ export function getRouteTitle(route: AppRoute): string {
       return "Actividad";
     case "pricing":
       return "Personalización y Tarifario";
+    case "materials":
+      return "Materiales";
     case "settings":
       return route.section === "personalizacion" ? "Ajustes · Personalización" : "Ajustes";
   }

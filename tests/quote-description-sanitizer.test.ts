@@ -132,7 +132,7 @@ describe("Sanitización de descripciones de partidas y precios embebidos", () =>
       );
 
       expect(res.client_query).toBe("Laura");
-      expect(res.lines).toEqual([
+      expect(res.lines).toMatchObject([
         {
           quantity_thousandths: 1000,
           unit: "ud",
@@ -156,7 +156,7 @@ describe("Sanitización de descripciones de partidas y precios embebidos", () =>
 
     it("limpia líneas OCR multicolumna y precios entre paréntesis conservando especificaciones técnicas", () => {
       const multiCol = parseQuoteLinesAndMeta("2 ud Cambio grifo 89,00 € 178,00 €");
-      expect(multiCol.lines).toEqual([
+      expect(multiCol.lines).toMatchObject([
         {
           quantity_thousandths: 2000,
           unit: "ud",
@@ -168,7 +168,7 @@ describe("Sanitización de descripciones de partidas y precios embebidos", () =>
       const paren = parseQuoteLinesAndMeta(
         "Presupuesto: 3 m2 Alicatado baño (45 €/m2); Cable 3x2,5mm² por 42,50€; Caja 10x10 IP65 (15€)"
       );
-      expect(paren.lines).toEqual([
+      expect(paren.lines).toMatchObject([
         {
           quantity_thousandths: 3000,
           unit: "m2",
@@ -240,7 +240,7 @@ describe("Sanitización de descripciones de partidas y precios embebidos", () =>
       expect(capturedPrompt).toContain(
         "En quote_lines[].description incluye ÚNICAMENTE el concepto limpio de la tarea o partida; NUNCA incluyas precios, importes ni símbolos € o EUR."
       );
-      expect(res.entities.quote_lines).toEqual([
+      expect(res.entities.quote_lines).toMatchObject([
         {
           quantity_thousandths: 1000,
           unit: "ud",

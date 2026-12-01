@@ -1,6 +1,6 @@
 import { deriveFiscalQuarter, getLocalTodayIso, isValidIsoDate } from "../../fiscal/dateQuarter";
 import type { PdfInvoiceDocumentInput, PdfPort } from "../../ports/mediaPorts";
-import { deriveInvoiceAdvancePercent } from "../../fiscal/fiscalEngine";
+import { computeQuoteTotalsByBillingMode, deriveInvoiceAdvancePercent } from "../../fiscal/fiscalEngine";
 import type {
   InvoiceRow,
   JobRow,
@@ -9,6 +9,7 @@ import type {
   QuoteRow,
   SqliteExecutor,
 } from "../../contracts/types";
+import { QuotesRepository } from "./quotesRepo";
 import { rewindSequenceIfLatest } from "./settingsRepo";
 
 export class InvoicesRepository {
@@ -128,11 +129,33 @@ export class InvoicesRepository {
       [invoice.job_id]
     );
     const job = jobRows[0];
-    const quoteRows = await this.executor.query<QuoteRow>(
-      `SELECT * FROM quotes WHERE id = ? LIMIT 1`,
-      [invoice.quote_id]
-    );
-    const quote = quoteRows[0];
+    const quotesRepo = new QuotesRepository(this.executor);
+    const quote = (
+      await this.executor.query<QuoteRow>(`SELECT * FROM quotes WHERE id = ? LIMIT 1`, [
+        invoice.quote_id,
+      ])
+    )[0];
+    const quoteItems = quote ? await quotesRepo.getItems(quote.id) : [];
+    const billingMode = quote?.modalidad_cobro ?? job?.modalidad_cobro ?? "solo_partidas";
+    const laborSubMode = quote?.solo_mano_obra_submodo ?? job?.solo_mano_obra_submodo ?? "por_horas";
+    const laborHoursThousandths =
+      quote?.horas_estimadas_thousandths ?? job?.horas_estimadas_thousandths ?? 0;
+    const hourlyRateCents =
+      quote?.tarifa_hora_cents !== undefined
+        ? quote.tarifa_hora_cents
+        : (job?.tarifa_hora_cents ?? null);
+    const manoObraFijaCents = quote?.mano_obra_fija_cents ?? job?.mano_obra_fija_cents ?? 0;
+    const quoteTotals = quote
+      ? computeQuoteTotalsByBillingMode({
+          billingMode,
+          laborSubMode,
+          lines: quoteItems,
+          vatRate: quote.vat_rate,
+          horasEstimadasThousandths: laborHoursThousandths,
+          tarifaHoraCents: hourlyRateCents,
+          manoObraFijaCents,
+        })
+      : null;
     const settingsRows = await this.executor.query<{
       emitter_phone: string;
       emitter_email?: string;
@@ -196,6 +219,20 @@ export class InvoicesRepository {
       advanceDeductedBaseCents: invoice.advance_deducted_base_cents,
       advanceDeductedVatCents: invoice.advance_deducted_vat_cents,
       notes: invoice.notes,
+      billingMode,
+      laborSubMode,
+      laborHoursThousandths,
+      hourlyRateCents,
+      laborCents: quoteTotals?.laborCents ?? 0,
+      lines: quoteItems.map((item) => ({
+        description: item.description,
+        unit: item.unit,
+        quantityThousandths: item.quantity_thousandths,
+        unitPriceCents: item.unit_price_cents,
+        lineSubtotalCents: item.line_subtotal_cents,
+        itemType: item.item_type === "material" ? "material" : "service",
+        showUnits: Number(item.show_units ?? 1) !== 0,
+      })),
       paymentStatus,
     };
 

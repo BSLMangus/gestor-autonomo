@@ -23,6 +23,26 @@ export interface ParsedQuoteLine {
   unit: string;
   description: string;
   explicit_price_cents: number | null;
+  item_type?: "service" | "material";
+  show_units?: boolean;
+  explicit_quantity?: boolean;
+}
+
+const SERVICE_LINE_CUE_RX =
+  /\b(instalacion|instalar|cambio|cambiar|sustitucion|sustituir|revision|revisar|reparacion|reparar|montaje|montar|pintar|alicatado|alicatar|desescombro|desmontaje|colocacion|colocar|mano\s+de\s+obra|desplazamiento|boletin|certificado|reforma|punto\s+de\s+luz|adecuacion|trabajos?|limpieza|alba[nñ]ileria|fontaneria|electricidad)\b/;
+
+const MATERIAL_LINE_CUE_RX =
+  /\b(sacos?|botes?|litros?|caldera|termo|termostato|radiador|kit\s+llave|llave\s+de\s+corte|latiguillo|tuberia|sifon|griferia|grifo|silicona|teflon|magnetotermico|diferencial|mecanismo|enchufe|cable|caja\s+de\s+empalme|foco|led|cemento|mortero|yeso|pladur|placa|azulejo|pavimento|rodapie|borada|pintura\s+plastica|imprimacion|masilla|aguaplast|cinta\s+de\s+carrocero|papel\s+protector|material(?:es)?|valvula|tubo)\b/;
+
+export function classifyQuoteLineItemType(description: string): "service" | "material" {
+  const norm = normalizeSpanishText(description);
+  if (SERVICE_LINE_CUE_RX.test(norm)) {
+    return "service";
+  }
+  if (MATERIAL_LINE_CUE_RX.test(norm)) {
+    return "material";
+  }
+  return "service";
 }
 
 export interface ParsedTicketFields {
@@ -436,8 +456,9 @@ export function parseQuoteLinesAndMeta(text: string): {
 
     let qty = 1;
     let unit = "ud";
+    let explicitQuantity = false;
     const qtyUnitMatch =
-      /^(un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|cuarenta|cincuenta|cien|medio|media|\d+(?:[.,]\d+)?)\s+(?:(m2|m²|ml|kg|lote|lotes|horas?|h|uds?|unidades?)\s+(?:de\s+)?)?(.+)$/i.exec(
+      /^(un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|cuarenta|cincuenta|cien|medio|media|\d+(?:[.,]\d+)?)\s+(?:(m2|m²|ml|m|kg|sacos?|botes?|litros?|l|lote|lotes|horas?|h|uds?\.?|unidades?)\s+(?:de\s+)?)?(.+)$/i.exec(
         working
       );
 
@@ -446,10 +467,15 @@ export function parseQuoteLinesAndMeta(text: string): {
       const parsedNum = parseNumberToken(qtyUnitMatch[1] ?? "");
       if (parsedNum !== null) {
         qty = parsedNum;
+        explicitQuantity = true;
         const rawUnit = (qtyUnitMatch[2] ?? "").toLowerCase();
         if (rawUnit === "m²" || rawUnit === "m2") unit = "m2";
         else if (rawUnit === "ml") unit = "ml";
+        else if (rawUnit === "m") unit = "m";
         else if (rawUnit === "kg") unit = "kg";
+        else if (rawUnit.startsWith("saco")) unit = "saco";
+        else if (rawUnit.startsWith("bote")) unit = "bote";
+        else if (rawUnit === "l" || rawUnit.startsWith("litro")) unit = "l";
         else if (rawUnit.startsWith("lote")) unit = "lote";
         else if (rawUnit === "h" || rawUnit.startsWith("hora")) unit = "h";
         else unit = "ud";
@@ -458,11 +484,15 @@ export function parseQuoteLinesAndMeta(text: string): {
     }
 
     if (description.length >= 2 && !isGarbageQuoteSegment(description)) {
+      const closedPriceWithoutQty = !explicitQuantity && explicitPriceCents !== null;
       lines.push({
         quantity_thousandths: Math.max(1, Math.round(qty * 1000)),
         unit,
         description,
         explicit_price_cents: explicitPriceCents,
+        item_type: classifyQuoteLineItemType(description),
+        ...(closedPriceWithoutQty ? { show_units: false } : {}),
+        explicit_quantity: explicitQuantity,
       });
     }
   }

@@ -1,5 +1,6 @@
 import schemaSql from "../../../docs/schema.sql?raw";
 import type { SqliteExecutor } from "../contracts/types";
+import { seedPredefinedMaterials } from "../pricing/predefinedMaterials";
 
 const FTS5_BOOLEAN_OPERATORS = new Set(["AND", "OR", "NOT", "NEAR"]);
 
@@ -267,6 +268,12 @@ async function rebuildLegacyQuotesTable(
 }
 
 async function rebuildLegacyQuoteItemsTable(executor: SqliteExecutor): Promise<void> {
+  const existingCols = await executor.query<{ name: string }>(`PRAGMA table_info(quote_items)`);
+  const hasShowUnits = existingCols.some((c) => c.name === "show_units");
+  const hasItemType = existingCols.some((c) => c.name === "item_type");
+  const showUnitsExpr = hasShowUnits ? "COALESCE(show_units, 1)" : "1";
+  const itemTypeExpr = hasItemType ? "COALESCE(item_type, 'service')" : "'service'";
+
   await executor.run("PRAGMA foreign_keys = OFF;");
   const fkState = await executor.query<{ foreign_keys: number }>("PRAGMA foreign_keys;");
   if (fkState[0] && Number(fkState[0].foreign_keys) !== 0) {
@@ -278,10 +285,10 @@ async function rebuildLegacyQuoteItemsTable(executor: SqliteExecutor): Promise<v
     await executor.inTransaction(async (tx) => {
       await tx.run("DROP TABLE IF EXISTS quote_items_migrated;");
       await tx.run(
-        "CREATE TABLE quote_items_migrated (id TEXT PRIMARY KEY, quote_id TEXT NOT NULL REFERENCES quotes(id) ON DELETE CASCADE, line_order INTEGER NOT NULL CHECK (line_order >= 0), catalog_item_id TEXT REFERENCES catalog_items(id) ON DELETE SET NULL, description TEXT NOT NULL CHECK (length(trim(description)) > 0), category TEXT NOT NULL DEFAULT 'General' CHECK (category IN ('Fontanería', 'Electricidad', 'Albañilería', 'Pintura', 'General')), unit TEXT NOT NULL DEFAULT 'ud' CHECK (length(trim(unit)) > 0), quantity_thousandths INTEGER NOT NULL CHECK (quantity_thousandths > 0), unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0), line_subtotal_cents INTEGER NOT NULL CHECK (line_subtotal_cents >= 0), UNIQUE (quote_id, line_order));"
+        "CREATE TABLE quote_items_migrated (id TEXT PRIMARY KEY, quote_id TEXT NOT NULL REFERENCES quotes(id) ON DELETE CASCADE, line_order INTEGER NOT NULL CHECK (line_order >= 0), catalog_item_id TEXT REFERENCES catalog_items(id) ON DELETE SET NULL, description TEXT NOT NULL CHECK (length(trim(description)) > 0), category TEXT NOT NULL DEFAULT 'General' CHECK (category IN ('Fontanería', 'Electricidad', 'Albañilería', 'Pintura', 'General')), unit TEXT NOT NULL DEFAULT 'ud' CHECK (length(trim(unit)) > 0), quantity_thousandths INTEGER NOT NULL CHECK (quantity_thousandths > 0), unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0), line_subtotal_cents INTEGER NOT NULL CHECK (line_subtotal_cents >= 0), show_units INTEGER NOT NULL DEFAULT 1 CHECK (show_units IN (0, 1)), item_type TEXT NOT NULL DEFAULT 'service' CHECK (item_type IN ('service', 'material')), UNIQUE (quote_id, line_order));"
       );
       await tx.run(
-        "INSERT INTO quote_items_migrated (id, quote_id, line_order, catalog_item_id, description, category, unit, quantity_thousandths, unit_price_cents, line_subtotal_cents) SELECT id, quote_id, line_order, catalog_item_id, description, category, unit, quantity_thousandths, unit_price_cents, line_subtotal_cents FROM quote_items;"
+        `INSERT INTO quote_items_migrated (id, quote_id, line_order, catalog_item_id, description, category, unit, quantity_thousandths, unit_price_cents, line_subtotal_cents, show_units, item_type) SELECT id, quote_id, line_order, catalog_item_id, description, category, unit, quantity_thousandths, unit_price_cents, line_subtotal_cents, ${showUnitsExpr}, ${itemTypeExpr} FROM quote_items;`
       );
       await tx.run("DROP TABLE quote_items;");
       await tx.run("ALTER TABLE quote_items_migrated RENAME TO quote_items;");
@@ -459,6 +466,11 @@ export async function initializeSchema(executor: SqliteExecutor): Promise<void> 
         `ALTER TABLE catalog_items ADD COLUMN materials_cents INTEGER NOT NULL DEFAULT 0 CHECK (materials_cents >= 0);`
       );
     }
+    if (!catalogCols.some((c) => c.name === "show_units_default")) {
+      await executor.run(
+        `ALTER TABLE catalog_items ADD COLUMN show_units_default INTEGER NOT NULL DEFAULT 1 CHECK (show_units_default IN (0, 1));`
+      );
+    }
   }
 
   const jobCols = await executor.query<{ name: string }>(`PRAGMA table_info(jobs)`);
@@ -548,6 +560,22 @@ export async function initializeSchema(executor: SqliteExecutor): Promise<void> 
   if (typeof qiTableSql === "string" && /unit_price_cents\s*>\s*0/.test(qiTableSql)) {
     await rebuildLegacyQuoteItemsTable(executor);
   }
+
+  const quoteItemCols = await executor.query<{ name: string }>(`PRAGMA table_info(quote_items)`);
+  if (quoteItemCols.length > 0) {
+    if (!quoteItemCols.some((c) => c.name === "show_units")) {
+      await executor.run(
+        `ALTER TABLE quote_items ADD COLUMN show_units INTEGER NOT NULL DEFAULT 1 CHECK (show_units IN (0, 1));`
+      );
+    }
+    if (!quoteItemCols.some((c) => c.name === "item_type")) {
+      await executor.run(
+        `ALTER TABLE quote_items ADD COLUMN item_type TEXT NOT NULL DEFAULT 'service' CHECK (item_type IN ('service', 'material'));`
+      );
+    }
+  }
+
+  await seedPredefinedMaterials(executor);
 }
 
 export function normalizeSqlParams(params: unknown[] | undefined): unknown[] {

@@ -9,6 +9,7 @@ import {
   Home,
   LogOut,
   MessageSquare,
+  Package,
   Plus,
   Settings,
   Sliders,
@@ -54,6 +55,7 @@ const DRAWER_MODULES: Array<{
   { id: "clients", label: "Clientes", route: { name: "clients" }, icon: Users },
   { id: "fiscal", label: "Hucha Fiscal", route: { name: "fiscal" }, icon: Calculator },
   { id: "pricing", label: "Personalización y Tarifario", route: { name: "pricing" }, icon: Sliders },
+  { id: "materials", label: "Materiales", route: { name: "materials" }, icon: Package },
   { id: "activity", label: "Actividad del asistente", route: { name: "activity" }, icon: Activity },
 ];
 

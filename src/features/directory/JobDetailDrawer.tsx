@@ -11,6 +11,7 @@ import type {
   JobRow,
   JobScheduleDeviationSummary,
   JobStatus,
+  QuoteItemRow,
   QuoteRow,
   ScheduleEntryRow,
   SiteLogRecord,
@@ -40,6 +41,7 @@ import {
   createDefaultBillingModeConfig,
   getBillingModeBadgeLabel,
 } from "../jobs/BillingModeSelector";
+import { DocumentLinesBlocks } from "../quotes/DocumentLinesBlocks";
 
 const FALLBACK_SCHEDULE_DEFAULTS: WorkScheduleDefaults = {
   work_days: [1, 2, 3, 4, 5],
@@ -141,6 +143,7 @@ export function JobDetailDrawer({
   const [job, setJob] = useState<JobRow | null>(null);
   const [client, setClient] = useState<ClientRow | null>(null);
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
+  const [activeQuoteItems, setActiveQuoteItems] = useState<QuoteItemRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [tickets, setTickets] = useState<ExpenseTicketRow[]>([]);
   const [siteLogs, setSiteLogs] = useState<SiteLogRecord[]>([]);
@@ -210,6 +213,13 @@ export function JobDetailDrawer({
     });
     setClient(cl);
     setQuotes(qList);
+    const activeQ = qList.find((q) => q.status !== "rechazado") ?? qList[0] ?? null;
+    if (activeQ) {
+      const qItems = await quotesRepo.getItems(activeQ.id);
+      setActiveQuoteItems(qItems);
+    } else {
+      setActiveQuoteItems([]);
+    }
     setInvoices(iList);
     setTickets(tRes.items);
     setSiteLogs(slList);
@@ -791,6 +801,18 @@ export function JobDetailDrawer({
                     <div className="text-[#6B6860]">Sin presupuestos emitidos aún.</div>
                   )}
                 </div>
+                {activeQuoteItems.length > 0 && (
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="text-[11px] font-semibold text-[#6B6860]">
+                      Desglose de partidas de la obra ({activeQuoteItems.length})
+                    </div>
+                    <DocumentLinesBlocks
+                      items={activeQuoteItems}
+                      isLaborOnly={job.modalidad_cobro === "solo_mano_obra"}
+                      testIdPrefix="job-detail-blocks"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>

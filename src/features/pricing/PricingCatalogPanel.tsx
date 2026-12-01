@@ -130,6 +130,7 @@ export function PricingCatalogPanel({
   const [formMaterialsInput, setFormMaterialsInput] = useState("0.00");
   const [formFixedPriceInput, setFormFixedPriceInput] = useState("38.00");
   const [formVatInput, setFormVatInput] = useState("21");
+  const [formShowUnitsDefault, setFormShowUnitsDefault] = useState(true);
 
   const [busy, setBusy] = useState(false);
   const [importingDocs, setImportingDocs] = useState(false);
@@ -209,6 +210,7 @@ export function PricingCatalogPanel({
     setFormMaterialsInput("0.00");
     setFormFixedPriceInput(centsToEurInput(hourlyRateCents));
     setFormVatInput(String(defaultVatRate));
+    setFormShowUnitsDefault(true);
     setShowCustomForm(false);
   };
 
@@ -224,6 +226,7 @@ export function PricingCatalogPanel({
     setFormMaterialsInput(centsToEurInput(item.materials_cents));
     setFormFixedPriceInput(centsToEurInput(item.unit_price_cents));
     setFormVatInput(String(item.default_vat_rate));
+    setFormShowUnitsDefault(Number(item.show_units_default ?? 1) !== 0);
     setShowCustomForm(true);
   };
 
@@ -254,6 +257,7 @@ export function PricingCatalogPanel({
           formMode === "hourly_plus_materials" ? eurToCents(formMaterialsInput) : 0,
         unit_price_cents: formLivePriceCents,
         default_vat_rate: Number.isFinite(vatNum) ? Math.max(0, Math.min(100, vatNum)) : 21,
+        show_units_default: formShowUnitsDefault,
       };
       if (editingItemId) {
         await repo.update(editingItemId, payload);
@@ -272,7 +276,10 @@ export function PricingCatalogPanel({
     }
   };
 
-  const handleConfirmActivateTemplate = async (customUnitPriceCents: number) => {
+  const handleConfirmActivateTemplate = async (
+    customUnitPriceCents: number,
+    showUnitsDefault: boolean
+  ) => {
     if (!templatePendingActivate) return;
     setErrorMsg(null);
     setStatusMsg(null);
@@ -281,7 +288,7 @@ export function PricingCatalogPanel({
       const res = await new CatalogRepository(executor).activatePredefinedTemplate(
         templatePendingActivate,
         hourlyRateCents,
-        { customUnitPriceCents }
+        { customUnitPriceCents, showUnitsDefault }
       );
       setTemplatePendingActivate(null);
       await loadData();
@@ -960,6 +967,20 @@ export function PricingCatalogPanel({
               </div>
             )}
 
+            <label className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 cursor-pointer">
+              <span className="text-[11px] font-semibold text-[#2C2621]">
+                Mostrar unidades por defecto
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                data-testid="pricing-custom-show-units-toggle"
+                checked={formShowUnitsDefault}
+                onChange={(e) => setFormShowUnitsDefault(e.target.checked)}
+                className="h-4 w-4 shrink-0 accent-[#EA580C] cursor-pointer"
+              />
+            </label>
+
             <div className="flex gap-2">
               <button
                 type="button"
@@ -1021,6 +1042,7 @@ export function PricingCatalogPanel({
                       </div>
                       <div className="break-words text-[11px] text-[#6B6860]">
                         {item.category} · {item.unit} · IVA {item.default_vat_rate} %
+                        {Number(item.show_units_default ?? 1) === 0 ? " · Sin unidades (importe directo)" : ""}
                       </div>
                       <div className="break-words text-[10px] font-medium text-[#6B6860]">
                         {formatPricingBreakdown({

@@ -11,7 +11,7 @@ export interface ActivateCatalogItemModalProps {
   busy?: boolean;
   registerBackHandler?: (priority: number, handler: () => boolean) => () => void;
   onCancel: () => void;
-  onConfirm: (customUnitPriceCents: number) => void | Promise<void>;
+  onConfirm: (customUnitPriceCents: number, showUnitsDefault: boolean) => void | Promise<void>;
 }
 
 export function ActivateCatalogItemModal({
@@ -28,11 +28,13 @@ export function ActivateCatalogItemModal({
   const inputId = useId();
 
   const [priceInput, setPriceInput] = useState(() => (defaultPriceCents / 100).toFixed(2));
+  const [showUnitsDefault, setShowUnitsDefault] = useState(true);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open || !template) return;
     setPriceInput((defaultPriceCents / 100).toFixed(2));
+    setShowUnitsDefault(template.show_units_default !== false);
     setValidationError(null);
   }, [open, template, defaultPriceCents]);
 
@@ -73,7 +75,7 @@ export function ActivateCatalogItemModal({
       return;
     }
     setValidationError(null);
-    void onConfirm(cents);
+    void onConfirm(cents, showUnitsDefault);
   };
 
   return (
@@ -144,6 +146,24 @@ export function ActivateCatalogItemModal({
             Precio por defecto: {formatCentsEs(defaultPriceCents)} / {template.unit} (puedes modificarlo ahora)
           </p>
         </div>
+
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-2.5 cursor-pointer">
+          <div className="min-w-0 flex-1">
+            <div className="text-[12px] font-semibold text-[#2C2621]">Mostrar unidades</div>
+            <div className="text-[10px] text-[#6B6860]">
+              Si se desactiva, en presupuestos se oculta cantidad/unidad y se muestra solo Importe.
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            role="switch"
+            data-testid="activate-modal-show-units-toggle"
+            disabled={busy}
+            checked={showUnitsDefault}
+            onChange={(e) => setShowUnitsDefault(e.target.checked)}
+            className="h-5 w-5 shrink-0 accent-[#EA580C] cursor-pointer"
+          />
+        </label>
 
         {validationError && (
           <div

@@ -105,6 +105,8 @@ export class QuotesRepository {
     );
     return rows.map((item) => ({
       ...item,
+      show_units: Number(item.show_units ?? 1) === 0 ? 0 : 1,
+      item_type: item.item_type === "material" ? "material" : "service",
       description: sanitizeQuoteItemDescription(item.description, {
         knownPricesCents: [item.unit_price_cents, item.line_subtotal_cents],
       }),
@@ -172,6 +174,9 @@ export class QuotesRepository {
       mano_obra_fija_cents: manoObraFijaCents,
       lines: items.map((item) => ({
         catalog_item_id: item.catalog_item_id,
+        material_id: null,
+        item_type: item.item_type === "material" ? "material" : "service",
+        show_units: Number(item.show_units ?? 1) !== 0,
         description: sanitizeQuoteItemDescription(item.description, {
           knownPricesCents: [item.unit_price_cents, item.line_subtotal_cents],
         }),
@@ -372,6 +377,8 @@ export class QuotesRepository {
         quantityThousandths: item.quantity_thousandths,
         unitPriceCents: item.unit_price_cents,
         lineSubtotalCents: item.line_subtotal_cents,
+        itemType: item.item_type === "material" ? "material" : "service",
+        showUnits: Number(item.show_units ?? 1) !== 0,
       })),
     };
 

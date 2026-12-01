@@ -14,8 +14,13 @@ import type {
 import { CatalogRepository } from "../../core/db/repositories/catalogRepo";
 import { ClientsRepository } from "../../core/db/repositories/clientsRepo";
 import { JobsRepository } from "../../core/db/repositories/jobsRepo";
+import { MaterialsRepository } from "../../core/db/repositories/materialsRepo";
 import { QuotesRepository } from "../../core/db/repositories/quotesRepo";
 import { SettingsRepository } from "../../core/db/repositories/settingsRepo";
+import {
+  mapMaterialCategoryToCatalogCategory,
+  materialUnitPriceToCents,
+} from "../../core/pricing/predefinedMaterials";
 import {
   computeQuoteTotalsByBillingMode,
   formatCentsEs,
@@ -24,6 +29,7 @@ import {
 } from "../../core/fiscal/fiscalEngine";
 import { sanitizeQuoteItemDescription } from "../../core/text/quoteDescriptionSanitizer";
 import {
+  classifyQuoteLineItemType,
   normalizeSpanishText,
   type ParsedQuoteLine,
 } from "../inference/deterministicSpanishParser";
@@ -67,6 +73,7 @@ function buildQuoteEnvelope(draft: Gate1QuoteDraftPayload): ActiveWidgetEnvelope
 export function createQuoteSpecialistNode(deps: GraphDependencies) {
   const clientsRepo = new ClientsRepository(deps.executor);
   const catalogRepo = new CatalogRepository(deps.executor);
+  const materialsRepo = new MaterialsRepository(deps.executor);
   const jobsRepo = new JobsRepository(deps.executor);
   const quotesRepo = new QuotesRepository(deps.executor);
   const settingsRepo = new SettingsRepository(deps.executor);
@@ -249,6 +256,9 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
               existingQuote.mano_obra_fija_cents ?? job.mano_obra_fija_cents ?? 0,
             lines: items.map((item) => ({
               catalog_item_id: item.catalog_item_id,
+              material_id: null,
+              item_type: item.item_type === "material" ? "material" : "service",
+              show_units: Number(item.show_units ?? 1) !== 0,
               description: sanitizeQuoteItemDescription(item.description, {
                 knownPricesCents: [item.unit_price_cents, item.line_subtotal_cents],
               }),
@@ -503,6 +513,9 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
             mano_obra_fija_cents: q.mano_obra_fija_cents ?? j?.mano_obra_fija_cents ?? 0,
             lines: items.map((item) => ({
               catalog_item_id: item.catalog_item_id,
+              material_id: null,
+              item_type: item.item_type === "material" ? "material" : "service",
+              show_units: Number(item.show_units ?? 1) !== 0,
               description: sanitizeQuoteItemDescription(item.description, {
                 knownPricesCents: [item.unit_price_cents, item.line_subtotal_cents],
               }),
@@ -524,45 +537,98 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
         }
       }
 
-      // Resolver líneas contra tarifario FTS5 (active = 1)
+      // Resolver líneas contra tarifario FTS5 (active = 1) y materiales activos (is_active = 1)
       const draftLines: Gate1QuoteDraftPayload["lines"] = [];
       for (const line of parsedLines) {
-        const matches = await catalogRepo.searchFts5WithScore(line.description, 3);
-        const top = matches[0];
-        if (top) {
+        const [catalogMatches, materialMatches] = await Promise.all([
+          catalogRepo.searchFts5WithScore(line.description, 3),
+          materialsRepo.searchFts5ActiveWithScore(line.description, 3),
+        ]);
+        const topCatalog = catalogMatches[0];
+        const topMaterial = materialMatches[0];
+        const inferredType = line.item_type ?? classifyQuoteLineItemType(line.description);
+
+        const preferMaterial =
+          Boolean(topMaterial) &&
+          (!topCatalog ||
+            inferredType === "material" ||
+            (topMaterial!.bm25_score < topCatalog.bm25_score && line.item_type !== "service"));
+
+        if (preferMaterial && topMaterial) {
+          const matPriceCents = materialUnitPriceToCents(topMaterial.unit_price);
+          const unitPrice = line.explicit_price_cents ?? matPriceCents;
+          const showUnits =
+            line.show_units !== undefined
+              ? line.show_units
+              : Number(topMaterial.show_units_default ?? 1) !== 0;
           snippets.push({
-            source_table: "catalog_items",
-            record_id: top.id,
-            title: truncateText(top.description, TEXT_LIMITS.DISAMBIGUATION_LABEL),
+            source_table: "materials",
+            record_id: topMaterial.id,
+            title: truncateText(topMaterial.name, TEXT_LIMITS.DISAMBIGUATION_LABEL),
             snippet_text: truncateText(
-              `${top.category} · ${formatCentsEs(top.unit_price_cents)}/${top.unit}`,
+              `${topMaterial.category} · ${formatCentsEs(matPriceCents)}/${topMaterial.unit_label}`,
               TEXT_LIMITS.RAG_SNIPPET
             ),
-            bm25_score: top.bm25_score,
+            bm25_score: topMaterial.bm25_score,
           });
-          const unitPrice = line.explicit_price_cents ?? top.unit_price_cents;
           draftLines.push({
-            catalog_item_id: top.id,
-            description: sanitizeQuoteItemDescription(top.description, {
-              knownPricesCents: [top.unit_price_cents, unitPrice],
-            }),
-            category: top.category,
-            unit: top.unit,
-            quantity_thousandths: line.quantity_thousandths,
+            catalog_item_id: null,
+            material_id: topMaterial.id,
+            item_type: "material",
+            show_units: showUnits,
+            description: topMaterial.name,
+            category: mapMaterialCategoryToCatalogCategory(topMaterial.category),
+            unit: topMaterial.unit_label,
+            quantity_thousandths: showUnits ? line.quantity_thousandths : 1000,
             unit_price_cents: unitPrice,
-            original_unit_price_cents: top.unit_price_cents,
+            original_unit_price_cents: matPriceCents,
+            save_to_catalog: false,
+          });
+        } else if (topCatalog) {
+          const showUnits =
+            line.show_units !== undefined
+              ? line.show_units
+              : Number(topCatalog.show_units_default ?? 1) !== 0;
+          snippets.push({
+            source_table: "catalog_items",
+            record_id: topCatalog.id,
+            title: truncateText(topCatalog.description, TEXT_LIMITS.DISAMBIGUATION_LABEL),
+            snippet_text: truncateText(
+              `${topCatalog.category} · ${formatCentsEs(topCatalog.unit_price_cents)}/${topCatalog.unit}`,
+              TEXT_LIMITS.RAG_SNIPPET
+            ),
+            bm25_score: topCatalog.bm25_score,
+          });
+          const unitPrice = line.explicit_price_cents ?? topCatalog.unit_price_cents;
+          draftLines.push({
+            catalog_item_id: topCatalog.id,
+            material_id: null,
+            item_type: "service",
+            show_units: showUnits,
+            description: sanitizeQuoteItemDescription(topCatalog.description, {
+              knownPricesCents: [topCatalog.unit_price_cents, unitPrice],
+            }),
+            category: topCatalog.category,
+            unit: topCatalog.unit,
+            quantity_thousandths: showUnits ? line.quantity_thousandths : 1000,
+            unit_price_cents: unitPrice,
+            original_unit_price_cents: topCatalog.unit_price_cents,
             save_to_catalog: false,
           });
         } else {
           const unitPrice = line.explicit_price_cents ?? 0;
+          const showUnits = line.show_units !== undefined ? line.show_units : true;
           draftLines.push({
             catalog_item_id: null,
+            material_id: null,
+            item_type: inferredType,
+            show_units: showUnits,
             description: sanitizeQuoteItemDescription(line.description, {
               knownPricesCents: unitPrice > 0 ? [unitPrice] : [],
             }),
             category: "General",
             unit: line.unit,
-            quantity_thousandths: line.quantity_thousandths,
+            quantity_thousandths: showUnits ? line.quantity_thousandths : 1000,
             unit_price_cents: unitPrice,
             original_unit_price_cents: 0,
             save_to_catalog: true,

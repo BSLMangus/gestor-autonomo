@@ -24,6 +24,7 @@ export interface CatalogItemInput {
   estimated_hours_thousandths?: number;
   materials_cents?: number;
   default_vat_rate?: QuoteVatRate;
+  show_units_default?: boolean | 0 | 1;
 }
 
 function mapCatalogRow(row: CatalogItemRow): CatalogItemRow {
@@ -34,6 +35,7 @@ function mapCatalogRow(row: CatalogItemRow): CatalogItemRow {
     estimated_hours_thousandths: Number(row.estimated_hours_thousandths ?? 0),
     materials_cents: Number(row.materials_cents ?? 0),
     default_vat_rate: Number(row.default_vat_rate) as QuoteVatRate,
+    show_units_default: Number(row.show_units_default ?? 1) === 0 ? 0 : 1,
     active: Number(row.active) === 1 ? 1 : 0,
     created_at_ms: Number(row.created_at_ms),
     updated_at_ms: Number(row.updated_at_ms),
@@ -159,12 +161,18 @@ export class CatalogRepository {
     }
     const now = Date.now();
     const id = idOverride ?? `cat_${crypto.randomUUID().slice(0, 12)}`;
+    const showUnitsDefault =
+      input.show_units_default === undefined
+        ? 1
+        : input.show_units_default === true || input.show_units_default === 1
+          ? 1
+          : 0;
     await this.executor.run(
       `INSERT INTO catalog_items (
         id, description, category, unit, unit_price_cents, pricing_mode,
         estimated_hours_thousandths, materials_cents, default_vat_rate,
-        active, created_at_ms, updated_at_ms
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+        show_units_default, active, created_at_ms, updated_at_ms
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       [
         id,
         desc,
@@ -175,6 +183,7 @@ export class CatalogRepository {
         estimatedHoursThousandths,
         materialsCents,
         input.default_vat_rate ?? 21,
+        showUnitsDefault,
         now,
         now,
       ]
@@ -231,11 +240,19 @@ export class CatalogRepository {
       throw new Error("SCHEMA_VALIDATION_ERROR: Descripción obligatoria");
     }
     const now = Date.now();
+    const showUnitsDefault =
+      input.show_units_default === undefined
+        ? Number(existing.show_units_default ?? 1) === 0
+          ? 0
+          : 1
+        : input.show_units_default === true || input.show_units_default === 1
+          ? 1
+          : 0;
     await this.executor.run(
       `UPDATE catalog_items
        SET description = ?, category = ?, unit = ?, unit_price_cents = ?,
            pricing_mode = ?, estimated_hours_thousandths = ?, materials_cents = ?,
-           default_vat_rate = ?, updated_at_ms = ?
+           default_vat_rate = ?, show_units_default = ?, updated_at_ms = ?
        WHERE id = ?`,
       [
         desc,
@@ -246,6 +263,7 @@ export class CatalogRepository {
         estimatedHoursThousandths,
         materialsCents,
         input.default_vat_rate ?? existing.default_vat_rate,
+        showUnitsDefault,
         now,
         id,
       ]
@@ -258,7 +276,7 @@ export class CatalogRepository {
   async activatePredefinedTemplate(
     template: PredefinedCatalogTemplate,
     hourlyRateCents?: number,
-    options?: { customUnitPriceCents?: number }
+    options?: { customUnitPriceCents?: number; showUnitsDefault?: boolean }
   ): Promise<{ item: CatalogItemRow; createdOrReactivated: boolean }> {
     const rate = hourlyRateCents ?? (await this.getCurrentHourlyRateCents());
     const defaultPriceCents = computeTemplatePreviewPriceCents(template, rate);
@@ -283,6 +301,15 @@ export class CatalogRepository {
     const allRows = await this.executor.query<CatalogItemRow>(`SELECT * FROM catalog_items`);
     const existing = findMatchingCatalogItemForTemplate(template, allRows);
 
+    const showUnitsDefault =
+      options?.showUnitsDefault !== undefined
+        ? options.showUnitsDefault
+          ? 1
+          : 0
+        : template.show_units_default === false
+          ? 0
+          : 1;
+
     if (existing) {
       if (Number(existing.active) === 1) {
         return { item: mapCatalogRow(existing), createdOrReactivated: false };
@@ -292,7 +319,7 @@ export class CatalogRepository {
         `UPDATE catalog_items
          SET active = 1, category = ?, unit = ?, unit_price_cents = ?,
              pricing_mode = ?, estimated_hours_thousandths = ?, materials_cents = ?,
-             default_vat_rate = ?, updated_at_ms = ?
+             default_vat_rate = ?, show_units_default = ?, updated_at_ms = ?
          WHERE id = ?`,
         [
           template.category,
@@ -302,6 +329,7 @@ export class CatalogRepository {
           estimatedHoursThousandths,
           materialsCents,
           template.default_vat_rate,
+          showUnitsDefault,
           now,
           existing.id,
         ]
@@ -322,6 +350,7 @@ export class CatalogRepository {
         estimated_hours_thousandths: estimatedHoursThousandths,
         materials_cents: materialsCents,
         default_vat_rate: template.default_vat_rate,
+        show_units_default: showUnitsDefault === 1,
       },
       idTaken ? undefined : template.template_id
     );

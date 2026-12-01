@@ -17,6 +17,7 @@ export interface PredefinedCatalogTemplate {
   materials_cents: number;
   fixed_unit_price_cents: number;
   default_vat_rate: QuoteVatRate;
+  show_units_default?: boolean;
   aliases?: string[];
 }
 

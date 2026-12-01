@@ -19,14 +19,14 @@ describe("SQLite Schema, Triggers FTS5, Sanitización BM25 y Guardia FIFO", () =
     await executor.close();
   });
 
-  it("ejecuta docs/schema.sql completo con 9 triggers, foreign_keys ON y cascada checkpoints", async () => {
+  it("ejecuta docs/schema.sql completo con 12 triggers, foreign_keys ON y cascada checkpoints", async () => {
     const fk = await executor.query<{ foreign_keys: number }>(`PRAGMA foreign_keys;`);
     expect(fk[0]?.foreign_keys).toBe(1);
 
     const triggers = await executor.query<{ name: string }>(
       `SELECT name FROM sqlite_master WHERE type = 'trigger'`
     );
-    expect(triggers.length).toBe(9);
+    expect(triggers.length).toBe(12);
 
     // Verifica ON DELETE CASCADE de lg_checkpoints -> lg_checkpoint_writes
     await executor.run(

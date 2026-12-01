@@ -9,6 +9,9 @@ import type {
   CatalogCategorySchema,
   CatalogItemRowSchema,
   CatalogPricingModeSchema,
+  MaterialCategorySchema,
+  MaterialRowSchema,
+  QuoteLineItemTypeSchema,
   CircuitoElectricoSchema,
   ClientProfileCommitSchema,
   ClientRowSchema,
@@ -110,6 +113,8 @@ export type BillingSubIntent = z.infer<typeof BillingSubIntentSchema>;
 export type SiteLogCategory = z.infer<typeof SiteLogCategorySchema>;
 export type CatalogCategory = z.infer<typeof CatalogCategorySchema>;
 export type CatalogPricingMode = z.infer<typeof CatalogPricingModeSchema>;
+export type QuoteLineItemType = z.infer<typeof QuoteLineItemTypeSchema>;
+export type MaterialCategory = z.infer<typeof MaterialCategorySchema>;
 export type QuoteVatRate = z.infer<typeof QuoteVatRateSchema>;
 export type QuoteDurationUnit = z.infer<typeof QuoteDurationUnitSchema>;
 export type QuoteAttachment = z.infer<typeof QuoteAttachmentSchema>;
@@ -173,6 +178,7 @@ export interface LocalAccountRecord {
 export type SequenceRow = z.infer<typeof SequenceRowSchema>;
 export type ClientRow = z.infer<typeof ClientRowSchema>;
 export type CatalogItemRow = z.infer<typeof CatalogItemRowSchema>;
+export type MaterialRow = z.infer<typeof MaterialRowSchema>;
 export type JobRow = z.infer<typeof JobRowSchema>;
 export type QuoteRow = z.infer<typeof QuoteRowSchema>;
 export type QuoteItemRow = z.infer<typeof QuoteItemRowSchema>;

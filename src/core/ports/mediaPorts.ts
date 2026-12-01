@@ -4,10 +4,13 @@ import type {
   BillingMode,
   EstadoActa,
   LaborOnlySubMode,
+  MaterialRow,
   QuoteAttachment,
   QuoteDurationUnit,
+  QuoteLineItemType,
   QuotePaymentInstallment,
   QuotePaymentMethod,
+  CatalogItemRow,
 } from "../contracts/types";
 import type {
   ActiveWidgetEnvelopeSchema,
@@ -97,6 +100,8 @@ export interface PdfQuoteDocumentInput {
     quantityThousandths: number;
     unitPriceCents: number;
     lineSubtotalCents: number;
+    itemType?: QuoteLineItemType;
+    showUnits?: boolean;
   }>;
 }
 
@@ -134,6 +139,12 @@ export interface PdfInvoiceDocumentInput {
   advanceDeductedBaseCents: number;
   advanceDeductedVatCents: number;
   notes: string;
+  billingMode?: BillingMode;
+  laborSubMode?: LaborOnlySubMode;
+  laborHoursThousandths?: number;
+  hourlyRateCents?: number | null;
+  laborCents?: number;
+  lines?: PdfQuoteDocumentInput["lines"];
   isRectificative?: boolean;
   rectifiedInvoiceNumber?: string;
   rectificationReason?: string;
@@ -220,6 +231,8 @@ export interface LocalInferenceAdapter {
     activeQuoteId: string | null;
     pendingDisambiguation: z.infer<typeof PendingDisambiguationSchema> | null;
     catalogCandidates: Array<z.infer<typeof RagSnippetSchema>>;
+    activeCatalogItems?: CatalogItemRow[];
+    activeMaterials?: MaterialRow[];
   }): Promise<{
     intent: z.infer<typeof SpecialistRouteSchema>;
     confidence: number;

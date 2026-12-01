@@ -10,7 +10,9 @@ import type {
 } from "../../core/contracts/types";
 import { InvoicesRepository } from "../../core/db/repositories/invoicesRepo";
 import { JobsRepository } from "../../core/db/repositories/jobsRepo";
+import { MaterialsRepository } from "../../core/db/repositories/materialsRepo";
 import { QuotesRepository } from "../../core/db/repositories/quotesRepo";
+import { CatalogRepository } from "../../core/db/repositories/catalogRepo";
 import { ClientsRepository } from "../../core/db/repositories/clientsRepo";
 import { getLocalTodayIso } from "../../core/fiscal/dateQuarter";
 import {
@@ -102,6 +104,8 @@ export function createIntentRouterNode(deps: GraphDependencies) {
   const quotesRepo = new QuotesRepository(deps.executor);
   const clientsRepo = new ClientsRepository(deps.executor);
   const invoicesRepo = new InvoicesRepository(deps.executor);
+  const catalogRepo = new CatalogRepository(deps.executor);
+  const materialsRepo = new MaterialsRepository(deps.executor);
 
   return async function intentRouterNode(
     state: ObraLocalGraphState,
@@ -744,12 +748,18 @@ export function createIntentRouterNode(deps: GraphDependencies) {
     }
 
     // --- PRIORIDAD 4: Clasificación híbrida LocalInferenceAdapter ---
+    const [activeCatalogPage, activeMaterials] = await Promise.all([
+      catalogRepo.listPaginated({ includeInactive: false, limit: 30, offset: 0 }),
+      materialsRepo.listAllActive(),
+    ]);
     const inferred = await deps.inference.classifyAndExtract({
       text: input.text,
       activeJobId,
       activeQuoteId,
       pendingDisambiguation: null,
       catalogCandidates: [],
+      activeCatalogItems: activeCatalogPage.items,
+      activeMaterials,
     });
 
     if (

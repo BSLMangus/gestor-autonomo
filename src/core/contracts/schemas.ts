@@ -34,6 +34,15 @@ export const CatalogCategorySchema = z.enum([
   "General",
 ]);
 export const CatalogPricingModeSchema = z.enum(["fixed", "hourly_plus_materials"]);
+export const QuoteLineItemTypeSchema = z.enum(["service", "material"]);
+export const MaterialCategorySchema = z.enum([
+  "fontaneria",
+  "calefaccion",
+  "electricidad",
+  "albanileria",
+  "pintura",
+  "otros",
+]);
 export const QuoteVatRateSchema = z.number().min(0).max(100);
 export const QuoteValidityDaysSchema = z.number().int().min(1).max(365);
 export const QuoteDurationUnitSchema = z.enum(["dias_laborables", "semanas"]);
@@ -329,7 +338,7 @@ export const PendingSlotFillSchema = z.object({
 });
 
 export const RagSnippetSchema = z.object({
-  source_table: z.enum(["catalog_items", "clients", "jobs"]),
+  source_table: z.enum(["catalog_items", "materials", "clients", "jobs"]),
   record_id: z.string().min(1),
   title: z.string().min(1).max(TEXT_LIMITS.DISAMBIGUATION_LABEL),
   snippet_text: z.string().max(TEXT_LIMITS.RAG_SNIPPET),
@@ -347,6 +356,9 @@ export const QuickActionSchema = z.object({
 // --- DRAFT SCHEMAS (Widget y proposed_payload) ---
 export const Gate1QuoteLineDraftSchema = z.object({
   catalog_item_id: z.string().min(1).nullable(),
+  material_id: z.string().min(1).nullable().optional(),
+  item_type: QuoteLineItemTypeSchema.optional(),
+  show_units: z.boolean().optional(),
   description: z.string().max(TEXT_LIMITS.DESCRIPTION),
   category: CatalogCategorySchema.default("General"),
   unit: z.string().min(1).max(24).default("ud"),
@@ -954,9 +966,22 @@ export const CatalogItemRowSchema = z.object({
   estimated_hours_thousandths: z.number().int().nonnegative().default(0),
   materials_cents: z.number().int().nonnegative().default(0),
   default_vat_rate: QuoteVatRateSchema,
+  show_units_default: z.union([z.literal(0), z.literal(1)]).optional().default(1),
   active: z.union([z.literal(0), z.literal(1)]),
   created_at_ms: z.number().int().nonnegative(),
   updated_at_ms: z.number().int().nonnegative(),
+});
+
+export const MaterialRowSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1),
+  category: MaterialCategorySchema,
+  unit_price: z.number().nonnegative(),
+  unit_label: z.string().trim().min(1),
+  show_units_default: z.union([z.literal(0), z.literal(1)]).default(1),
+  is_predefined: z.union([z.literal(0), z.literal(1)]).default(0),
+  is_active: z.union([z.literal(0), z.literal(1)]).default(0),
+  created_at: z.number().int().nonnegative(),
 });
 
 export const JobRowSchema = z.object({
@@ -1026,6 +1051,8 @@ export const QuoteItemRowSchema = z.object({
   quantity_thousandths: z.number().int().positive(),
   unit_price_cents: z.number().int().nonnegative(),
   line_subtotal_cents: z.number().int().nonnegative(),
+  show_units: z.union([z.literal(0), z.literal(1)]).optional().default(1),
+  item_type: QuoteLineItemTypeSchema.optional().default("service"),
 });
 
 export const InvoiceRowSchema = z.object({
@@ -1234,6 +1261,7 @@ export const SymmetricBackupPlaintextSchema = z.object({
   sequences: z.array(SequenceRowSchema),
   clients: z.array(ClientRowSchema),
   catalog_items: z.array(CatalogItemRowSchema),
+  materials: z.array(MaterialRowSchema).optional(),
   jobs: z.array(JobRowSchema),
   quotes: z.array(QuoteRowSchema),
   quote_items: z.array(QuoteItemRowSchema),

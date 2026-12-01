@@ -22,6 +22,7 @@ import type {
   InvoiceRow,
   JobRow,
   LaborOnlySubMode,
+  MaterialCategory,
   QuoteRow,
 } from "../../core/contracts/types";
 import { InvoicesRepository } from "../../core/db/repositories/invoicesRepo";
@@ -49,6 +50,23 @@ import {
   resolveQuoteAdvancePolicy,
 } from "../../core/fiscal/fiscalEngine";
 import { sanitizeQuoteItemDescription } from "../../core/text/quoteDescriptionSanitizer";
+
+function mapCatalogCategoryToMaterialCategory(
+  category: Gate1QuoteDraftPayload["lines"][number]["category"]
+): MaterialCategory {
+  switch (category) {
+    case "Fontanería":
+      return "fontaneria";
+    case "Electricidad":
+      return "electricidad";
+    case "Albañilería":
+      return "albanileria";
+    case "Pintura":
+      return "pintura";
+    default:
+      return "otros";
+  }
+}
 import {
   getSeedOverride,
   getThreadIdFromConfig,
@@ -200,8 +218,13 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
         const cleaned = sanitizeQuoteItemDescription(line.description, {
           knownPricesCents: line.unit_price_cents > 0 ? [line.unit_price_cents] : [],
         });
+        const showUnits = line.show_units !== false;
+        const itemType = line.item_type === "material" ? ("material" as const) : ("service" as const);
         return {
           ...line,
+          item_type: itemType,
+          show_units: showUnits,
+          quantity_thousandths: showUnits ? line.quantity_thousandths : 1000,
           description: cleaned.trim() || line.description.trim(),
         };
       });
@@ -363,6 +386,8 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
           quantityThousandths: line.quantity_thousandths,
           unitPriceCents: line.unit_price_cents,
           lineSubtotalCents: lineSubtotals[i] ?? 0,
+          itemType: line.item_type,
+          showUnits: line.show_units,
         })),
       };
 
@@ -606,15 +631,42 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
 
           for (const [idx, line] of sanitizedLines.entries()) {
             let lineCatalogId = line.catalog_item_id;
+            const showUnitsInt = line.show_units ? 1 : 0;
             if (line.save_to_catalog && line.unit_price_cents > 0) {
-              if (lineCatalogId === null) {
+              if (line.item_type === "material") {
+                const matPriceEur = Math.round(line.unit_price_cents) / 100;
+                if (line.material_id) {
+                  await tx.run(
+                    `UPDATE materials
+                     SET unit_price = ?, unit_label = ?, show_units_default = ?, is_active = 1
+                     WHERE id = ?`,
+                    [matPriceEur, line.unit, showUnitsInt, line.material_id]
+                  );
+                } else {
+                  await tx.run(
+                    `INSERT INTO materials (
+                      id, name, category, unit_price, unit_label, show_units_default,
+                      is_predefined, is_active, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, 0, 1, ?)`,
+                    [
+                      `mat_${crypto.randomUUID().slice(0, 12)}`,
+                      line.description,
+                      mapCatalogCategoryToMaterialCategory(line.category),
+                      matPriceEur,
+                      line.unit || "ud.",
+                      showUnitsInt,
+                      now,
+                    ]
+                  );
+                }
+              } else if (lineCatalogId === null) {
                 lineCatalogId = `cat_${crypto.randomUUID().slice(0, 12)}`;
                 await tx.run(
                   `INSERT INTO catalog_items (
                     id, description, category, unit, unit_price_cents, pricing_mode,
                     estimated_hours_thousandths, materials_cents, default_vat_rate,
-                    active, created_at_ms, updated_at_ms
-                  ) VALUES (?, ?, ?, ?, ?, 'fixed', 0, 0, ?, 1, ?, ?)`,
+                    show_units_default, active, created_at_ms, updated_at_ms
+                  ) VALUES (?, ?, ?, ?, ?, 'fixed', 0, 0, ?, ?, 1, ?, ?)`,
                   [
                     lineCatalogId,
                     line.description,
@@ -622,6 +674,7 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
                     line.unit,
                     line.unit_price_cents,
                     committed.vat_rate,
+                    showUnitsInt,
                     now,
                     now,
                   ]
@@ -642,9 +695,10 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
                 await tx.run(
                   `UPDATE catalog_items
                    SET unit_price_cents = ?, pricing_mode = 'fixed',
-                       estimated_hours_thousandths = 0, materials_cents = 0, updated_at_ms = ?
+                       estimated_hours_thousandths = 0, materials_cents = 0,
+                       show_units_default = ?, updated_at_ms = ?
                    WHERE id = ?`,
-                  [line.unit_price_cents, now, lineCatalogId]
+                  [line.unit_price_cents, showUnitsInt, now, lineCatalogId]
                 );
                 await tx.run(
                   `INSERT INTO feedback_corrections (
@@ -665,8 +719,9 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
             await tx.run(
               `INSERT INTO quote_items (
                 id, quote_id, line_order, catalog_item_id, description, category,
-                unit, quantity_thousandths, unit_price_cents, line_subtotal_cents
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                unit, quantity_thousandths, unit_price_cents, line_subtotal_cents,
+                show_units, item_type
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 `qi_${crypto.randomUUID().slice(0, 12)}`,
                 finalQuoteId,
@@ -678,6 +733,8 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
                 line.quantity_thousandths,
                 line.unit_price_cents,
                 lineSubtotals[idx] ?? 0,
+                showUnitsInt,
+                line.item_type,
               ]
             );
           }
@@ -1355,6 +1412,28 @@ export function createLifecycleCommitNode(deps: GraphDependencies) {
       const clientPhone = clientRow?.phone || liveQuote.client_phone_snapshot;
       const clientEmail = clientRow?.email ?? "";
 
+      const quoteItems = await quotesRepo.getItems(liveQuote.id);
+      const quoteBillingMode = liveQuote.modalidad_cobro ?? liveJob.modalidad_cobro ?? "solo_partidas";
+      const quoteLaborSubMode =
+        liveQuote.solo_mano_obra_submodo ?? liveJob.solo_mano_obra_submodo ?? "por_horas";
+      const quoteLaborHoursThousandths =
+        liveQuote.horas_estimadas_thousandths ?? liveJob.horas_estimadas_thousandths ?? 0;
+      const quoteHourlyRateCents =
+        liveQuote.tarifa_hora_cents !== undefined
+          ? liveQuote.tarifa_hora_cents
+          : (liveJob.tarifa_hora_cents ?? null);
+      const quoteManoObraFijaCents =
+        liveQuote.mano_obra_fija_cents ?? liveJob.mano_obra_fija_cents ?? 0;
+      const quoteTotals = computeQuoteTotalsByBillingMode({
+        billingMode: quoteBillingMode,
+        laborSubMode: quoteLaborSubMode,
+        lines: quoteItems,
+        vatRate: liveQuote.vat_rate,
+        horasEstimadasThousandths: quoteLaborHoursThousandths,
+        tarifaHoraCents: quoteHourlyRateCents,
+        manoObraFijaCents: quoteManoObraFijaCents,
+      });
+
       const pdfInput: PdfInvoiceDocumentInput = {
         kind: "invoice",
         invoiceNumber: projectedNumber,
@@ -1389,6 +1468,20 @@ export function createLifecycleCommitNode(deps: GraphDependencies) {
         advanceDeductedBaseCents: deductedBase,
         advanceDeductedVatCents: deductedVat,
         notes: committed.notes,
+        billingMode: quoteBillingMode,
+        laborSubMode: quoteLaborSubMode,
+        laborHoursThousandths: quoteLaborHoursThousandths,
+        hourlyRateCents: quoteHourlyRateCents,
+        laborCents: quoteTotals.laborCents,
+        lines: quoteItems.map((item) => ({
+          description: item.description,
+          unit: item.unit,
+          quantityThousandths: item.quantity_thousandths,
+          unitPriceCents: item.unit_price_cents,
+          lineSubtotalCents: item.line_subtotal_cents,
+          itemType: item.item_type === "material" ? "material" : "service",
+          showUnits: Number(item.show_units ?? 1) !== 0,
+        })),
         paymentStatus: "Pendiente de cobro",
       };
 

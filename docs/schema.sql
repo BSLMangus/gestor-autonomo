@@ -91,10 +91,26 @@ CREATE TABLE IF NOT EXISTS catalog_items (
   estimated_hours_thousandths INTEGER NOT NULL DEFAULT 0 CHECK (estimated_hours_thousandths >= 0),
   materials_cents INTEGER NOT NULL DEFAULT 0 CHECK (materials_cents >= 0),
   default_vat_rate REAL NOT NULL DEFAULT 21 CHECK (default_vat_rate >= 0 AND default_vat_rate <= 100),
+  show_units_default INTEGER NOT NULL DEFAULT 1 CHECK (show_units_default IN (0, 1)),
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
   updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0)
 );
+
+CREATE TABLE IF NOT EXISTS materials (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  category TEXT NOT NULL DEFAULT 'otros'
+    CHECK (category IN ('fontaneria', 'calefaccion', 'electricidad', 'albanileria', 'pintura', 'otros')),
+  unit_price REAL NOT NULL DEFAULT 0 CHECK (unit_price >= 0),
+  unit_label TEXT NOT NULL DEFAULT 'ud.' CHECK (length(trim(unit_label)) > 0),
+  show_units_default INTEGER NOT NULL DEFAULT 1 CHECK (show_units_default IN (0, 1)),
+  is_predefined INTEGER NOT NULL DEFAULT 0 CHECK (is_predefined IN (0, 1)),
+  is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1)),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_materials_active_cat ON materials(is_active, category, name);
 
 -- -----------------------------------------------------------------------------
 -- 4. Expedientes de Obra (OBR-YYYY-XXX) y Presupuestos (PRE-YYYY-XXX)
@@ -179,6 +195,8 @@ CREATE TABLE IF NOT EXISTS quote_items (
   quantity_thousandths INTEGER NOT NULL CHECK (quantity_thousandths > 0),
   unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
   line_subtotal_cents INTEGER NOT NULL CHECK (line_subtotal_cents >= 0),
+  show_units INTEGER NOT NULL DEFAULT 1 CHECK (show_units IN (0, 1)),
+  item_type TEXT NOT NULL DEFAULT 'service' CHECK (item_type IN ('service', 'material')),
   UNIQUE (quote_id, line_order)
 );
 
@@ -432,6 +450,32 @@ CREATE TRIGGER IF NOT EXISTS trg_catalog_items_au AFTER UPDATE ON catalog_items 
   VALUES ('delete', old.rowid, old.description, old.category, old.unit);
   INSERT INTO catalog_items_fts(rowid, description, category, unit)
   VALUES (new.rowid, new.description, new.category, new.unit);
+END;
+
+CREATE VIRTUAL TABLE IF NOT EXISTS materials_fts USING fts5(
+  name,
+  category,
+  unit_label,
+  content='materials',
+  content_rowid='rowid',
+  tokenize='unicode61 remove_diacritics 2'
+);
+
+CREATE TRIGGER IF NOT EXISTS trg_materials_ai AFTER INSERT ON materials BEGIN
+  INSERT INTO materials_fts(rowid, name, category, unit_label)
+  VALUES (new.rowid, new.name, new.category, new.unit_label);
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_materials_ad AFTER DELETE ON materials BEGIN
+  INSERT INTO materials_fts(materials_fts, rowid, name, category, unit_label)
+  VALUES ('delete', old.rowid, old.name, old.category, old.unit_label);
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_materials_au AFTER UPDATE ON materials BEGIN
+  INSERT INTO materials_fts(materials_fts, rowid, name, category, unit_label)
+  VALUES ('delete', old.rowid, old.name, old.category, old.unit_label);
+  INSERT INTO materials_fts(rowid, name, category, unit_label)
+  VALUES (new.rowid, new.name, new.category, new.unit_label);
 END;
 
 CREATE VIRTUAL TABLE IF NOT EXISTS clients_fts USING fts5(

@@ -79,6 +79,214 @@ function formatEstimatedDuration(
   return `${formattedVal} ${value === 1 ? "Día laborable" : "Días laborables"}`;
 }
 
+function buildQuoteLineCells(line: {
+  cleanDescription: string;
+  unit: string;
+  quantityThousandths: number;
+  unitPriceCents: number;
+  lineSubtotalCents: number;
+  showUnits?: boolean;
+}): Array<Record<string, unknown>> {
+  const showUnits = line.showUnits !== false;
+  const trimmedUnit = line.unit?.trim() ?? "";
+  const qtyLabel = showUnits
+    ? trimmedUnit
+      ? `${formatThousandthsEs(line.quantityThousandths)} ${trimmedUnit}`
+      : formatThousandthsEs(line.quantityThousandths)
+    : "";
+  const priceLabel = showUnits ? formatCentsEs(line.unitPriceCents) : "";
+
+  return [
+    buildPastelDataCell(line.cleanDescription, {
+      fontSize: 9.5,
+      color: PDF_COLORS.ink,
+    }),
+    buildPastelDataCell(qtyLabel, {
+      fontSize: 9,
+      alignment: "right",
+      color: PDF_COLORS.ink,
+    }),
+    buildPastelDataCell(priceLabel, {
+      fontSize: 9,
+      alignment: "right",
+      color: PDF_COLORS.ink,
+    }),
+    buildPastelDataCell(formatCentsEs(line.lineSubtotalCents), {
+      fontSize: 9.5,
+      bold: true,
+      alignment: "right",
+      color: PDF_COLORS.ink,
+    }),
+  ];
+}
+
+function buildSegmentedDocumentTables(params: {
+  lines: Array<{
+    cleanDescription: string;
+    unit: string;
+    quantityThousandths: number;
+    unitPriceCents: number;
+    lineSubtotalCents: number;
+    itemType?: "service" | "material";
+    showUnits?: boolean;
+  }>;
+  billingMode: string;
+  laborHoursThousandths?: number;
+  hourlyRateCents?: number | null;
+  laborCents?: number;
+  subtotalCents: number;
+}): Array<Record<string, unknown>> {
+  const { lines, billingMode, laborHoursThousandths, hourlyRateCents, laborCents = 0, subtotalCents } =
+    params;
+  const serviceLines = lines.filter((l) => (l.itemType ?? "service") !== "material");
+  const materialLines = lines.filter((l) => l.itemType === "material");
+
+  const hasGlobalLaborRow =
+    (billingMode === "partidas_mas_horas" || billingMode === "partidas_mas_fijo_mano_obra") &&
+    laborCents > 0;
+
+  const extraLaborRow: Array<Record<string, unknown>> | null =
+    billingMode === "partidas_mas_horas" && laborCents > 0
+      ? [
+          buildPastelDataCell("Mano de obra", {
+            fontSize: 9.5,
+            color: PDF_COLORS.ink,
+          }),
+          buildPastelDataCell(`${formatThousandthsEs(laborHoursThousandths ?? 0)} h`, {
+            fontSize: 9,
+            alignment: "right",
+            color: PDF_COLORS.ink,
+          }),
+          buildPastelDataCell(`${formatCentsEs(hourlyRateCents ?? 0)}/h`, {
+            fontSize: 9,
+            alignment: "right",
+            color: PDF_COLORS.ink,
+          }),
+          buildPastelDataCell(formatCentsEs(laborCents), {
+            fontSize: 9.5,
+            bold: true,
+            alignment: "right",
+            color: PDF_COLORS.ink,
+          }),
+        ]
+      : billingMode === "partidas_mas_fijo_mano_obra" && laborCents > 0
+        ? [
+            buildPastelDataCell("Mano de obra (importe fijo)", {
+              fontSize: 9.5,
+              color: PDF_COLORS.ink,
+            }),
+            buildPastelDataCell("1 ud", {
+              fontSize: 9,
+              alignment: "right",
+              color: PDF_COLORS.ink,
+            }),
+            buildPastelDataCell(formatCentsEs(laborCents), {
+              fontSize: 9,
+              alignment: "right",
+              color: PDF_COLORS.ink,
+            }),
+            buildPastelDataCell(formatCentsEs(laborCents), {
+              fontSize: 9.5,
+              bold: true,
+              alignment: "right",
+              color: PDF_COLORS.ink,
+            }),
+          ]
+        : null;
+
+  // Caso compatibilidad: solo servicios (sin materiales) -> mantiene la tabla clásica única
+  if (materialLines.length === 0) {
+    const lineRows: Array<Array<Record<string, unknown>>> = [
+      [
+        buildPastelHeaderCell("Descripción de las tareas"),
+        buildPastelHeaderCell("Cant.", "right"),
+        buildPastelHeaderCell("Precio unit.", "right"),
+        buildPastelHeaderCell("Total", "right"),
+      ],
+      ...serviceLines.map(buildQuoteLineCells),
+    ];
+    if (extraLaborRow) {
+      lineRows.push(extraLaborRow);
+    }
+    lineRows.push([
+      buildPastelSubtotalCell("Sub-Total"),
+      buildPastelSubtotalCell("", "right"),
+      buildPastelSubtotalCell("", "right"),
+      buildPastelSubtotalCell(formatCentsEs(subtotalCents), "right"),
+    ]);
+    return [
+      buildPastelTable({
+        widths: ["*", "auto", "auto", "auto"],
+        body: lineRows,
+        marginBottom: 12,
+      }),
+    ];
+  }
+
+  const alignedWidths: Array<string | number> = ["*", 68, 74, 78];
+  const tables: Array<Record<string, unknown>> = [];
+  const hasServices = serviceLines.length > 0 || hasGlobalLaborRow;
+  const serviceSubtotalCents =
+    serviceLines.reduce((acc, l) => acc + l.lineSubtotalCents, 0) + (hasGlobalLaborRow ? laborCents : 0);
+  const materialSubtotalCents = materialLines.reduce((acc, l) => acc + l.lineSubtotalCents, 0);
+
+  if (hasServices) {
+    tables.push(buildSectionBanner("Trabajos / Mano de obra", 0, 4));
+    const serviceRows: Array<Array<Record<string, unknown>>> = [
+      [
+        buildPastelHeaderCell("Concepto"),
+        buildPastelHeaderCell("Cant.", "right"),
+        buildPastelHeaderCell("Precio unit.", "right"),
+        buildPastelHeaderCell("Importe", "right"),
+      ],
+      ...serviceLines.map(buildQuoteLineCells),
+    ];
+    if (extraLaborRow) {
+      serviceRows.push(extraLaborRow);
+    }
+    serviceRows.push([
+      buildPastelSubtotalCell("Subtotal Trabajos / Mano de obra"),
+      buildPastelSubtotalCell("", "right"),
+      buildPastelSubtotalCell("", "right"),
+      buildPastelSubtotalCell(formatCentsEs(serviceSubtotalCents), "right"),
+    ]);
+    tables.push(
+      buildPastelTable({
+        widths: alignedWidths,
+        body: serviceRows,
+        marginBottom: 8,
+      })
+    );
+  }
+
+  const materialSubtotalLabel = hasServices ? "Subtotal Materiales" : "Sub-Total";
+  tables.push(buildSectionBanner("Materiales", hasServices ? 2 : 0, 4));
+  const materialRows: Array<Array<Record<string, unknown>>> = [
+    [
+      buildPastelHeaderCell("Concepto"),
+      buildPastelHeaderCell("Cant.", "right"),
+      buildPastelHeaderCell("Precio unit.", "right"),
+      buildPastelHeaderCell("Importe", "right"),
+    ],
+    ...materialLines.map(buildQuoteLineCells),
+    [
+      buildPastelSubtotalCell(materialSubtotalLabel),
+      buildPastelSubtotalCell("", "right"),
+      buildPastelSubtotalCell("", "right"),
+      buildPastelSubtotalCell(formatCentsEs(materialSubtotalCents), "right"),
+    ],
+  ];
+  tables.push(
+    buildPastelTable({
+      widths: alignedWidths,
+      body: materialRows,
+      marginBottom: 12,
+    })
+  );
+
+  return tables;
+}
+
 export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<string, unknown> {
   const generalDescription = input.generalDescription?.trim() || input.jobTitle?.trim() || "";
   const estimatedDurationText = formatEstimatedDuration(
@@ -170,105 +378,14 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
       })
     );
   } else {
-    const lineRows: Array<Array<Record<string, unknown>>> = [
-      [
-        buildPastelHeaderCell("Descripción de las tareas"),
-        buildPastelHeaderCell("Cant.", "right"),
-        buildPastelHeaderCell("Precio unit.", "right"),
-        buildPastelHeaderCell("Total", "right"),
-      ],
-      ...sanitizedLines.map((line) => {
-        const trimmedUnit = line.unit?.trim() ?? "";
-        const qtyLabel = trimmedUnit
-          ? `${formatThousandthsEs(line.quantityThousandths)} ${trimmedUnit}`
-          : formatThousandthsEs(line.quantityThousandths);
-
-        return [
-          buildPastelDataCell(line.cleanDescription, {
-            fontSize: 9.5,
-            color: PDF_COLORS.ink,
-          }),
-          buildPastelDataCell(qtyLabel, {
-            fontSize: 9,
-            alignment: "right",
-            color: PDF_COLORS.ink,
-          }),
-          buildPastelDataCell(formatCentsEs(line.unitPriceCents), {
-            fontSize: 9,
-            alignment: "right",
-            color: PDF_COLORS.ink,
-          }),
-          buildPastelDataCell(formatCentsEs(line.lineSubtotalCents), {
-            fontSize: 9.5,
-            bold: true,
-            alignment: "right",
-            color: PDF_COLORS.ink,
-          }),
-        ];
-      }),
-    ];
-
-    if (billingMode === "partidas_mas_horas" && (input.laborCents ?? 0) > 0) {
-      lineRows.push([
-        buildPastelDataCell("Mano de obra", {
-          fontSize: 9.5,
-          color: PDF_COLORS.ink,
-        }),
-        buildPastelDataCell(`${formatThousandthsEs(input.laborHoursThousandths ?? 0)} h`, {
-          fontSize: 9,
-          alignment: "right",
-          color: PDF_COLORS.ink,
-        }),
-        buildPastelDataCell(`${formatCentsEs(input.hourlyRateCents ?? 0)}/h`, {
-          fontSize: 9,
-          alignment: "right",
-          color: PDF_COLORS.ink,
-        }),
-        buildPastelDataCell(formatCentsEs(input.laborCents ?? 0), {
-          fontSize: 9.5,
-          bold: true,
-          alignment: "right",
-          color: PDF_COLORS.ink,
-        }),
-      ]);
-    } else if (billingMode === "partidas_mas_fijo_mano_obra" && (input.laborCents ?? 0) > 0) {
-      const fixedLabor = input.laborCents ?? 0;
-      lineRows.push([
-        buildPastelDataCell("Mano de obra (importe fijo)", {
-          fontSize: 9.5,
-          color: PDF_COLORS.ink,
-        }),
-        buildPastelDataCell("1 ud", {
-          fontSize: 9,
-          alignment: "right",
-          color: PDF_COLORS.ink,
-        }),
-        buildPastelDataCell(formatCentsEs(fixedLabor), {
-          fontSize: 9,
-          alignment: "right",
-          color: PDF_COLORS.ink,
-        }),
-        buildPastelDataCell(formatCentsEs(fixedLabor), {
-          fontSize: 9.5,
-          bold: true,
-          alignment: "right",
-          color: PDF_COLORS.ink,
-        }),
-      ]);
-    }
-
-    lineRows.push([
-      buildPastelSubtotalCell("Sub-Total"),
-      buildPastelSubtotalCell("", "right"),
-      buildPastelSubtotalCell("", "right"),
-      buildPastelSubtotalCell(formatCentsEs(input.subtotalCents), "right"),
-    ]);
-
     quoteTables.push(
-      buildPastelTable({
-        widths: ["*", "auto", "auto", "auto"],
-        body: lineRows,
-        marginBottom: 12,
+      ...buildSegmentedDocumentTables({
+        lines: sanitizedLines,
+        billingMode,
+        laborHoursThousandths: input.laborHoursThousandths,
+        hourlyRateCents: input.hourlyRateCents,
+        laborCents: input.laborCents,
+        subtotalCents: input.subtotalCents,
       })
     );
   }
@@ -556,6 +673,79 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
   }
   secondarySegments.push({ label: "Tipo", text: kindText });
 
+  const invoiceTables: Array<Record<string, unknown>> = [];
+  const hasDetailedInvoiceLines =
+    Array.isArray(input.lines) &&
+    input.lines.length > 0 &&
+    input.invoiceKind !== "advance_40" &&
+    (input.billingMode ?? "solo_partidas") !== "solo_mano_obra";
+
+  if (hasDetailedInvoiceLines && input.lines) {
+    const sanitizedInvoiceLines = input.lines.map((line) => ({
+      ...line,
+      cleanDescription: sanitizeQuoteItemDescription(line.description, {
+        knownPricesCents: [line.unitPriceCents, line.lineSubtotalCents],
+      }),
+    }));
+    const quoteSubtotalBeforeAdvance = input.baseCents + input.advanceDeductedBaseCents;
+    invoiceTables.push(
+      ...buildSegmentedDocumentTables({
+        lines: sanitizedInvoiceLines,
+        billingMode: input.billingMode ?? "solo_partidas",
+        laborHoursThousandths: input.laborHoursThousandths,
+        hourlyRateCents: input.hourlyRateCents,
+        laborCents: input.laborCents,
+        subtotalCents: quoteSubtotalBeforeAdvance,
+      })
+    );
+    if (input.advanceDeductedBaseCents > 0) {
+      const deductedTotal = input.advanceDeductedBaseCents + input.advanceDeductedVatCents;
+      invoiceTables.push(
+        buildPastelTable({
+          widths: ["*", 72, 72, 76],
+          body: [
+            [
+              buildPastelHeaderCell("Liquidación de anticipo"),
+              buildPastelHeaderCell("Base", "right"),
+              buildPastelHeaderCell(`IVA (${input.vatRate} %)`, "right"),
+              buildPastelHeaderCell("Total", "right"),
+            ],
+            [
+              buildPastelDataCell(
+                "Anticipo previo deducido (ya facturado y devengado en factura ANT)",
+                { fontSize: 8.5, color: PDF_COLORS.slateSubtle }
+              ),
+              buildPastelDataCell(`-${formatCentsEs(input.advanceDeductedBaseCents)}`, {
+                fontSize: 8.5,
+                color: PDF_COLORS.slateSubtle,
+                alignment: "right",
+              }),
+              buildPastelDataCell(`-${formatCentsEs(input.advanceDeductedVatCents)}`, {
+                fontSize: 8.5,
+                color: PDF_COLORS.slateSubtle,
+                alignment: "right",
+              }),
+              buildPastelDataCell(`-${formatCentsEs(deductedTotal)}`, {
+                fontSize: 8.5,
+                color: PDF_COLORS.slateSubtle,
+                alignment: "right",
+              }),
+            ],
+          ],
+          marginBottom: 12,
+        })
+      );
+    }
+  } else {
+    invoiceTables.push(
+      buildPastelTable({
+        widths: ["*", 72, 72, 76],
+        body: rows,
+        marginBottom: 12,
+      })
+    );
+  }
+
   const content: Array<Record<string, unknown>> = [
     buildUnifiedHeader({
       logoDataUrl: input.emitter.logoDataUrl,
@@ -587,11 +777,7 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
       variant: "cyan",
       marginBottom: 12,
     }),
-    buildPastelTable({
-      widths: ["*", 72, 72, 76],
-      body: rows,
-      marginBottom: 12,
-    }),
+    ...invoiceTables,
   ];
 
   const closingStack: Array<Record<string, unknown>> = [];

@@ -10,6 +10,7 @@ import type {
   FeedbackCorrectionRow,
   InvoiceRow,
   JobRow,
+  MaterialRow,
   QuoteItemRow,
   QuoteRow,
   ScheduleEntryRow,
@@ -24,6 +25,7 @@ import type {
 import { CheckpointsRepository } from "../db/repositories/checkpointsRepo";
 import { ScheduleRepository } from "../db/repositories/scheduleRepo";
 import { SettingsRepository } from "../db/repositories/settingsRepo";
+import { seedPredefinedMaterials } from "../pricing/predefinedMaterials";
 
 const PBKDF2_ITERATIONS = 210000;
 
@@ -95,6 +97,7 @@ export async function purgeDomainAndCheckpointsInTx(
   await tx.run(`DELETE FROM jobs`);
   await tx.run(`DELETE FROM clients`);
   await tx.run(`DELETE FROM catalog_items`);
+  await tx.run(`DELETE FROM materials`);
   await tx.run(`DELETE FROM sequences`);
 }
 
@@ -114,6 +117,7 @@ export class BackupService {
     const sequences = await this.executor.query<SequenceRow>(`SELECT * FROM sequences`);
     const clients = await this.executor.query<ClientRow>(`SELECT * FROM clients`);
     const catalogItems = await this.executor.query<CatalogItemRow>(`SELECT * FROM catalog_items`);
+    const materials = await this.executor.query<MaterialRow>(`SELECT * FROM materials`);
     const jobs = await this.executor.query<JobRow>(`SELECT * FROM jobs`);
     const quotes = await this.executor.query<QuoteRow>(`SELECT * FROM quotes`);
     const quoteItems = await this.executor.query<QuoteItemRow>(`SELECT * FROM quote_items`);
@@ -176,6 +180,7 @@ export class BackupService {
       sequences,
       clients,
       catalog_items: catalogItems,
+      materials,
       jobs,
       quotes,
       quote_items: quoteItems,
@@ -376,8 +381,8 @@ export class BackupService {
           `INSERT INTO catalog_items (
             id, description, category, unit, unit_price_cents, pricing_mode,
             estimated_hours_thousandths, materials_cents, default_vat_rate,
-            active, created_at_ms, updated_at_ms
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            show_units_default, active, created_at_ms, updated_at_ms
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             ci.id,
             ci.description,
@@ -388,12 +393,34 @@ export class BackupService {
             ci.estimated_hours_thousandths ?? 0,
             ci.materials_cents ?? 0,
             ci.default_vat_rate,
+            ci.show_units_default ?? 1,
             ci.active,
             ci.created_at_ms,
             ci.updated_at_ms,
           ]
         );
       }
+
+      for (const m of plaintext.materials ?? []) {
+        await tx.run(
+          `INSERT INTO materials (
+            id, name, category, unit_price, unit_label, show_units_default,
+            is_predefined, is_active, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            m.id,
+            m.name,
+            m.category,
+            m.unit_price,
+            m.unit_label,
+            m.show_units_default ?? 1,
+            m.is_predefined ?? 0,
+            m.is_active ?? 0,
+            m.created_at,
+          ]
+        );
+      }
+      await seedPredefinedMaterials(tx);
 
       for (const j of plaintext.jobs) {
         await tx.run(
@@ -481,8 +508,9 @@ export class BackupService {
         await tx.run(
           `INSERT INTO quote_items (
             id, quote_id, line_order, catalog_item_id, description, category,
-            unit, quantity_thousandths, unit_price_cents, line_subtotal_cents
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            unit, quantity_thousandths, unit_price_cents, line_subtotal_cents,
+            show_units, item_type
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             qi.id,
             qi.quote_id,
@@ -494,6 +522,8 @@ export class BackupService {
             qi.quantity_thousandths,
             qi.unit_price_cents,
             qi.line_subtotal_cents,
+            qi.show_units ?? 1,
+            qi.item_type ?? "service",
           ]
         );
       }

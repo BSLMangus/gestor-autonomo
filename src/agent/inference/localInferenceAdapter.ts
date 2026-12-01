@@ -1,15 +1,27 @@
 import { z } from "zod";
-import { SpecialistRouteSchema } from "../../core/contracts/schemas";
+import { QuoteLineItemTypeSchema, SpecialistRouteSchema } from "../../core/contracts/schemas";
 import { truncateText } from "../../core/contracts/textLimits";
 import { sanitizeQuoteItemDescription } from "../../core/text/quoteDescriptionSanitizer";
 import type {
+  CatalogItemRow,
   InferenceEngine,
+  MaterialRow,
   PendingDisambiguation,
   RagSnippet,
   SpecialistRoute,
 } from "../../core/contracts/types";
 import type { LocalInferenceAdapter } from "../ports";
-import { DeterministicSpanishParser } from "./deterministicSpanishParser";
+import { classifyQuoteLineItemType, DeterministicSpanishParser } from "./deterministicSpanishParser";
+
+const LlmQuoteLineSchema = z.object({
+  description: z.string().min(1),
+  quantity_thousandths: z.number().int().positive().optional(),
+  unit: z.string().min(1).max(24).optional(),
+  explicit_price_cents: z.number().int().nonnegative().nullable().optional(),
+  unit_price_cents: z.number().int().nonnegative().nullable().optional(),
+  item_type: QuoteLineItemTypeSchema.optional(),
+  show_units: z.boolean().optional(),
+});
 
 const LlmClassificationOutputSchema = z.object({
   intent: SpecialistRouteSchema,
@@ -43,6 +55,8 @@ export class LocalInferenceAdapterImpl implements LocalInferenceAdapter {
     activeQuoteId: string | null;
     pendingDisambiguation: PendingDisambiguation | null;
     catalogCandidates: RagSnippet[];
+    activeCatalogItems?: CatalogItemRow[];
+    activeMaterials?: MaterialRow[];
   }): Promise<{
     intent: SpecialistRoute;
     confidence: number;
@@ -60,14 +74,36 @@ export class LocalInferenceAdapterImpl implements LocalInferenceAdapter {
       };
     }
 
+    const catalogLines = (params.activeCatalogItems ?? [])
+      .slice(0, 30)
+      .map(
+        (c) =>
+          `- ${c.description} | cat:${c.category} | ${(c.unit_price_cents / 100).toFixed(2)}€/${c.unit} | show_units_default:${Number(c.show_units_default ?? 1) !== 0}`
+      );
+    const materialLines = (params.activeMaterials ?? [])
+      .slice(0, 40)
+      .map(
+        (m) =>
+          `- ${m.name} | cat:${m.category} | ${m.unit_price.toFixed(2)}€/${m.unit_label} | show_units_default:${Number(m.show_units_default ?? 1) !== 0}`
+      );
+
     const prompt = [
       "Eres un clasificador estricto de intenciones para Gestor Autónomo.",
       "Responde únicamente JSON válido con { intent, confidence, entities }.",
       "Intents válidos: quote_specialist, ocr_ticket_specialist, fiscal_piggybank_specialist, lifecycle_billing_specialist, site_log_specialist, schedule_specialist, assistant_qa_node, clarification_node.",
-      "En quote_lines[].description incluye ÚNICAMENTE el concepto limpio de la tarea o partida; NUNCA incluyas precios, importes ni símbolos € o EUR.",
+      "Para quote_specialist, cada elemento de entities.quote_lines[] debe tener: { description: string, quantity_thousandths?: number, unit?: string, explicit_price_cents?: number | null, item_type: 'service' | 'material', show_units: boolean }.",
+      "Reglas para quote_lines[]:",
+      "1) En quote_lines[].description incluye ÚNICAMENTE el concepto limpio de la tarea o partida; NUNCA incluyas precios, importes ni símbolos € o EUR.",
+      "2) Clasifica mano de obra, instalaciones, sustituciones o reparaciones como item_type='service', y suministros, piezas, materiales o equipos como item_type='material'.",
+      "3) Respeta show_units_default cuando hagas match con una partida del Tarifario o un Material activo del usuario.",
+      "4) Usa show_units=false (con quantity_thousandths=1000) cuando el usuario dicte trabajos o equipos únicos a precio cerrado sin especificar cantidad (ej. 'cambio de caldera 1.800 €').",
+      catalogLines.length > 0 ? `Tarifario activo del usuario:\n${catalogLines.join("\n")}` : "",
+      materialLines.length > 0 ? `Materiales activos del usuario:\n${materialLines.join("\n")}` : "",
       `active_job_id=${params.activeJobId ?? "null"} active_quote_id=${params.activeQuoteId ?? "null"}`,
       `Texto usuario: ${JSON.stringify(truncateText(params.text, 2500))}`,
-    ].join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     try {
       const runner = this.llmRunner;
@@ -89,26 +125,53 @@ export class LocalInferenceAdapterImpl implements LocalInferenceAdapter {
         mergedEntities.quote_lines = mergedEntities.quote_lines.map((line) => {
           if (!line || typeof line !== "object") return line;
           const record = line as Record<string, unknown>;
-          if (typeof record.description !== "string") return line;
+          const validated = LlmQuoteLineSchema.safeParse(record);
+          const rawDesc =
+            typeof record.description === "string"
+              ? record.description
+              : validated.success
+                ? validated.data.description
+                : "";
+          if (!rawDesc) return line;
+
           const knownPricesCents: number[] = [];
-          if (
+          const explicitPrice =
             typeof record.explicit_price_cents === "number" &&
             Number.isFinite(record.explicit_price_cents)
-          ) {
-            knownPricesCents.push(record.explicit_price_cents);
+              ? Math.round(record.explicit_price_cents)
+              : typeof record.unit_price_cents === "number" &&
+                  Number.isFinite(record.unit_price_cents)
+                ? Math.round(record.unit_price_cents)
+                : null;
+          if (explicitPrice !== null) {
+            knownPricesCents.push(explicitPrice);
           }
-          if (
-            typeof record.unit_price_cents === "number" &&
-            Number.isFinite(record.unit_price_cents)
-          ) {
-            knownPricesCents.push(record.unit_price_cents);
-          }
+
+          const cleanDescription = sanitizeQuoteItemDescription(
+            rawDesc,
+            knownPricesCents.length > 0 ? { knownPricesCents } : undefined
+          );
+          const itemType =
+            validated.success && validated.data.item_type
+              ? validated.data.item_type
+              : classifyQuoteLineItemType(cleanDescription);
+          const showUnits =
+            validated.success && validated.data.show_units !== undefined
+              ? validated.data.show_units
+              : true;
+          const rawQty =
+            validated.success && validated.data.quantity_thousandths
+              ? validated.data.quantity_thousandths
+              : 1000;
+
           return {
             ...record,
-            description: sanitizeQuoteItemDescription(
-              record.description,
-              knownPricesCents.length > 0 ? { knownPricesCents } : undefined
-            ),
+            description: cleanDescription,
+            item_type: itemType,
+            show_units: showUnits,
+            quantity_thousandths: showUnits ? rawQty : 1000,
+            unit: validated.success && validated.data.unit ? validated.data.unit : "ud",
+            explicit_price_cents: explicitPrice,
           };
         });
       }

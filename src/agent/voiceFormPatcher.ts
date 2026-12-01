@@ -11,6 +11,7 @@ import type {
   Gate4ShareDraftPayload,
   InferenceEngine,
   JobRow,
+  MaterialRow,
   QuoteVatRate,
   SiteLogCategory,
   SqliteExecutor,
@@ -20,7 +21,12 @@ import type {
 import { CatalogRepository } from "../core/db/repositories/catalogRepo";
 import { ClientsRepository } from "../core/db/repositories/clientsRepo";
 import { JobsRepository } from "../core/db/repositories/jobsRepo";
+import { MaterialsRepository } from "../core/db/repositories/materialsRepo";
 import { parseHHMMToMinutes } from "../core/db/repositories/scheduleRepo";
+import {
+  mapMaterialCategoryToCatalogCategory,
+  materialUnitPriceToCents,
+} from "../core/pricing/predefinedMaterials";
 import { addDaysIso, deriveFiscalQuarter, getLocalTodayIso } from "../core/fiscal/dateQuarter";
 import {
   computeInverseVat21,
@@ -233,6 +239,31 @@ async function findCatalogBestMatch(
   let best: { item: CatalogItemRow; score: number } | null = null;
   for (const item of all.items) {
     const itemNorm = normalizeSpanishText(item.description);
+    let hits = 0;
+    for (const tk of tokens) {
+      if (itemNorm.includes(tk)) hits += 1;
+    }
+    const score = hits / tokens.length;
+    if (score >= 0.6 && (!best || score > best.score)) {
+      best = { item, score };
+    }
+  }
+  return best?.item ?? null;
+}
+
+async function findMaterialBestMatch(
+  materialsRepo: MaterialsRepository,
+  description: string
+): Promise<MaterialRow | null> {
+  const fts = await materialsRepo.searchFts5ActiveWithScore(description, 3);
+  if (fts[0]) return fts[0];
+  const all = await materialsRepo.listAllActive();
+  const normDesc = normalizeSpanishText(description);
+  const tokens = normDesc.split(/\s+/).filter((t) => t.length >= 3);
+  if (tokens.length === 0) return null;
+  let best: { item: MaterialRow; score: number } | null = null;
+  for (const item of all) {
+    const itemNorm = normalizeSpanishText(item.name);
     let hits = 0;
     for (const tk of tokens) {
       if (itemNorm.includes(tk)) hits += 1;
@@ -586,6 +617,7 @@ export async function patchQuoteDraftByVoice(
     const parsedMeta = parseQuoteLinesAndMeta(cleanedRemainder);
     if (parsedMeta.lines.length > 0) {
       const catalogRepo = new CatalogRepository(deps.executor);
+      const materialsRepo = new MaterialsRepository(deps.executor);
       const additions: Gate1QuoteDraftPayload["lines"] = [];
 
       for (const parsedLine of parsedMeta.lines) {
@@ -599,37 +631,69 @@ export async function patchQuoteDraftByVoice(
         );
         if (cleanDesc.length < 2) continue;
 
-        const catalogHit = await findCatalogBestMatch(catalogRepo, cleanDesc);
+        const materialHit = await findMaterialBestMatch(materialsRepo, cleanDesc);
+        const catalogHit = materialHit ? null : await findCatalogBestMatch(catalogRepo, cleanDesc);
         const hasQtyOrPrice =
           parsedLine.quantity_thousandths !== 1000 ||
           parsedLine.explicit_price_cents !== null ||
           /^(?:\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|medio|media)\b/i.test(
             normalizeSpanishText(cleanedRemainder)
           );
-        if (!hasExplicitLineCue && !hasQtyOrPrice && !catalogHit) {
+        if (!hasExplicitLineCue && !hasQtyOrPrice && !catalogHit && !materialHit) {
           continue;
         }
-        if (catalogHit) {
+        if (materialHit) {
+          const baseUnitPrice = materialUnitPriceToCents(materialHit.unit_price);
+          const resolvedUnitPrice = parsedLine.explicit_price_cents ?? baseUnitPrice;
+          const showUnits = parsedLine.explicit_quantity
+            ? (parsedLine.show_units ?? true)
+            : materialHit.show_units_default === 1;
+          additions.push({
+            catalog_item_id: null,
+            material_id: materialHit.id,
+            item_type: "material",
+            show_units: showUnits,
+            description: sanitizeQuoteItemDescription(materialHit.name, {
+              knownPricesCents: [resolvedUnitPrice, baseUnitPrice],
+            }),
+            category: mapMaterialCategoryToCatalogCategory(materialHit.category),
+            unit: materialHit.unit_label,
+            quantity_thousandths: showUnits ? parsedLine.quantity_thousandths : 1000,
+            unit_price_cents: resolvedUnitPrice,
+            original_unit_price_cents: baseUnitPrice,
+            save_to_catalog: false,
+          });
+        } else if (catalogHit) {
           const resolvedUnitPrice = parsedLine.explicit_price_cents ?? catalogHit.unit_price_cents;
+          const showUnits = parsedLine.explicit_quantity
+            ? (parsedLine.show_units ?? true)
+            : catalogHit.show_units_default === 1;
           additions.push({
             catalog_item_id: catalogHit.id,
+            material_id: null,
+            item_type: "service",
+            show_units: showUnits,
             description: sanitizeQuoteItemDescription(catalogHit.description, {
               knownPricesCents: [resolvedUnitPrice, catalogHit.unit_price_cents],
             }),
             category: catalogHit.category,
             unit: catalogHit.unit,
-            quantity_thousandths: parsedLine.quantity_thousandths,
+            quantity_thousandths: showUnits ? parsedLine.quantity_thousandths : 1000,
             unit_price_cents: resolvedUnitPrice,
             original_unit_price_cents: catalogHit.unit_price_cents,
             save_to_catalog: false,
           });
         } else {
+          const showUnits = parsedLine.show_units ?? true;
           additions.push({
             catalog_item_id: null,
+            material_id: null,
+            item_type: parsedLine.item_type ?? "service",
+            show_units: showUnits,
             description: cleanDesc,
             category: "General",
             unit: parsedLine.unit,
-            quantity_thousandths: parsedLine.quantity_thousandths,
+            quantity_thousandths: showUnits ? parsedLine.quantity_thousandths : 1000,
             unit_price_cents: parsedLine.explicit_price_cents ?? 0,
             original_unit_price_cents: 0,
             save_to_catalog: true,

@@ -21,12 +21,15 @@ import type {
   ClientRow,
   Gate1QuoteDraftPayload,
   LaborOnlySubMode,
+  MaterialRow,
   QuoteAttachment,
   QuoteDurationUnit,
+  QuoteLineItemType,
   QuoteVatRate,
 } from "../../../core/contracts/types";
 import { CatalogRepository } from "../../../core/db/repositories/catalogRepo";
 import { ClientsRepository } from "../../../core/db/repositories/clientsRepo";
+import { MaterialsRepository } from "../../../core/db/repositories/materialsRepo";
 import { SettingsRepository } from "../../../core/db/repositories/settingsRepo";
 import { getLocalTodayIso } from "../../../core/fiscal/dateQuarter";
 import {
@@ -36,6 +39,11 @@ import {
   formatCentsEs,
 } from "../../../core/fiscal/fiscalEngine";
 import type { PdfQuoteDocumentInput } from "../../../core/ports/mediaPorts";
+import {
+  getMaterialCategoryMeta,
+  mapMaterialCategoryToCatalogCategory,
+  materialUnitPriceToCents,
+} from "../../../core/pricing/predefinedMaterials";
 import { formatPricingBreakdown } from "../../../core/pricing/pricingEngine";
 import { sanitizeQuoteItemDescription } from "../../../core/text/quoteDescriptionSanitizer";
 import { normalizeSpanishText } from "../../../core/text/spanishText";
@@ -162,15 +170,18 @@ export function QuoteBuilderWidget({
   const [draft, setDraft] = useState<Gate1QuoteDraftPayload>(initialDraft);
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [catalogItems, setCatalogItems] = useState<CatalogItemRow[]>([]);
+  const [activeMaterials, setActiveMaterials] = useState<MaterialRow[]>([]);
   const [hourlyRateCents, setHourlyRateCents] = useState(3800);
   const [defaultSettings, setDefaultSettings] = useState<AppSettingsRecord | null>(null);
   const [showCatalogPicker, setShowCatalogPicker] = useState(false);
+  const [showMaterialsPicker, setShowMaterialsPicker] = useState(false);
   const [showDocumentConditions, setShowDocumentConditions] = useState(false);
   const [showPaymentOptions, setShowPaymentOptions] = useState(false);
   const [extractingAttachment, setExtractingAttachment] = useState(false);
   const [attachmentNotice, setAttachmentNotice] = useState<string | null>(null);
   const attachmentInputRef = useRef<HTMLInputElement | null>(null);
   const [catalogFilter, setCatalogFilter] = useState("");
+  const [materialsFilter, setMaterialsFilter] = useState("");
   const [useNewClient, setUseNewClient] = useState<boolean>(
     Boolean(initialDraft.new_client && !initialDraft.client_id)
   );
@@ -194,8 +205,10 @@ export function QuoteBuilderWidget({
     setClientSelectorMode(nextNew ? "new" : initialDraft.client_id ? "existing" : "none");
     setValidationError(null);
     setShowCatalogPicker(false);
+    setShowMaterialsPicker(false);
     setAttachmentNotice(null);
     setCatalogFilter("");
+    setMaterialsFilter("");
     setVoiceUndoStack([]);
     setVoiceChanges([]);
     setVoiceWarnings([]);
@@ -208,12 +221,14 @@ export function QuoteBuilderWidget({
     Promise.all([
       new ClientsRepository(runtime.executor).listPaginated({ limit: 100, offset: 0 }),
       new CatalogRepository(runtime.executor).listPaginated({ limit: 100, offset: 0 }),
+      new MaterialsRepository(runtime.executor).listAllActive(),
       new SettingsRepository(runtime.executor).getAppSettings(),
     ])
-      .then(([clRes, catRes, settingsRes]) => {
+      .then(([clRes, catRes, matList, settingsRes]) => {
         if (!active) return;
         setClients(clRes.items);
         setCatalogItems(catRes.items);
+        setActiveMaterials(matList);
         setHourlyRateCents(settingsRes.hourly_rate_cents);
         setDefaultSettings(settingsRes);
       })
@@ -319,23 +334,37 @@ export function QuoteBuilderWidget({
   };
 
   const totals = useMemo(() => {
+    const normalizedLines = draft.lines.map((line) => ({
+      ...line,
+      quantity_thousandths: line.show_units === false ? 1000 : line.quantity_thousandths,
+    }));
     const summary = computeQuoteTotalsByBillingMode({
       billingMode,
       laborSubMode,
-      lines: draft.lines,
+      lines: normalizedLines,
       vatRate: draft.vat_rate,
       horasEstimadasThousandths: laborHoursThousandths,
       tarifaHoraCents: effectiveHourlyRateCents,
       manoObraFijaCents: fixedLaborCents,
     });
-    const lineSubtotals = draft.lines.map((line) =>
+    const lineSubtotals = normalizedLines.map((line) =>
       billingMode === "solo_mano_obra"
         ? 0
         : computeLineSubtotalCents(line.quantity_thousandths, line.unit_price_cents)
     );
+    const serviceSubtotalCents = normalizedLines.reduce((acc, line, i) => {
+      if ((line.item_type ?? "service") === "material") return acc;
+      return acc + (lineSubtotals[i] ?? 0);
+    }, 0);
+    const materialSubtotalCents = normalizedLines.reduce((acc, line, i) => {
+      if (line.item_type !== "material") return acc;
+      return acc + (lineSubtotals[i] ?? 0);
+    }, 0);
     return {
       ...summary,
       lineSubtotals,
+      serviceSubtotalCents,
+      materialSubtotalCents,
     };
   }, [
     billingMode,
@@ -384,16 +413,19 @@ export function QuoteBuilderWidget({
     }));
   };
 
-  const addEmptyLine = () => {
+  const addEmptyLine = (itemType: QuoteLineItemType = "service") => {
     setDraft((prev) => ({
       ...prev,
       lines: [
         ...prev.lines,
         {
           catalog_item_id: null,
+          material_id: null,
+          item_type: itemType,
+          show_units: true,
           description: "",
           category: "General",
-          unit: "ud",
+          unit: itemType === "material" ? "ud." : "ud",
           quantity_thousandths: 1000,
           unit_price_cents: 0,
           original_unit_price_cents: 0,
@@ -414,8 +446,12 @@ export function QuoteBuilderWidget({
     const cleanDesc = sanitizeQuoteItemDescription(item.description, {
       knownPricesCents: [item.unit_price_cents],
     });
+    const showUnits = Number(item.show_units_default ?? 1) !== 0;
     const newLine: Gate1QuoteDraftPayload["lines"][number] = {
       catalog_item_id: item.id,
+      material_id: null,
+      item_type: "service",
+      show_units: showUnits,
       description: cleanDesc || item.description,
       category: item.category,
       unit: item.unit,
@@ -438,6 +474,36 @@ export function QuoteBuilderWidget({
     setCatalogFilter("");
   };
 
+  const addLineFromMaterial = (mat: MaterialRow) => {
+    const priceCents = materialUnitPriceToCents(mat.unit_price);
+    const showUnits = Number(mat.show_units_default ?? 1) !== 0;
+    const newLine: Gate1QuoteDraftPayload["lines"][number] = {
+      catalog_item_id: null,
+      material_id: mat.id,
+      item_type: "material",
+      show_units: showUnits,
+      description: mat.name,
+      category: mapMaterialCategoryToCatalogCategory(mat.category),
+      unit: mat.unit_label || "ud.",
+      quantity_thousandths: 1000,
+      unit_price_cents: priceCents,
+      original_unit_price_cents: priceCents,
+      save_to_catalog: false,
+    };
+    setDraft((prev) => {
+      const onlyPlaceholder =
+        prev.lines.length === 1 &&
+        !prev.lines[0]!.description.trim() &&
+        prev.lines[0]!.unit_price_cents === 0;
+      return {
+        ...prev,
+        lines: onlyPlaceholder ? [newLine] : [...prev.lines, newLine],
+      };
+    });
+    setShowMaterialsPicker(false);
+    setMaterialsFilter("");
+  };
+
   const filteredCatalog = useMemo(() => {
     const q = normalizeSpanishText(catalogFilter);
     if (!q) return catalogItems;
@@ -445,6 +511,14 @@ export function QuoteBuilderWidget({
       normalizeSpanishText(`${c.description} ${c.category}`).includes(q)
     );
   }, [catalogItems, catalogFilter]);
+
+  const filteredMaterials = useMemo(() => {
+    const q = normalizeSpanishText(materialsFilter);
+    if (!q) return activeMaterials;
+    return activeMaterials.filter((m) =>
+      normalizeSpanishText(`${m.name} ${m.category} ${m.unit_label}`).includes(q)
+    );
+  }, [activeMaterials, materialsFilter]);
 
   const effectiveGeneralDescription = draft.general_description ?? "";
   const effectiveDurationValue = draft.estimated_duration_value ?? null;
@@ -525,8 +599,12 @@ export function QuoteBuilderWidget({
       const cleaned = sanitizeQuoteItemDescription(line.description, {
         knownPricesCents: line.unit_price_cents > 0 ? [line.unit_price_cents] : [],
       });
+      const showUnits = line.show_units !== false;
       return {
         ...line,
+        item_type: (line.item_type === "material" ? "material" : "service") as QuoteLineItemType,
+        show_units: showUnits,
+        quantity_thousandths: showUnits ? line.quantity_thousandths : 1000,
         description: cleaned.trim() || line.description.trim(),
         save_to_catalog: isLaborOnly ? false : line.save_to_catalog,
       };
@@ -598,9 +676,11 @@ export function QuoteBuilderWidget({
       lines: sanitizedLines.map((line, i) => ({
         description: line.description || `Partida ${i + 1}`,
         unit: line.unit,
-        quantityThousandths: line.quantity_thousandths,
+        quantityThousandths: line.show_units === false ? 1000 : line.quantity_thousandths,
         unitPriceCents: line.unit_price_cents,
         lineSubtotalCents: totals.lineSubtotals[i] ?? 0,
+        itemType: line.item_type === "material" ? "material" : "service",
+        showUnits: line.show_units !== false,
       })),
     };
 
@@ -962,32 +1042,49 @@ export function QuoteBuilderWidget({
           </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#2C2621]">
               {isLaborOnly ? `Tareas incluidas (${draft.lines.length})` : `Partidas (${draft.lines.length})`}
             </span>
             {canAct && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {catalogItems.length > 0 && (
                   <button
                     type="button"
                     data-testid="quote-catalog-picker-btn"
                     disabled={isSubmitting}
-                    onClick={() => setShowCatalogPicker((v) => !v)}
-                    className="rounded-lg border border-[#EA580C]/40 bg-[#FFD6B0] px-2.5 py-1 text-xs font-semibold text-[#4A2500]"
+                    onClick={() => {
+                      setShowMaterialsPicker(false);
+                      setShowCatalogPicker((v) => !v);
+                    }}
+                    className="rounded-lg border border-[#EA580C]/40 bg-[#FFD6B0] px-2.5 py-1 text-xs font-semibold text-[#4A2500] cursor-pointer"
                   >
-                    + Desde tarifario
+                    + Tarifario
+                  </button>
+                )}
+                {!isLaborOnly && (
+                  <button
+                    type="button"
+                    data-testid="quote-materials-picker-btn"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setShowCatalogPicker(false);
+                      setShowMaterialsPicker((v) => !v);
+                    }}
+                    className="rounded-lg border border-[#4B7094]/35 bg-[#CBE4F9] px-2.5 py-1 text-xs font-semibold text-[#143552] cursor-pointer"
+                  >
+                    + Materiales
                   </button>
                 )}
                 <button
                   type="button"
                   data-testid="quote-add-line"
                   disabled={isSubmitting}
-                  onClick={addEmptyLine}
-                  className="rounded-lg bg-[#4B7094] px-2.5 py-1 text-xs font-semibold text-[#FFFDF9]"
+                  onClick={() => addEmptyLine("service")}
+                  className="rounded-lg bg-[#4B7094] px-2.5 py-1 text-xs font-semibold text-[#FFFDF9] cursor-pointer"
                 >
-                  {isLaborOnly ? "+ Añadir tarea" : "+ Añadir partida"}
+                  {isLaborOnly ? "+ Añadir tarea" : "+ Manual"}
                 </button>
               </div>
             )}
@@ -1013,7 +1110,7 @@ export function QuoteBuilderWidget({
                       key={item.id}
                       type="button"
                       onClick={() => addLineFromCatalog(item)}
-                      className="w-full max-w-full overflow-hidden flex items-center justify-between gap-2 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-left text-xs hover:bg-[#FFF3A1]/40"
+                      className="w-full max-w-full overflow-hidden flex items-center justify-between gap-2 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-left text-xs hover:bg-[#FFF3A1]/40 cursor-pointer"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="line-clamp-2 break-words [overflow-wrap:anywhere] font-semibold text-[#2C2621]">
@@ -1028,11 +1125,13 @@ export function QuoteBuilderWidget({
                             hourly_rate_cents: hourlyRateCents,
                             unit_price_cents: item.unit_price_cents,
                           })}
+                          {Number(item.show_units_default ?? 1) === 0 ? " · Sin unidades" : ""}
                         </div>
                       </div>
                       {!isLaborOnly && (
                         <span className="shrink-0 font-bold font-mono-nums tabular-nums text-[#D04B00]">
-                          {formatCentsEs(item.unit_price_cents)}/{item.unit}
+                          {formatCentsEs(item.unit_price_cents)}
+                          {Number(item.show_units_default ?? 1) !== 0 ? `/${item.unit}` : ""}
                         </span>
                       )}
                     </button>
@@ -1042,109 +1141,158 @@ export function QuoteBuilderWidget({
             </div>
           )}
 
-          {draft.lines.map((line, idx) => {
-            const lineSubtotal = totals.lineSubtotals[idx] ?? 0;
-            const priceChanged =
-              line.catalog_item_id !== null &&
-              line.unit_price_cents !== line.original_unit_price_cents;
-
-            return (
-              <div
-                key={`${line.catalog_item_id ?? "custom"}_${idx}`}
-                data-testid={`quote-line-${idx}`}
-                className="w-full max-w-full overflow-hidden ruled-notebook rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-2.5 pl-8 space-y-2"
-              >
-                <div
-                  className="flex min-w-0 gap-2 items-start"
-                  onBlur={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      sanitizeLineDescription(idx);
-                    }
-                  }}
-                >
-                  <ZoomableTextField
-                    as="textarea"
-                    multiline
-                    rows={2}
-                    maxLength={TEXT_LIMITS.DESCRIPTION}
-                    zoomLabel={
-                      isLaborOnly ? `Descripción de la tarea ${idx + 1}` : `Descripción de la partida ${idx + 1}`
-                    }
-                    aria-label={`Descripción partida ${idx + 1}`}
-                    disabled={!canAct || isSubmitting}
-                    value={line.description}
-                    onValueChange={(next) => updateLine(idx, { description: next })}
-                    placeholder={
-                      isLaborOnly
-                        ? "Descripción de tarea incluida"
-                        : "Descripción de trabajo o material"
-                    }
-                    className="min-w-0 flex-1 resize-none rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-medium text-[#2C2621] break-words disabled:bg-[#F5F1E6]"
-                  />
-                  {canAct && (isLaborOnly || draft.lines.length > 1) && (
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => removeLine(idx)}
-                      className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#9A2D08] hover:bg-[#FAD2D8]/50"
-                    >
-                      Quitar
-                    </button>
-                  )}
-                </div>
-
-                {isLaborOnly ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded-full bg-[#EAE5D9] px-2 py-0.5 text-[10px] font-semibold text-[#3D352E]">
-                        Tarea incluida
-                      </span>
-                      <select
-                        aria-label={`Categoría partida ${idx + 1}`}
-                        disabled={!canAct || isSubmitting}
-                        value={line.category}
-                        onChange={(e) =>
-                          updateLine(idx, { category: e.target.value as CatalogCategory })
-                        }
-                        className="rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-[11px] text-[#2C2621]"
-                      >
-                        {CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        aria-label={`Cantidad partida ${idx + 1}`}
-                        disabled={!canAct || isSubmitting}
-                        value={thousandthsToQtyInput(line.quantity_thousandths)}
-                        onChange={(e) =>
-                          updateLine(idx, {
-                            quantity_thousandths: qtyInputToThousandths(e.target.value),
-                          })
-                        }
-                        className="w-14 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs font-mono-nums tabular-nums text-[#2C2621] disabled:bg-[#F5F1E6]"
-                      />
-                      <input
-                        type="text"
-                        aria-label={`Unidad partida ${idx + 1}`}
-                        disabled={!canAct || isSubmitting}
-                        value={line.unit}
-                        onChange={(e) => updateLine(idx, { unit: e.target.value || "ud" })}
-                        className="w-14 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs text-[#2C2621] disabled:bg-[#F5F1E6]"
-                      />
-                    </div>
+          {canAct && showMaterialsPicker && !isLaborOnly && (
+            <div
+              data-testid="quote-materials-picker-panel"
+              className="rounded-xl border border-[#4B7094]/30 bg-[#E0F2FE]/45 p-2.5 space-y-2"
+            >
+              <input
+                type="search"
+                data-testid="quote-materials-picker-search"
+                value={materialsFilter}
+                onChange={(e) => setMaterialsFilter(e.target.value)}
+                placeholder="Buscar en tus materiales activos..."
+                className="w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-xs text-[#2C2621]"
+              />
+              <div className="max-h-44 overflow-y-auto space-y-1">
+                {filteredMaterials.length === 0 ? (
+                  <div className="text-center text-[11px] text-[#6B6860] py-2">
+                    {activeMaterials.length === 0
+                      ? "No tienes materiales activos aún. Actívalos en el menú Materiales."
+                      : "Sin materiales coincidentes"}
                   </div>
                 ) : (
-                  <>
-                    <div className="grid grid-cols-4 gap-1.5 items-center text-xs">
-                      <div className="min-w-0">
-                        <label className="block text-[10px] text-[#6B6860]">Cant.</label>
+                  filteredMaterials.map((mat) => {
+                    const catMeta = getMaterialCategoryMeta(mat.category);
+                    const matCents = materialUnitPriceToCents(mat.unit_price);
+                    const showUnits = Number(mat.show_units_default ?? 1) !== 0;
+                    return (
+                      <button
+                        key={mat.id}
+                        type="button"
+                        data-testid={`quote-material-option-${mat.id}`}
+                        onClick={() => addLineFromMaterial(mat)}
+                        className="w-full max-w-full overflow-hidden flex items-center justify-between gap-2 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-left text-xs hover:bg-[#FFF3A1]/40 cursor-pointer"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="line-clamp-2 break-words [overflow-wrap:anywhere] font-semibold text-[#2C2621]">
+                            {mat.name}
+                          </div>
+                          <div className="break-words text-[10px] text-[#6B6860]">
+                            {catMeta.label} · {showUnits ? mat.unit_label : "Sin unidades (importe directo)"}
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-bold font-mono-nums tabular-nums text-[#143552]">
+                          {formatCentsEs(matCents)}
+                          {showUnits ? `/${mat.unit_label}` : ""}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
+          {(() => {
+            const indexedLines = draft.lines.map((line, idx) => ({ line, idx }));
+            const serviceLines = indexedLines.filter(
+              ({ line }) => (line.item_type ?? "service") !== "material"
+            );
+            const materialLines = indexedLines.filter(
+              ({ line }) => line.item_type === "material"
+            );
+            const showBothBlocks =
+              !isLaborOnly && serviceLines.length > 0 && materialLines.length > 0;
+
+            const renderLineCard = ({
+              line,
+              idx,
+            }: {
+              line: Gate1QuoteDraftPayload["lines"][number];
+              idx: number;
+            }) => {
+              const lineSubtotal = totals.lineSubtotals[idx] ?? 0;
+              const isMaterialLine = line.item_type === "material";
+              const showUnits = line.show_units !== false;
+              const trackedCatalogOrMat =
+                line.catalog_item_id !== null || (line.material_id ?? null) !== null;
+              const priceChanged =
+                trackedCatalogOrMat &&
+                line.unit_price_cents !== line.original_unit_price_cents;
+
+              return (
+                <div
+                  key={`${line.catalog_item_id ?? line.material_id ?? "custom"}_${idx}`}
+                  data-testid={`quote-line-${idx}`}
+                  className="w-full max-w-full overflow-hidden ruled-notebook rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-2.5 pl-8 space-y-2"
+                >
+                  <div
+                    className="flex min-w-0 gap-2 items-start"
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        sanitizeLineDescription(idx);
+                      }
+                    }}
+                  >
+                    <ZoomableTextField
+                      as="textarea"
+                      multiline
+                      rows={2}
+                      maxLength={TEXT_LIMITS.DESCRIPTION}
+                      zoomLabel={
+                        isLaborOnly
+                          ? `Descripción de la tarea ${idx + 1}`
+                          : `Descripción de la partida ${idx + 1}`
+                      }
+                      aria-label={`Descripción partida ${idx + 1}`}
+                      disabled={!canAct || isSubmitting}
+                      value={line.description}
+                      onValueChange={(next) => updateLine(idx, { description: next })}
+                      placeholder={
+                        isLaborOnly
+                          ? "Descripción de tarea incluida"
+                          : isMaterialLine
+                            ? "Nombre o descripción del material"
+                            : "Descripción del trabajo o mano de obra"
+                      }
+                      className="min-w-0 flex-1 resize-none rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-medium text-[#2C2621] break-words disabled:bg-[#F5F1E6]"
+                    />
+                    {canAct && (isLaborOnly || draft.lines.length > 1) && (
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => removeLine(idx)}
+                        className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#9A2D08] hover:bg-[#FAD2D8]/50 cursor-pointer"
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+
+                  {isLaborOnly ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full bg-[#EAE5D9] px-2 py-0.5 text-[10px] font-semibold text-[#3D352E]">
+                          Tarea incluida
+                        </span>
+                        <select
+                          aria-label={`Categoría partida ${idx + 1}`}
+                          disabled={!canAct || isSubmitting}
+                          value={line.category}
+                          onChange={(e) =>
+                            updateLine(idx, { category: e.target.value as CatalogCategory })
+                          }
+                          className="rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-[11px] text-[#2C2621]"
+                        >
+                          {CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="flex items-center gap-1.5">
                         <input
                           type="number"
                           step="0.1"
@@ -1157,80 +1305,227 @@ export function QuoteBuilderWidget({
                               quantity_thousandths: qtyInputToThousandths(e.target.value),
                             })
                           }
-                          className="min-w-0 w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs font-mono-nums tabular-nums text-[#2C2621] disabled:bg-[#F5F1E6]"
+                          className="w-14 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs font-mono-nums tabular-nums text-[#2C2621] disabled:bg-[#F5F1E6]"
                         />
-                      </div>
-                      <div className="min-w-0">
-                        <label className="block text-[10px] text-[#6B6860]">Ud</label>
                         <input
                           type="text"
                           aria-label={`Unidad partida ${idx + 1}`}
                           disabled={!canAct || isSubmitting}
                           value={line.unit}
                           onChange={(e) => updateLine(idx, { unit: e.target.value || "ud" })}
-                          className="min-w-0 w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs text-[#2C2621] disabled:bg-[#F5F1E6]"
+                          className="w-14 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs text-[#2C2621] disabled:bg-[#F5F1E6]"
                         />
                       </div>
-                      <div className="min-w-0">
-                        <label className="block text-[10px] text-[#6B6860]">Precio (€)</label>
-                        <PriceInput
-                          valueCents={line.unit_price_cents}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <select
+                          aria-label={`Bloque de partida ${idx + 1}`}
+                          data-testid={`quote-line-type-${idx}`}
                           disabled={!canAct || isSubmitting}
-                          testId={`quote-line-price-${idx}`}
-                          ariaLabel={`Precio euros partida ${idx + 1}`}
-                          onChangeCents={(cents) =>
+                          value={isMaterialLine ? "material" : "service"}
+                          onChange={(e) =>
                             updateLine(idx, {
-                              unit_price_cents: cents,
+                              item_type: e.target.value as QuoteLineItemType,
                             })
                           }
-                        />
+                          className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2 py-1 text-[11px] font-semibold text-[#2C2621]"
+                        >
+                          <option value="service">Trabajos / Mano de obra</option>
+                          <option value="material">Materiales</option>
+                        </select>
+
+                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2 py-1 text-[11px] font-semibold text-[#2C2621] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            data-testid={`quote-line-show-units-${idx}`}
+                            disabled={!canAct || isSubmitting}
+                            checked={showUnits}
+                            onChange={(e) => {
+                              const nextShow = e.target.checked;
+                              updateLine(idx, {
+                                show_units: nextShow,
+                                ...(!nextShow ? { quantity_thousandths: 1000 } : {}),
+                              });
+                            }}
+                            className="h-3.5 w-3.5 shrink-0 accent-[#EA580C]"
+                          />
+                          <span>Mostrar unidades</span>
+                        </label>
                       </div>
-                      <div className="min-w-0 text-right">
-                        <div className="text-[10px] text-[#6B6860]">Subtotal</div>
-                        <div className="truncate font-bold font-mono-nums text-[#2C2621] tabular-nums highlighter-yellow">
-                          {formatCentsEs(lineSubtotal)}
+
+                      {showUnits ? (
+                        <div className="grid grid-cols-4 gap-1.5 items-center text-xs">
+                          <div className="min-w-0">
+                            <label className="block text-[10px] text-[#6B6860]">Cant.</label>
+                            <input
+                              type="number"
+                              step="0.1"
+                              min="0"
+                              aria-label={`Cantidad partida ${idx + 1}`}
+                              disabled={!canAct || isSubmitting}
+                              value={thousandthsToQtyInput(line.quantity_thousandths)}
+                              onChange={(e) =>
+                                updateLine(idx, {
+                                  quantity_thousandths: qtyInputToThousandths(e.target.value),
+                                })
+                              }
+                              className="min-w-0 w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs font-mono-nums tabular-nums text-[#2C2621] disabled:bg-[#F5F1E6]"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <label className="block text-[10px] text-[#6B6860]">Ud</label>
+                            <input
+                              type="text"
+                              aria-label={`Unidad partida ${idx + 1}`}
+                              disabled={!canAct || isSubmitting}
+                              value={line.unit}
+                              onChange={(e) => updateLine(idx, { unit: e.target.value || "ud" })}
+                              className="min-w-0 w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs text-[#2C2621] disabled:bg-[#F5F1E6]"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <label className="block text-[10px] text-[#6B6860]">Precio (€)</label>
+                            <PriceInput
+                              valueCents={line.unit_price_cents}
+                              disabled={!canAct || isSubmitting}
+                              testId={`quote-line-price-${idx}`}
+                              ariaLabel={`Precio euros partida ${idx + 1}`}
+                              onChangeCents={(cents) =>
+                                updateLine(idx, {
+                                  unit_price_cents: cents,
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="min-w-0 text-right">
+                            <div className="text-[10px] text-[#6B6860]">Subtotal</div>
+                            <div className="truncate font-bold font-mono-nums text-[#2C2621] tabular-nums highlighter-yellow">
+                              {formatCentsEs(lineSubtotal)}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2 items-center text-xs">
+                          <div className="min-w-0">
+                            <label className="block text-[10px] text-[#6B6860]">Importe (€)</label>
+                            <PriceInput
+                              valueCents={line.unit_price_cents}
+                              disabled={!canAct || isSubmitting}
+                              testId={`quote-line-price-${idx}`}
+                              ariaLabel={`Importe euros partida ${idx + 1}`}
+                              onChangeCents={(cents) =>
+                                updateLine(idx, {
+                                  unit_price_cents: cents,
+                                  quantity_thousandths: 1000,
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="min-w-0 text-right">
+                            <div className="text-[10px] text-[#6B6860]">Importe línea</div>
+                            <div className="truncate font-bold font-mono-nums text-[#2C2621] tabular-nums highlighter-yellow">
+                              {formatCentsEs(lineSubtotal)}
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <select
-                        aria-label={`Categoría partida ${idx + 1}`}
-                        disabled={!canAct || isSubmitting}
-                        value={line.category}
-                        onChange={(e) =>
-                          updateLine(idx, { category: e.target.value as CatalogCategory })
-                        }
-                        className="rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-[11px] text-[#2C2621]"
-                      >
-                        {CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
-
-                      <label className="min-w-0 inline-flex items-center gap-1.5 text-[#2C2621] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          data-testid={`quote-line-save-catalog-${idx}`}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <select
+                          aria-label={`Categoría partida ${idx + 1}`}
                           disabled={!canAct || isSubmitting}
-                          checked={line.save_to_catalog}
-                          onChange={(e) => updateLine(idx, { save_to_catalog: e.target.checked })}
-                          className="h-4 w-4 shrink-0 rounded border-[#E5DFD2] text-[#EA580C]"
-                        />
-                        <span className="break-words leading-tight">
-                          {priceChanged
-                            ? `Guardar nuevo precio (${formatCentsEs(line.original_unit_price_cents)} → ${formatCentsEs(line.unit_price_cents)})`
-                            : "Guardar en tarifario"}
+                          value={line.category}
+                          onChange={(e) =>
+                            updateLine(idx, { category: e.target.value as CatalogCategory })
+                          }
+                          className="rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-[11px] text-[#2C2621]"
+                        >
+                          {CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+
+                        <label className="min-w-0 inline-flex items-center gap-1.5 text-[#2C2621] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            data-testid={`quote-line-save-catalog-${idx}`}
+                            disabled={!canAct || isSubmitting}
+                            checked={line.save_to_catalog}
+                            onChange={(e) => updateLine(idx, { save_to_catalog: e.target.checked })}
+                            className="h-4 w-4 shrink-0 rounded border-[#E5DFD2] text-[#EA580C]"
+                          />
+                          <span className="break-words leading-tight">
+                            {priceChanged
+                              ? `Guardar nuevo precio (${formatCentsEs(line.original_unit_price_cents)} → ${formatCentsEs(line.unit_price_cents)})`
+                              : isMaterialLine
+                                ? "Guardar en materiales"
+                                : "Guardar en tarifario"}
+                          </span>
+                        </label>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            };
+
+            if (isLaborOnly) {
+              return <div className="space-y-2">{indexedLines.map(renderLineCard)}</div>;
+            }
+
+            return (
+              <div className="space-y-3">
+                {serviceLines.length > 0 && (
+                  <div data-testid="quote-builder-block-service" className="space-y-2">
+                    <div className="flex items-center justify-between rounded-lg bg-[#FFD6B0]/65 px-2.5 py-1 text-[11px] font-bold text-[#4A2500]">
+                      <span>Trabajos / Mano de obra ({serviceLines.length})</span>
+                      {showBothBlocks && (
+                        <span className="font-mono font-mono-nums tabular-nums">
+                          {formatCentsEs(totals.serviceSubtotalCents)}
                         </span>
-                      </label>
+                      )}
                     </div>
-                  </>
+                    <div className="space-y-2">{serviceLines.map(renderLineCard)}</div>
+                    {showBothBlocks && (
+                      <div className="flex items-center justify-between rounded-lg border border-[#E5DFD2] bg-[#EDE9FE]/55 px-2.5 py-1.5 text-[11px] font-bold text-[#2C2621]">
+                        <span>Subtotal Trabajos / Mano de obra</span>
+                        <span className="font-mono font-mono-nums tabular-nums">
+                          {formatCentsEs(totals.serviceSubtotalCents)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {materialLines.length > 0 && (
+                  <div data-testid="quote-builder-block-material" className="space-y-2">
+                    <div className="flex items-center justify-between rounded-lg bg-[#CBE4F9]/75 px-2.5 py-1 text-[11px] font-bold text-[#143552]">
+                      <span>Materiales ({materialLines.length})</span>
+                      {showBothBlocks && (
+                        <span className="font-mono font-mono-nums tabular-nums">
+                          {formatCentsEs(totals.materialSubtotalCents)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-2">{materialLines.map(renderLineCard)}</div>
+                    {showBothBlocks && (
+                      <div className="flex items-center justify-between rounded-lg border border-[#E5DFD2] bg-[#EDE9FE]/55 px-2.5 py-1.5 text-[11px] font-bold text-[#2C2621]">
+                        <span>Subtotal Materiales</span>
+                        <span className="font-mono font-mono-nums tabular-nums">
+                          {formatCentsEs(totals.materialSubtotalCents)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             );
-          })}
+          })()}
         </div>
 
         <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-xs space-y-1">

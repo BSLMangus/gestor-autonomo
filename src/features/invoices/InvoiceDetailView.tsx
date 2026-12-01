@@ -21,6 +21,7 @@ import {
 } from "../../core/fiscal/fiscalEngine";
 import type { PdfPort } from "../../core/ports/mediaPorts";
 import { ConfirmDeleteDialog } from "../../ui/ConfirmDeleteDialog";
+import { DocumentLinesBlocks } from "../quotes/DocumentLinesBlocks";
 
 interface InvoiceDetailViewProps {
   invoiceId: string;
@@ -39,11 +40,6 @@ interface InvoiceDetailViewProps {
   onPreviewInvoice?: (invoiceId: string) => void;
   onShareInvoice: (invoice: InvoiceRow) => Promise<void>;
   onDataChanged: () => Promise<void>;
-}
-
-function formatThousandthsEs(thousandths: number): string {
-  const val = thousandths / 1000;
-  return Number.isInteger(val) ? String(val) : val.toFixed(2).replace(/0+$/, "").replace(".", ",");
 }
 
 function kindLabel(
@@ -397,31 +393,15 @@ export function InvoiceDetailView({
         </div>
 
         {quoteItems.length > 0 && (
-          <div className="space-y-1.5 border-t border-dashed border-[#E5DFD2] pt-2.5">
+          <div className="space-y-2 border-t border-dashed border-[#E5DFD2] pt-2.5">
             <div className="text-[11px] font-semibold text-[#6B6860]">
               Partidas del presupuesto de referencia ({quoteItems.length})
             </div>
-            {quoteItems.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-xl border border-[#E5DFD2] bg-[#FFFDF7]/90 p-2.5 space-y-1"
-              >
-                <div className="break-words [overflow-wrap:anywhere] font-semibold text-[#2C2621]">
-                  {item.description}
-                </div>
-                {quote?.modalidad_cobro !== "solo_mano_obra" && (
-                  <div className="flex justify-between text-[11px] text-[#6B6860] font-mono font-mono-nums tabular-nums">
-                    <span>
-                      {formatThousandthsEs(item.quantity_thousandths)} {item.unit} ×{" "}
-                      {formatCentsEs(item.unit_price_cents)}
-                    </span>
-                    <span className="font-bold text-[#2C2621]">
-                      {formatCentsEs(item.line_subtotal_cents)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            ))}
+            <DocumentLinesBlocks
+              items={quoteItems}
+              isLaborOnly={quote?.modalidad_cobro === "solo_mano_obra"}
+              testIdPrefix="invoice-detail-blocks"
+            />
           </div>
         )}
       </section>

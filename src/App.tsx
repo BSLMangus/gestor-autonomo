@@ -73,6 +73,7 @@ import {
   type DocumentPreviewRequest,
 } from "./features/pdf/DocumentPreviewModal";
 import { PricingCatalogView } from "./features/pricing/PricingCatalogView";
+import { MaterialsCatalogView } from "./features/materials/MaterialsCatalogView";
 import { QuoteDetailView } from "./features/quotes/QuoteDetailView";
 import { QuotesView } from "./features/quotes/QuotesView";
 import { ActasView } from "./features/actas/ActasView";
@@ -866,6 +867,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
           quoteItems.length > 0
             ? quoteItems.map((item) => ({
                 catalog_item_id: item.catalog_item_id,
+                material_id: null,
+                item_type: item.item_type === "material" ? ("material" as const) : ("service" as const),
+                show_units: Number(item.show_units ?? 1) !== 0,
                 description: sanitizeQuoteItemDescription(item.description, {
                   knownPricesCents: [item.unit_price_cents, item.line_subtotal_cents],
                 }),
@@ -879,6 +883,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             : [
                 {
                   catalog_item_id: null,
+                  material_id: null,
+                  item_type: "service" as const,
+                  show_units: true,
                   description: sanitizeQuoteItemDescription(
                     job?.title
                       ? `Rectificación trabajos: ${job.title}`
@@ -1918,6 +1925,17 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             inferenceAdapter={inferenceAdapter}
             registerBackHandler={registerBackHandler}
             onOpenDocumentImport={handleOpenDocumentImport}
+            onDataChanged={async () => {
+              setRefreshTick((t) => t + 1);
+            }}
+          />
+        )}
+
+        {route.name === "materials" && (
+          <MaterialsCatalogView
+            executor={executor}
+            refreshTick={refreshTick}
+            registerBackHandler={registerBackHandler}
             onDataChanged={async () => {
               setRefreshTick((t) => t + 1);
             }}

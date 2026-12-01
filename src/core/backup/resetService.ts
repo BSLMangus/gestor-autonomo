@@ -3,6 +3,7 @@ import type { SeriesType, SqliteExecutor } from "../contracts/types";
 import { CheckpointsRepository } from "../db/repositories/checkpointsRepo";
 import { getFiscalYearFromIso, getLocalTodayIso } from "../fiscal/dateQuarter";
 import type { SeedGraphFreezerPort } from "../ports/seedFreezerPort";
+import { seedPredefinedMaterials } from "../pricing/predefinedMaterials";
 import { purgeDomainAndCheckpointsInTx } from "./backupService";
 
 const HISTORICAL_SEED_TRACE_IDS = new Set([
@@ -374,6 +375,7 @@ export class ResetService {
           ]
         );
       }
+      await seedPredefinedMaterials(tx);
     });
 
     await freezer.freezeDemoGates();
@@ -448,6 +450,7 @@ export class ResetService {
           }
         }
       }
+      await seedPredefinedMaterials(tx);
     });
   }
 }

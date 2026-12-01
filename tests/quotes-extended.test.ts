@@ -144,7 +144,7 @@ describe("Presupuestos simplificados sin cliente, validez y fraccionamiento (1-4
       const triggers = await legacyDb.query<{ name: string }>(
         `SELECT name FROM sqlite_master WHERE type = 'trigger'`
       );
-      expect(triggers).toHaveLength(9);
+      expect(triggers).toHaveLength(12);
     } finally {
       await legacyDb.close();
     }
