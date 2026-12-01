@@ -3,9 +3,10 @@ import {
   Bot,
   CalendarDays,
   ChevronRight,
+  ClipboardCheck,
   FileText,
   HardHat,
-  PiggyBank,
+  Package,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -13,11 +14,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SqliteExecutor } from "../../core/contracts/types";
+import { ActasRepository } from "../../core/db/repositories/actasRepo";
 import { CatalogRepository } from "../../core/db/repositories/catalogRepo";
 import { ChatRepository } from "../../core/db/repositories/chatRepo";
 import { ClientsRepository } from "../../core/db/repositories/clientsRepo";
 import { InvoicesRepository } from "../../core/db/repositories/invoicesRepo";
 import { JobsRepository } from "../../core/db/repositories/jobsRepo";
+import { MaterialsRepository } from "../../core/db/repositories/materialsRepo";
 import { QuotesRepository } from "../../core/db/repositories/quotesRepo";
 import {
   computeDailyWorkHoursThousandths,
@@ -50,9 +53,12 @@ interface HomeMetrics {
   openQuotesCount: number;
   acceptedQuotesCount: number;
   totalQuotesCount: number;
+  totalActasCount: number;
+  signedActasCount: number;
   clientsCount: number;
   clientInitials: string[];
   catalogCount: number;
+  materialsCount: number;
   quarterLabel: string;
   availableCashCents: number;
   untouchableTaxCents: number;
@@ -64,6 +70,17 @@ interface HomeMetrics {
   weekPlannedHours: number;
   weekPct: number;
 }
+
+const HOME_TOOL_MODULE_IDS: readonly AppRoute["name"][] = [
+  "calendar",
+  "jobs",
+  "quotes",
+  "actas",
+  "clients",
+  "pricing",
+  "materials",
+  "activity",
+];
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -96,8 +113,10 @@ export function HomeHubView({
         threads,
         jobs,
         quotesRes,
+        actasSummary,
         clientsRes,
         catalogRes,
+        materialsRes,
         invoices,
         tickets,
         traces,
@@ -108,8 +127,10 @@ export function HomeHubView({
         new ChatRepository(executor).listThreads(),
         new JobsRepository(executor).listAll(),
         new QuotesRepository(executor).listPaginated({ limit: 100, offset: 0 }),
+        new ActasRepository(executor).getCountsSummary(),
         new ClientsRepository(executor).listPaginated({ limit: 5, offset: 0 }),
         new CatalogRepository(executor).listPaginated({ limit: 1, offset: 0 }),
+        new MaterialsRepository(executor).listActive({ limit: 1, offset: 0 }),
         new InvoicesRepository(executor).listAllWithoutSync(),
         new TicketsRepository(executor).listAll(),
         new TracesRepository(executor).listTraces(undefined, 20),
@@ -181,9 +202,12 @@ export function HomeHubView({
         ).length,
         acceptedQuotesCount: quotesRes.items.filter((q) => q.status === "aceptado").length,
         totalQuotesCount: quotesRes.totalCount,
+        totalActasCount: Number.isFinite(actasSummary.totalCount) ? actasSummary.totalCount : 0,
+        signedActasCount: Number.isFinite(actasSummary.signedCount) ? actasSummary.signedCount : 0,
         clientsCount: clientsRes.totalCount,
         clientInitials: clientsRes.items.slice(0, 3).map((c) => getInitials(c.name)),
         catalogCount: catalogRes.totalCount,
+        materialsCount: Number.isFinite(materialsRes.totalCount) ? materialsRes.totalCount : 0,
         quarterLabel: quarter,
         availableCashCents: fiscal.available_cash_cents,
         untouchableTaxCents: fiscal.untouchable_tax_cents,
@@ -223,7 +247,7 @@ export function HomeHubView({
   return (
     <div
       data-testid="home-hub-view"
-      className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-8 flex flex-col gap-4 cotton-paper text-[#2C2621]"
+      className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-14 flex flex-col gap-4 cotton-paper text-[#2C2621]"
     >
       {/* Saludo e indicador offline */}
       <section className="flex flex-col gap-1">
@@ -264,16 +288,17 @@ export function HomeHubView({
           <span className="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner" />
         </div>
 
-        <div className="flex items-center justify-between">
-          <span className="text-[12px] font-semibold text-[#6B6860]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-semibold text-[#6B6860] min-w-0 truncate">
             Tu dinero hoy · {metrics?.quarterLabel ?? "Trimestre"}
           </span>
           <button
             type="button"
+            data-testid="home-card-fiscal"
             onClick={() => onNavigate({ name: "fiscal" })}
-            className="text-[12px] font-semibold text-[#D04B00] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+            className="text-[12px] font-semibold text-[#D04B00] inline-flex items-center gap-0.5 py-1 shrink-0 cursor-pointer hover:underline"
           >
-            <span>Ver detalle</span>
+            <span>Hucha Fiscal</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -374,8 +399,8 @@ export function HomeHubView({
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h3 className="text-[16px] font-semibold text-[#2C2621]">Tus herramientas</h3>
-          <span className="text-[12px] font-semibold text-[#6B6860]">
-            7 módulos activos
+          <span data-testid="home-tools-count" className="text-[12px] font-semibold text-[#6B6860]">
+            {HOME_TOOL_MODULE_IDS.length} módulos activos
           </span>
         </div>
 
@@ -430,18 +455,18 @@ export function HomeHubView({
             type="button"
             data-testid="home-card-jobs"
             onClick={() => onNavigate({ name: "jobs" })}
-            className="postit-note postit-yellow tilt-subtle-left h-full p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+            className="postit-note postit-yellow tilt-subtle-left h-full min-w-0 p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
           >
             <span className="washi-tape washi-amber" aria-hidden="true" />
-            <div className="flex items-center justify-between w-full">
-              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center">
+            <div className="flex items-center justify-between gap-2 w-full">
+              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center shrink-0">
                 <HardHat className="w-5 h-5" />
               </div>
               <span className="font-mono text-[12px] font-semibold text-[#4A473E] tabular-nums">
                 {metrics?.activeJobsCount ?? 0}/{metrics?.totalJobsCount ?? 0}
               </span>
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-0.5 min-w-0">
               <h4 className="text-[15px] font-bold text-[#2C2621]">Obras</h4>
               <p className="text-[12px] font-medium text-[#4A473E]">
                 {metrics?.activeJobsCount ?? 0} activas · {metrics?.totalJobsCount ?? 0} total
@@ -465,18 +490,18 @@ export function HomeHubView({
             type="button"
             data-testid="home-card-quotes"
             onClick={() => onNavigate({ name: "quotes" })}
-            className="postit-note postit-peach tilt-subtle-right h-full p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+            className="postit-note postit-peach tilt-subtle-right h-full min-w-0 p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
           >
             <span className="washi-tape washi-peach" aria-hidden="true" />
-            <div className="flex items-center justify-between w-full">
-              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center">
+            <div className="flex items-center justify-between gap-2 w-full">
+              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center shrink-0">
                 <FileText className="w-5 h-5" />
               </div>
               <span className="font-mono text-[12px] font-semibold text-[#4A433C] tabular-nums">
                 {metrics?.acceptedQuotesCount ?? 0}/{metrics?.totalQuotesCount ?? 0}
               </span>
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-0.5 min-w-0">
               <h4 className="text-[15px] font-bold text-[#2C2621]">Presupuestos</h4>
               <p className="text-[12px] font-medium text-[#4A433C]">
                 {metrics?.openQuotesCount ?? 0} abiertos · {metrics?.totalQuotesCount ?? 0} total
@@ -496,23 +521,52 @@ export function HomeHubView({
             </div>
           </button>
 
-          {/* 3. Clientes (Post-it azul cielo) */}
+          {/* 3. Actas técnicas (Post-it verde menta) */}
+          <button
+            type="button"
+            data-testid="home-card-actas"
+            onClick={() => onNavigate({ name: "actas" })}
+            className="postit-note postit-green tilt-subtle-left h-full min-w-0 p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+          >
+            <span className="washi-tape washi-green" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 w-full">
+              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center shrink-0">
+                <ClipboardCheck className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <span className="font-mono text-[12px] font-semibold text-[#354B3B] tabular-nums">
+                {metrics?.totalActasCount ?? 0}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <h4 className="text-[15px] leading-tight font-bold text-[#2C2621] break-words">
+                Actas técnicas
+              </h4>
+              <p className="text-[12px] font-medium text-[#354B3B]">
+                {metrics?.signedActasCount ?? 0} firmadas · {metrics?.totalActasCount ?? 0} total
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold text-[#354B3B]">
+              Puestas en marcha
+            </span>
+          </button>
+
+          {/* 4. Clientes (Post-it azul cielo) */}
           <button
             type="button"
             data-testid="home-card-clients"
             onClick={() => onNavigate({ name: "clients" })}
-            className="postit-note postit-blue tilt-subtle-right h-full p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+            className="postit-note postit-blue tilt-subtle-right h-full min-w-0 p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
           >
             <span className="washi-tape washi-blue" aria-hidden="true" />
-            <div className="flex items-center justify-between w-full">
-              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center">
+            <div className="flex items-center justify-between gap-2 w-full">
+              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center shrink-0">
                 <Users className="w-5 h-5" />
               </div>
               <span className="font-mono text-[12px] font-semibold text-[#3B4652] tabular-nums">
                 {metrics?.clientsCount ?? 0}
               </span>
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-0.5 min-w-0">
               <h4 className="text-[15px] font-bold text-[#2C2621]">Clientes</h4>
               <p className="text-[12px] font-medium text-[#3B4652]">
                 {metrics?.clientsCount ?? 0} fichas y obras
@@ -536,56 +590,24 @@ export function HomeHubView({
             </div>
           </button>
 
-          {/* 4. Hucha Fiscal (Post-it verde menta) */}
-          <button
-            type="button"
-            data-testid="home-card-fiscal"
-            onClick={() => onNavigate({ name: "fiscal" })}
-            className="postit-note postit-green tilt-subtle-left h-full p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
-          >
-            <span className="washi-tape washi-green" aria-hidden="true" />
-            <div className="flex items-center justify-between w-full">
-              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center">
-                <PiggyBank className="w-5 h-5" />
-              </div>
-              <span className="font-mono text-[11px] font-semibold text-[#354B3B] tabular-nums">
-                {metrics?.quarterLabel ?? "T4"}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <h4 className="text-[15px] font-bold text-[#2C2621]">Hucha Fiscal</h4>
-              <p className="text-[12px] font-medium text-[#354B3B]">
-                {metrics
-                  ? `Reserva ${formatCentsEs(metrics.untouchableTaxCents)}`
-                  : "Control IVA e IRPF"}
-              </p>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-[#2C2621]/10 overflow-hidden">
-              <div
-                className="h-full chart-gold rounded-full"
-                style={{ width: `${Math.max(12, Math.min(100, taxRatio))}%` }}
-              />
-            </div>
-          </button>
-
           {/* 5. Personalización y Tarifario (Post-it lavanda) */}
           <button
             type="button"
             data-testid="home-card-pricing"
             onClick={() => onNavigate({ name: "pricing" })}
-            className="postit-note postit-lavender tilt-subtle-left h-full p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+            className="postit-note postit-lavender tilt-subtle-left h-full min-w-0 p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
           >
             <span className="washi-tape washi-lavender" aria-hidden="true" />
-            <div className="flex items-center justify-between w-full">
-              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center">
+            <div className="flex items-center justify-between gap-2 w-full">
+              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center shrink-0">
                 <Tag className="w-5 h-5" />
               </div>
               <span className="font-mono text-[12px] font-semibold text-[#463D52] tabular-nums">
                 {metrics ? `${formatCentsEs(metrics.hourlyRateCents)}/h` : "—"}
               </span>
             </div>
-            <div className="flex flex-col gap-0.5">
-              <h4 className="text-[15px] font-bold text-[#2C2621]">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <h4 className="text-[15px] leading-tight font-bold text-[#2C2621] break-words">
                 Personalización y Tarifario
               </h4>
               <p className="text-[12px] font-medium text-[#463D52]">
@@ -597,31 +619,68 @@ export function HomeHubView({
             </span>
           </button>
 
-          {/* 6. Actividad (Post-it rosa) */}
+          {/* 6. Materiales (Post-it rosa) */}
+          <button
+            type="button"
+            data-testid="home-card-materials"
+            onClick={() => onNavigate({ name: "materials" })}
+            className="postit-note postit-rose tilt-subtle-right h-full min-w-0 p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+          >
+            <span className="washi-tape washi-rose" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 w-full">
+              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center shrink-0">
+                <Package className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <span className="font-mono text-[12px] font-semibold text-[#523B40] tabular-nums">
+                {metrics?.materialsCount ?? 0}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <h4 className="text-[15px] leading-tight font-bold text-[#2C2621] break-words">
+                Materiales
+              </h4>
+              <p className="text-[12px] font-medium text-[#523B40]">
+                {metrics?.materialsCount ?? 0} en catálogo
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold text-[#523B40]">
+              Catálogo y precios
+            </span>
+          </button>
+
+          {/* 7. Actividad (ancho completo - ficha horizontal compacta) */}
           <button
             type="button"
             data-testid="home-card-activity"
             onClick={() => onNavigate({ name: "activity" })}
-            className="postit-note postit-rose tilt-subtle-right h-full p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+            className="col-span-2 paper-sheet bg-[#FFFDF7] border border-[#E5DFD2] rounded-2xl p-3.5 pl-8 flex items-center justify-between gap-2.5 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
           >
-            <span className="washi-tape washi-rose" aria-hidden="true" />
-            <div className="flex items-center justify-between w-full">
-              <div className="w-9 h-9 rounded-lg bg-[#2C2621]/8 text-[#2C2621] flex items-center justify-center">
-                <Sparkles className="w-5 h-5" />
+            <div
+              className="absolute left-2.5 top-0 bottom-0 flex flex-col justify-around py-2.5 pointer-events-none"
+              aria-hidden="true"
+            >
+              <span className="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner" />
+              <span className="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner" />
+            </div>
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-10 h-10 rounded-xl bg-[#FAD2D8] text-[#523B40] flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5" aria-hidden="true" />
               </div>
-              <span className="font-mono text-[12px] font-semibold text-[#523B40] tabular-nums">
+              <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                <h4 className="text-[15px] font-semibold text-[#2C2621] truncate">
+                  Actividad
+                </h4>
+                <p className="text-[12px] leading-[16px] text-[#6B6860] line-clamp-2 break-words">
+                  {metrics?.tracesCount ?? 0} registros y aprendizaje · Auditoría on-device
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-mono text-[12px] font-semibold text-[#523B40] bg-[#FAD2D8]/80 border border-[#523B40]/15 px-2 py-0.5 rounded-full tabular-nums">
                 +{metrics?.tracesCount ?? 0}
               </span>
+              <ChevronRight className="w-4 h-4 text-[#6B6860]" aria-hidden="true" />
             </div>
-            <div className="flex flex-col gap-0.5">
-              <h4 className="text-[15px] font-bold text-[#2C2621]">Actividad</h4>
-              <p className="text-[12px] font-medium text-[#523B40]">
-                {metrics?.tracesCount ?? 0} registros y aprendizaje
-              </p>
-            </div>
-            <span className="text-[11px] font-semibold text-[#523B40]">
-              Auditoría on-device
-            </span>
           </button>
         </div>
       </section>

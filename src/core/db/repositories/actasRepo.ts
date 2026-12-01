@@ -330,6 +330,24 @@ export class ActasRepository {
     );
   }
 
+  async getCountsSummary(): Promise<{ totalCount: number; signedCount: number }> {
+    const rows = await this.executor.query<{
+      total_count: number | null;
+      signed_count: number | null;
+    }>(
+      `SELECT
+         COUNT(*) AS total_count,
+         COALESCE(SUM(CASE WHEN estado = 'firmada' THEN 1 ELSE 0 END), 0) AS signed_count
+       FROM actas_puesta_en_marcha`
+    );
+    const totalRaw = Number(rows[0]?.total_count ?? 0);
+    const signedRaw = Number(rows[0]?.signed_count ?? 0);
+    return {
+      totalCount: Number.isFinite(totalRaw) && totalRaw >= 0 ? Math.trunc(totalRaw) : 0,
+      signedCount: Number.isFinite(signedRaw) && signedRaw >= 0 ? Math.trunc(signedRaw) : 0,
+    };
+  }
+
   async saveDraft(
     id: string,
     input: {
