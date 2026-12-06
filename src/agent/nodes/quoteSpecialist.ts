@@ -145,8 +145,8 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
           show_iban: appSettings.emitter_iban.trim().length > 0,
           notes: "",
           attachments: [],
-          modalidad_cobro: "solo_partidas",
-          solo_mano_obra_submodo: "por_horas",
+          modalidad_cobro: appSettings.default_billing_mode,
+          solo_mano_obra_submodo: appSettings.default_labor_submode,
           horas_estimadas_thousandths: 0,
           tarifa_hora_cents: appSettings.hourly_rate_cents,
           mano_obra_fija_cents: 0,
@@ -197,8 +197,8 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
             show_iban: appSettings.emitter_iban.trim().length > 0,
             notes: "",
             attachments: [],
-            modalidad_cobro: job.modalidad_cobro ?? "solo_partidas",
-            solo_mano_obra_submodo: job.solo_mano_obra_submodo ?? "por_horas",
+            modalidad_cobro: job.modalidad_cobro ?? appSettings.default_billing_mode,
+            solo_mano_obra_submodo: job.solo_mano_obra_submodo ?? appSettings.default_labor_submode,
             horas_estimadas_thousandths: job.horas_estimadas_thousandths ?? 0,
             tarifa_hora_cents: job.tarifa_hora_cents ?? appSettings.hourly_rate_cents,
             mano_obra_fija_cents: job.mano_obra_fija_cents ?? 0,
@@ -243,9 +243,13 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
             notes: existingQuote.notes,
             attachments: parseQuoteAttachmentsJson(existingQuote.attachments_json),
             modalidad_cobro:
-              existingQuote.modalidad_cobro ?? job.modalidad_cobro ?? "solo_partidas",
+              existingQuote.modalidad_cobro ??
+              job.modalidad_cobro ??
+              appSettings.default_billing_mode,
             solo_mano_obra_submodo:
-              existingQuote.solo_mano_obra_submodo ?? job.solo_mano_obra_submodo ?? "por_horas",
+              existingQuote.solo_mano_obra_submodo ??
+              job.solo_mano_obra_submodo ??
+              appSettings.default_labor_submode,
             horas_estimadas_thousandths:
               existingQuote.horas_estimadas_thousandths ?? job.horas_estimadas_thousandths ?? 0,
             tarifa_hora_cents:
@@ -503,9 +507,12 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
                 : ((q.iban_override ?? "").trim() || appSettings.emitter_iban).length > 0,
             notes: q.notes,
             attachments: parseQuoteAttachmentsJson(q.attachments_json),
-            modalidad_cobro: q.modalidad_cobro ?? j?.modalidad_cobro ?? "solo_partidas",
+            modalidad_cobro:
+              q.modalidad_cobro ?? j?.modalidad_cobro ?? appSettings.default_billing_mode,
             solo_mano_obra_submodo:
-              q.solo_mano_obra_submodo ?? j?.solo_mano_obra_submodo ?? "por_horas",
+              q.solo_mano_obra_submodo ??
+              j?.solo_mano_obra_submodo ??
+              appSettings.default_labor_submode,
             horas_estimadas_thousandths:
               q.horas_estimadas_thousandths ?? j?.horas_estimadas_thousandths ?? 0,
             tarifa_hora_cents:
@@ -638,6 +645,9 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
 
       const clientRow = clientId ? await clientsRepo.getById(clientId) : null;
       const existingJob = targetJobId ? await jobsRepo.getById(targetJobId) : null;
+      const effectiveBillingMode = existingJob?.modalidad_cobro ?? appSettings.default_billing_mode;
+      const effectiveLaborSubMode =
+        existingJob?.solo_mano_obra_submodo ?? appSettings.default_labor_submode;
 
       // Validación de completitud (Opción A): pedir datos faltantes si no hay partidas
       const hasClientOrJob = Boolean(clientId || clientQuery || targetJobId);
@@ -706,7 +716,12 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
         };
       }
 
-      if (hasClientOrJob && !hasLines && slotFillAttempt < 2) {
+      if (
+        hasClientOrJob &&
+        !hasLines &&
+        slotFillAttempt < 2 &&
+        effectiveBillingMode !== "solo_mano_obra"
+      ) {
         const targetLabel =
           clientRow?.name ?? clientQuery ?? existingJob?.title ?? "el cliente";
         const pendingSlot: PendingSlotFill = {
@@ -794,8 +809,8 @@ export function createQuoteSpecialistNode(deps: GraphDependencies) {
             ? "IVA 10 % sujeto a requisitos de reforma en vivienda."
             : "",
         attachments: [],
-        modalidad_cobro: existingJob?.modalidad_cobro ?? "solo_partidas",
-        solo_mano_obra_submodo: existingJob?.solo_mano_obra_submodo ?? "por_horas",
+        modalidad_cobro: effectiveBillingMode,
+        solo_mano_obra_submodo: effectiveLaborSubMode,
         horas_estimadas_thousandths: existingJob?.horas_estimadas_thousandths ?? 0,
         tarifa_hora_cents:
           existingJob?.tarifa_hora_cents ?? appSettings.hourly_rate_cents,

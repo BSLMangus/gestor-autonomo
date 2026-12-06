@@ -2,8 +2,10 @@ import {
   Ban,
   CalendarPlus,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   Landmark,
   MapPin,
@@ -22,9 +24,11 @@ import {
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
   ActiveWidgetEnvelope,
+  BillingMode,
   BillingModeConfig,
   JobRow,
   JobScheduleDeviationSummary,
+  LaborOnlySubMode,
   ScheduleEntryRow,
   SqliteExecutor,
   TaxModelCode,
@@ -60,6 +64,7 @@ import { TaxAlertsBanner } from "../fiscal/TaxAlertsBanner";
 import {
   BillingModeSelector,
   createDefaultBillingModeConfig,
+  getBillingModeBadgeLabel,
 } from "../jobs/BillingModeSelector";
 import { SubDayDurationPicker } from "./SubDayDurationPicker";
 
@@ -216,6 +221,10 @@ export function CalendarScheduleView({
   const [jobs, setJobs] = useState<JobRow[]>([]);
   const [entries, setEntries] = useState<ScheduleEntryRow[]>([]);
   const [hourlyRateCents, setHourlyRateCents] = useState<number>(3800);
+  const [defaultBillingMode, setDefaultBillingMode] = useState<BillingMode>("solo_partidas");
+  const [defaultLaborSubMode, setDefaultLaborSubMode] =
+    useState<LaborOnlySubMode>("por_horas");
+  const [showQuickBillingOverride, setShowQuickBillingOverride] = useState(false);
   const [jobSummaries, setJobSummaries] = useState<
     Array<{ job: JobRow; summary: JobScheduleDeviationSummary }>
   >([]);
@@ -291,9 +300,14 @@ export function CalendarScheduleView({
       }))
     );
 
+    const prefRate = settings.hourly_rate_cents;
+    const prefMode = settings.default_billing_mode ?? "solo_partidas";
+    const prefSubMode = settings.default_labor_submode ?? "por_horas";
     setJobs(activeJobs);
     setEntries(allEntries);
-    setHourlyRateCents(settings.hourly_rate_cents);
+    setHourlyRateCents(prefRate);
+    setDefaultBillingMode(prefMode);
+    setDefaultLaborSubMode(prefSubMode);
     setActiveTaxModels(settings.active_tax_models);
     setTaxStatesMap(loadedTaxStates);
     setJobSummaries(summaries);
@@ -302,6 +316,7 @@ export function CalendarScheduleView({
       setNewStart(defaults.morning_start);
       setNewEnd(defaults.afternoon_end || defaults.morning_end);
       setNewDurationThousandths(computeDailyWorkHoursThousandths(defaults) || 8000);
+      setQuickBillingConfig(createDefaultBillingModeConfig(prefRate, prefMode, prefSubMode));
       if (!newJobId && activeJobs[0]) {
         setNewJobId(activeJobs[0].id);
       }
@@ -480,7 +495,10 @@ export function CalendarScheduleView({
       setNewNotes("");
       setQuickCreateJob(false);
       setQuickJobTitle("");
-      setQuickBillingConfig(createDefaultBillingModeConfig(hourlyRateCents));
+      setQuickBillingConfig(
+        createDefaultBillingModeConfig(hourlyRateCents, defaultBillingMode, defaultLaborSubMode)
+      );
+      setShowQuickBillingOverride(false);
       setShowAddModal(false);
       await loadCalendar();
       await onDataChanged();
@@ -505,7 +523,10 @@ export function CalendarScheduleView({
     setNewDurationThousandths(2000);
     setQuickCreateJob(false);
     setQuickJobTitle("");
-    setQuickBillingConfig(createDefaultBillingModeConfig(hourlyRateCents));
+    setQuickBillingConfig(
+      createDefaultBillingModeConfig(hourlyRateCents, defaultBillingMode, defaultLaborSubMode)
+    );
+    setShowQuickBillingOverride(false);
     setShowAddModal(true);
   };
 
@@ -1535,13 +1556,40 @@ export function CalendarScheduleView({
                     placeholder="Título del trabajo rápido (ej. Cambio de grifo)"
                     className="min-h-[44px] w-full rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] px-3 text-[13px] text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   />
-                  <BillingModeSelector
-                    compact
-                    value={quickBillingConfig}
-                    onChange={setQuickBillingConfig}
-                    defaultHourlyRateCents={hourlyRateCents}
-                    disabled={busy}
-                  />
+                  <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6]/75 p-2.5 space-y-2">
+                    <button
+                      type="button"
+                      data-testid="calendar-job-billing-mode-accordion-toggle"
+                      aria-expanded={showQuickBillingOverride}
+                      onClick={() => setShowQuickBillingOverride((v) => !v)}
+                      className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-[#2C2621]">
+                        Modalidad:{" "}
+                        {getBillingModeBadgeLabel(
+                          quickBillingConfig.modalidad_cobro,
+                          quickBillingConfig.solo_mano_obra_submodo
+                        )}
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#D04B00]">
+                        <span>{showQuickBillingOverride ? "Ocultar" : "Cambiar"}</span>
+                        {showQuickBillingOverride ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                    </button>
+                    {showQuickBillingOverride && (
+                      <BillingModeSelector
+                        compact
+                        value={quickBillingConfig}
+                        onChange={setQuickBillingConfig}
+                        defaultHourlyRateCents={hourlyRateCents}
+                        disabled={busy}
+                      />
+                    )}
+                  </div>
                 </div>
               ) : (
                 <select

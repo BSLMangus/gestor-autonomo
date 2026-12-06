@@ -51,6 +51,11 @@ CREATE TABLE IF NOT EXISTS app_settings (
   emitter_installer_card TEXT NOT NULL DEFAULT '',
   emitter_signature_data_url TEXT,
   default_acta_warranty_months INTEGER NOT NULL DEFAULT 24 CHECK (default_acta_warranty_months BETWEEN 1 AND 120),
+  default_billing_mode TEXT NOT NULL DEFAULT 'solo_partidas'
+    CHECK (default_billing_mode IN ('solo_partidas', 'partidas_mas_horas', 'partidas_mas_fijo_mano_obra', 'solo_mano_obra')),
+  default_labor_submode TEXT NOT NULL DEFAULT 'por_horas'
+    CHECK (default_labor_submode IN ('por_horas', 'precio_cerrado')),
+  default_include_materials INTEGER NOT NULL DEFAULT 1 CHECK (default_include_materials IN (0, 1)),
   updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0)
 );
 

@@ -655,14 +655,24 @@ export function QuoteDetailView({
 
         {/* Desglose económico */}
         <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-3 space-y-1.5">
-          {!isLaborOnly && totalsSummary.laborCents > 0 && (
-            <div className="flex justify-between text-[#6B6860]">
-              <span>Partidas</span>
-              <span className="font-mono font-mono-nums font-semibold text-[#2C2621] tabular-nums">
-                {formatCentsEs(totalsSummary.itemsSubtotalCents)}
-              </span>
-            </div>
-          )}
+          {!isLaborOnly && totalsSummary.laborCents > 0 && (() => {
+            const hasServiceItem = items.some((it) => (it.item_type ?? "service") !== "material");
+            const hasMaterialItem = items.some((it) => it.item_type === "material");
+            const itemsLabel =
+              !hasServiceItem && hasMaterialItem
+                ? "Materiales"
+                : hasServiceItem && hasMaterialItem
+                  ? "Partidas y materiales"
+                  : "Partidas";
+            return (
+              <div className="flex justify-between text-[#6B6860]">
+                <span>{itemsLabel}</span>
+                <span className="font-mono font-mono-nums font-semibold text-[#2C2621] tabular-nums">
+                  {formatCentsEs(totalsSummary.itemsSubtotalCents)}
+                </span>
+              </div>
+            );
+          })()}
           {(isLaborOnly || totalsSummary.laborCents > 0) && (
             <div
               data-testid="quote-detail-labor-row"

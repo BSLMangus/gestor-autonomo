@@ -9,7 +9,7 @@ import type {
   SqliteExecutor,
 } from "../../contracts/types";
 import { sanitizeFts5Query } from "../sqliteExecutor";
-import { allocateNextSequence } from "./settingsRepo";
+import { allocateNextSequence, SettingsRepository } from "./settingsRepo";
 
 const VALID_JOB_TRANSITIONS: Record<JobStatus, ReadonlyArray<JobStatus>> = {
   pendiente: ["en_curso", "cancelado"],
@@ -116,13 +116,26 @@ export class JobsRepository {
     if (startDateIso && endDateIso && endDateIso < startDateIso) {
       throw new Error("SCHEMA_VALIDATION_ERROR: La fecha de fin no puede ser anterior al inicio");
     }
-    const modalidadCobro = BillingModeSchema.parse(input.modalidad_cobro ?? "solo_partidas");
-    const submodo = LaborOnlySubModeSchema.parse(input.solo_mano_obra_submodo ?? "por_horas");
+    const needsDefaultSettings =
+      input.modalidad_cobro === undefined ||
+      input.solo_mano_obra_submodo === undefined ||
+      input.tarifa_hora_cents === undefined;
+    const appDefaults = needsDefaultSettings
+      ? await new SettingsRepository(this.executor).getAppSettings()
+      : null;
+    const modalidadCobro = BillingModeSchema.parse(
+      input.modalidad_cobro ?? appDefaults?.default_billing_mode ?? "solo_partidas"
+    );
+    const submodo = LaborOnlySubModeSchema.parse(
+      input.solo_mano_obra_submodo ?? appDefaults?.default_labor_submode ?? "por_horas"
+    );
     const horasThousandths = Math.max(0, Math.round(input.horas_estimadas_thousandths ?? 0));
     const tarifaHoraCents =
-      input.tarifa_hora_cents === undefined || input.tarifa_hora_cents === null
-        ? null
-        : Math.max(0, Math.round(input.tarifa_hora_cents));
+      input.tarifa_hora_cents === undefined
+        ? (appDefaults?.hourly_rate_cents ?? null)
+        : input.tarifa_hora_cents === null
+          ? null
+          : Math.max(0, Math.round(input.tarifa_hora_cents));
     const manoObraFijaCents = Math.max(0, Math.round(input.mano_obra_fija_cents ?? 0));
     const todayIso = getLocalTodayIso();
     const fiscalYear = getFiscalYearFromIso(todayIso);

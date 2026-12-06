@@ -1,9 +1,12 @@
 import {
   AdminLlmConfigInputSchema,
+  BillingModeSchema,
   EmitterProfileInputSchema,
   InstallerActaProfileInputSchema,
+  LaborOnlySubModeSchema,
   PricingSettingsInputSchema,
   QuoteDefaultsInputSchema,
+  QuoteStructureDefaultsInputSchema,
   TaxModelCodeSchema,
   TaxSettingsInputSchema,
   type SequenceRowSchema,
@@ -17,12 +20,15 @@ import type {
   AdminLlmConfigInput,
   AdminLlmConfigRecord,
   AppSettingsRecord,
+  BillingMode,
   EmitterProfileInput,
   InstallerActaProfileInput,
+  LaborOnlySubMode,
   LlmStrategyOverride,
   PendingCameraContext,
   QuoteDefaultsInput,
   QuotePaymentMethod,
+  QuoteStructureDefaultsInput,
   RecoveredDraft,
   SeriesType,
   SqliteExecutor,
@@ -61,6 +67,9 @@ interface RawAppSettingsRow extends Record<string, unknown> {
   emitter_installer_card?: string;
   emitter_signature_data_url?: string | null;
   default_acta_warranty_months?: number;
+  default_billing_mode?: string;
+  default_labor_submode?: string;
+  default_include_materials?: number;
   updated_at_ms: number;
 }
 
@@ -106,6 +115,12 @@ function mapSettingsRow(row: RawAppSettingsRow): AppSettingsRecord {
       pendingCam = null;
     }
   }
+  const parsedMode = BillingModeSchema.safeParse(row.default_billing_mode);
+  const parsedSubMode = LaborOnlySubModeSchema.safeParse(row.default_labor_submode);
+  const defaultBillingMode: BillingMode = parsedMode.success ? parsedMode.data : "solo_partidas";
+  const defaultLaborSubMode: LaborOnlySubMode = parsedSubMode.success
+    ? parsedSubMode.data
+    : "por_horas";
   return {
     id: 1,
     emitter_name: row.emitter_name,
@@ -140,6 +155,12 @@ function mapSettingsRow(row: RawAppSettingsRow): AppSettingsRecord {
     emitter_installer_card: row.emitter_installer_card ?? "",
     emitter_signature_data_url: row.emitter_signature_data_url ?? null,
     default_acta_warranty_months: Number(row.default_acta_warranty_months ?? 24),
+    default_billing_mode: defaultBillingMode,
+    default_labor_submode: defaultLaborSubMode,
+    default_include_materials:
+      row.default_include_materials === undefined
+        ? true
+        : Number(row.default_include_materials) !== 0,
     updated_at_ms: row.updated_at_ms,
   };
 }
@@ -380,6 +401,29 @@ export class SettingsRepository {
         parsed.default_quote_validity_days,
         JSON.stringify(Array.from(new Set(parsed.default_payment_methods))),
         JSON.stringify(parsed.default_payment_schedule),
+        now,
+      ]
+    );
+    return this.getAppSettings();
+  }
+
+  async updateQuoteStructureDefaults(
+    input: QuoteStructureDefaultsInput
+  ): Promise<AppSettingsRecord> {
+    const parsed = QuoteStructureDefaultsInputSchema.parse(input);
+    const now = Date.now();
+    await this.getAppSettings();
+    await this.executor.run(
+      `UPDATE app_settings
+       SET default_billing_mode = ?,
+           default_labor_submode = ?,
+           default_include_materials = ?,
+           updated_at_ms = ?
+       WHERE id = 1`,
+      [
+        parsed.default_billing_mode,
+        parsed.default_labor_submode,
+        parsed.default_include_materials ? 1 : 0,
         now,
       ]
     );

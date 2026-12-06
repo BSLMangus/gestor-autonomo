@@ -175,6 +175,11 @@ export class BackupService {
         default_payment_methods: settings.default_payment_methods,
         default_payment_schedule: settings.default_payment_schedule,
       },
+      app_settings_quote_structure: {
+        default_billing_mode: settings.default_billing_mode,
+        default_labor_submode: settings.default_labor_submode,
+        default_include_materials: settings.default_include_materials,
+      },
       app_settings_tax_models: settings.active_tax_models,
       work_schedule_defaults: workScheduleDefaults,
       sequences,
@@ -289,8 +294,9 @@ export class BackupService {
           default_quote_validity_days, default_payment_methods_json, default_payment_schedule_json, active_tax_models_json,
           emitter_email, emitter_registry_number, emitter_tech_name, emitter_tech_dni,
           emitter_installer_card, emitter_signature_data_url, default_acta_warranty_months,
+          default_billing_mode, default_labor_submode, default_include_materials,
           updated_at_ms
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 1, NULL, ?, ?, ?, 'clean', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 1, NULL, ?, ?, ?, 'clean', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           emitter_name = excluded.emitter_name,
           emitter_nif = excluded.emitter_nif,
@@ -318,6 +324,9 @@ export class BackupService {
           emitter_installer_card = excluded.emitter_installer_card,
           emitter_signature_data_url = excluded.emitter_signature_data_url,
           default_acta_warranty_months = excluded.default_acta_warranty_months,
+          default_billing_mode = excluded.default_billing_mode,
+          default_labor_submode = excluded.default_labor_submode,
+          default_include_materials = excluded.default_include_materials,
           updated_at_ms = excluded.updated_at_ms`,
         [
           plaintext.app_settings_emitter.emitter_name,
@@ -345,6 +354,9 @@ export class BackupService {
           plaintext.app_settings_installer_acta?.emitter_installer_card ?? "",
           plaintext.app_settings_installer_acta?.emitter_signature_data_url ?? null,
           plaintext.app_settings_installer_acta?.default_acta_warranty_months ?? 24,
+          plaintext.app_settings_quote_structure?.default_billing_mode ?? "solo_partidas",
+          plaintext.app_settings_quote_structure?.default_labor_submode ?? "por_horas",
+          plaintext.app_settings_quote_structure?.default_include_materials === false ? 0 : 1,
           now,
         ]
       );

@@ -101,6 +101,11 @@ test.describe("Usabilidad móvil 360px — Clientes, Precio en partidas y Obras 
     await expect(page.getByTestId("quotes-view")).toBeVisible();
     await page.getByTestId("quotes-new-btn").click();
     await expect(page.getByTestId("quote-builder-widget")).toBeVisible();
+    await expect(page.getByTestId("quote-box-service")).toBeVisible();
+    await expect(page.getByTestId("billing-mode-selector")).toHaveCount(0);
+    const addLineBox = await page.getByTestId("quote-add-line").boundingBox();
+    expect(addLineBox).not.toBeNull();
+    expect(addLineBox!.height).toBeGreaterThanOrEqual(48);
 
     await page.getByTestId("quote-add-line").click();
     const priceInput = page.getByTestId("quote-line-price-0");
@@ -161,7 +166,9 @@ test.describe("Usabilidad móvil 360px — Clientes, Precio en partidas y Obras 
     const clientSelect = page.locator('[data-testid="jobs-view"] form select');
     await clientSelect.selectOption({ index: 1 });
 
-    // Verificar selector "Modalidad de presupuesto / cobro" en creación de obra
+    // Verificar selector "Modalidad de cobro" plegado en creación de obra
+    await expect(page.getByTestId("billing-mode-selector")).toHaveCount(0);
+    await page.getByTestId("job-billing-mode-accordion-toggle").click();
     const billingSelector = page.getByTestId("billing-mode-selector");
     await expect(billingSelector).toBeVisible();
     await expect(billingSelector).toContainText("Modalidad de presupuesto / cobro");

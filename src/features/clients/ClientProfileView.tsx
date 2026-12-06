@@ -1,12 +1,14 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
   ActaRow,
+  BillingMode,
   BillingModeConfig,
   ClientRow,
   InvoiceRow,
   JobRow,
+  LaborOnlySubMode,
   QuoteRow,
   SqliteExecutor,
 } from "../../core/contracts/types";
@@ -66,6 +68,10 @@ export function ClientProfileView({
   const [newJobTitle, setNewJobTitle] = useState("");
   const [showNewJobForm, setShowNewJobForm] = useState(false);
   const [defaultHourlyRateCents, setDefaultHourlyRateCents] = useState<number>(3800);
+  const [defaultBillingMode, setDefaultBillingMode] = useState<BillingMode>("solo_partidas");
+  const [defaultLaborSubMode, setDefaultLaborSubMode] =
+    useState<LaborOnlySubMode>("por_horas");
+  const [showNewJobBillingOverride, setShowNewJobBillingOverride] = useState(false);
   const [newBillingConfig, setNewBillingConfig] = useState<BillingModeConfig>(() =>
     createDefaultBillingModeConfig(3800)
   );
@@ -82,9 +88,13 @@ export function ClientProfileView({
         new SettingsRepository(executor).getAppSettings(),
       ]);
       const hourlyRate = appSettings.hourly_rate_cents ?? 3800;
+      const prefMode = appSettings.default_billing_mode ?? "solo_partidas";
+      const prefSubMode = appSettings.default_labor_submode ?? "por_horas";
       setDefaultHourlyRateCents(hourlyRate);
+      setDefaultBillingMode(prefMode);
+      setDefaultLaborSubMode(prefSubMode);
       if (!showNewJobForm) {
-        setNewBillingConfig(createDefaultBillingModeConfig(hourlyRate));
+        setNewBillingConfig(createDefaultBillingModeConfig(hourlyRate, prefMode, prefSubMode));
       }
       if (!portfolio) {
         setClient(null);
@@ -132,7 +142,14 @@ export function ClientProfileView({
         mano_obra_fija_cents: newBillingConfig.mano_obra_fija_cents,
       });
       setNewJobTitle("");
-      setNewBillingConfig(createDefaultBillingModeConfig(defaultHourlyRateCents));
+      setNewBillingConfig(
+        createDefaultBillingModeConfig(
+          defaultHourlyRateCents,
+          defaultBillingMode,
+          defaultLaborSubMode
+        )
+      );
+      setShowNewJobBillingOverride(false);
       setShowNewJobForm(false);
       await loadPortfolio();
       await onDataChanged();
@@ -318,7 +335,22 @@ export function ClientProfileView({
           <button
             type="button"
             data-testid="client-profile-new-job-btn"
-            onClick={() => setShowNewJobForm((v) => !v)}
+            onClick={() => {
+              setShowNewJobForm((v) => {
+                const next = !v;
+                if (next) {
+                  setNewBillingConfig(
+                    createDefaultBillingModeConfig(
+                      defaultHourlyRateCents,
+                      defaultBillingMode,
+                      defaultLaborSubMode
+                    )
+                  );
+                  setShowNewJobBillingOverride(false);
+                }
+                return next;
+              });
+            }}
             className="rounded-lg bg-[#EA580C] hover:bg-[#D04B00] px-2.5 py-1 text-[11px] font-bold text-[#FFFDF9] cursor-pointer transition-colors"
           >
             + Nueva obra
@@ -347,13 +379,40 @@ export function ClientProfileView({
                 Crear
               </button>
             </div>
-            <BillingModeSelector
-              value={newBillingConfig}
-              onChange={setNewBillingConfig}
-              defaultHourlyRateCents={defaultHourlyRateCents}
-              compact
-              disabled={busy}
-            />
+            <div className="rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-2 space-y-2">
+              <button
+                type="button"
+                data-testid="client-job-billing-mode-accordion-toggle"
+                aria-expanded={showNewJobBillingOverride}
+                onClick={() => setShowNewJobBillingOverride((v) => !v)}
+                className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+              >
+                <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-[#2C2621]">
+                  Modalidad:{" "}
+                  {getBillingModeBadgeLabel(
+                    newBillingConfig.modalidad_cobro,
+                    newBillingConfig.solo_mano_obra_submodo
+                  )}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#D04B00]">
+                  <span>{showNewJobBillingOverride ? "Ocultar" : "Cambiar"}</span>
+                  {showNewJobBillingOverride ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </button>
+              {showNewJobBillingOverride && (
+                <BillingModeSelector
+                  value={newBillingConfig}
+                  onChange={setNewBillingConfig}
+                  defaultHourlyRateCents={defaultHourlyRateCents}
+                  compact
+                  disabled={busy}
+                />
+              )}
+            </div>
           </form>
         )}
 

@@ -35,6 +35,7 @@ export const OverlayVoiceContext = createContext<OverlayVoiceContextValue | null
  */
 export function useRegisterOverlayVoice(reg: OverlayVoiceRegistration | null) {
   const ctx = useContext(OverlayVoiceContext);
+  const setRegistration = ctx?.setRegistration;
   const latestRef = useRef<OverlayVoiceRegistration | null>(reg);
   latestRef.current = reg;
 
@@ -55,14 +56,14 @@ export function useRegisterOverlayVoice(reg: OverlayVoiceRegistration | null) {
     : "null";
 
   useEffect(() => {
-    if (!ctx) return;
+    if (!setRegistration) return;
     const current = latestRef.current;
     if (!current || !current.enabled) {
-      ctx.setRegistration(null);
+      setRegistration(null);
       return;
     }
 
-    ctx.setRegistration({
+    setRegistration({
       ...current,
       onTranscript: async (text: string) => {
         await latestRef.current?.onTranscript(text);
@@ -86,11 +87,11 @@ export function useRegisterOverlayVoice(reg: OverlayVoiceRegistration | null) {
           }
         : null,
     });
-  }, [ctx, serialKey]);
+  }, [setRegistration, serialKey]);
 
   useEffect(() => {
     return () => {
-      ctx?.setRegistration(null);
+      setRegistration?.(null);
     };
-  }, [ctx]);
+  }, [setRegistration]);
 }

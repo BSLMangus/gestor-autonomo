@@ -1,4 +1,4 @@
-import { Calculator, ChevronDown, Clock, FileUp, Plus, Sliders, Sparkles } from "lucide-react";
+import { Calculator, ChevronDown, Clock, FileUp, Info, Layers, Plus, Sliders, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
 import {
@@ -8,10 +8,12 @@ import {
 } from "../../agent/voiceFormPatcher";
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
+  BillingMode,
   CatalogCategory,
   CatalogItemRow,
   CatalogPricingMode,
   DocumentImportReviewDraft,
+  LaborOnlySubMode,
   QuoteVatRate,
   SqliteExecutor,
   WorkScheduleDefaults,
@@ -37,6 +39,10 @@ import {
   computeCatalogUnitPriceCents,
   formatPricingBreakdown,
 } from "../../core/pricing/pricingEngine";
+import {
+  BillingModeSelector,
+  getBillingModeBadgeLabel,
+} from "../jobs/BillingModeSelector";
 import { ActivateCatalogItemModal } from "./ActivateCatalogItemModal";
 import { analyzeDocumentsForCatalog } from "./documentImportPipeline";
 
@@ -112,6 +118,10 @@ export function PricingCatalogPanel({
   const [hourlyRateCents, setHourlyRateCents] = useState(3800);
   const [hourlyRateInput, setHourlyRateInput] = useState("38.00");
   const [defaultVatRate, setDefaultVatRate] = useState<QuoteVatRate>(21);
+  const [defaultBillingMode, setDefaultBillingMode] = useState<BillingMode>("solo_partidas");
+  const [defaultLaborSubMode, setDefaultLaborSubMode] = useState<LaborOnlySubMode>("por_horas");
+  const [defaultIncludeMaterials, setDefaultIncludeMaterials] = useState<boolean>(true);
+  const [savingStructure, setSavingStructure] = useState(false);
   const [catalogItems, setCatalogItems] = useState<CatalogItemRow[]>([]);
   const [allCatalogRows, setAllCatalogRows] = useState<CatalogItemRow[]>([]);
   const [workSchedule, setWorkSchedule] = useState<WorkScheduleDefaults>(DEFAULT_WORK_SCHEDULE);
@@ -165,6 +175,9 @@ export function PricingCatalogPanel({
     setHourlyRateCents(settings.hourly_rate_cents);
     setHourlyRateInput(centsToEurInput(settings.hourly_rate_cents));
     setDefaultVatRate(settings.default_vat_rate);
+    setDefaultBillingMode(settings.default_billing_mode);
+    setDefaultLaborSubMode(settings.default_labor_submode);
+    setDefaultIncludeMaterials(settings.default_include_materials);
     setFormVatInput(String(settings.default_vat_rate));
     setCatalogItems(filteredRes.items);
     setAllCatalogRows(fullRes.items);
@@ -197,6 +210,36 @@ export function PricingCatalogPanel({
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleUpdateQuoteStructure = async (next: {
+    default_billing_mode: BillingMode;
+    default_labor_submode: LaborOnlySubMode;
+    default_include_materials: boolean;
+  }) => {
+    const prev = {
+      default_billing_mode: defaultBillingMode,
+      default_labor_submode: defaultLaborSubMode,
+      default_include_materials: defaultIncludeMaterials,
+    };
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setDefaultBillingMode(next.default_billing_mode);
+    setDefaultLaborSubMode(next.default_labor_submode);
+    setDefaultIncludeMaterials(next.default_include_materials);
+    setSavingStructure(true);
+    try {
+      await new SettingsRepository(executor).updateQuoteStructureDefaults(next);
+      await onDataChanged();
+      setStatusMsg("Estructura predeterminada de presupuestos guardada.");
+    } catch (err) {
+      setDefaultBillingMode(prev.default_billing_mode);
+      setDefaultLaborSubMode(prev.default_labor_submode);
+      setDefaultIncludeMaterials(prev.default_include_materials);
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSavingStructure(false);
     }
   };
 
@@ -427,6 +470,110 @@ export function PricingCatalogPanel({
           </button>
         </div>
       </form>
+
+      {/* 1a. Estructura y Modalidad de Presupuestos */}
+      <section
+        data-testid="pricing-quote-structure-section"
+        className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-3"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <Layers className="h-4 w-4 text-[#D04B00]" aria-hidden="true" />
+              <h3 className="text-[15px] font-semibold text-[#2C2621]">
+                Estructura y Modalidad de Presupuestos
+              </h3>
+            </div>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[#6B6860]">
+              Define tu forma habitual de presupuestar. Todos los presupuestos y obras nuevos
+              partirán con esta estructura (podrás ajustarla puntualmente si alguna vez lo necesitas).
+            </p>
+          </div>
+          <span
+            data-testid="pricing-quote-structure-badge"
+            className="shrink-0 rounded-full border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 py-1 text-[10px] font-semibold text-[#2C2621]"
+          >
+            {getBillingModeBadgeLabel(defaultBillingMode, defaultLaborSubMode)}
+          </span>
+        </div>
+
+        <BillingModeSelector
+          showLaborInputs={false}
+          disabled={busy || savingStructure}
+          defaultHourlyRateCents={hourlyRateCents}
+          value={{
+            modalidad_cobro: defaultBillingMode,
+            solo_mano_obra_submodo: defaultLaborSubMode,
+            horas_estimadas_thousandths: 0,
+            tarifa_hora_cents: hourlyRateCents,
+            mano_obra_fija_cents: 0,
+          }}
+          onChange={(nextCfg) =>
+            void handleUpdateQuoteStructure({
+              default_billing_mode: nextCfg.modalidad_cobro,
+              default_labor_submode: nextCfg.solo_mano_obra_submodo,
+              default_include_materials: defaultIncludeMaterials,
+            })
+          }
+        />
+
+        {defaultBillingMode === "partidas_mas_horas" &&
+          allCatalogRows.some(
+            (ci) =>
+              ci.active === 1 &&
+              (ci.pricing_mode === "hourly_plus_materials" || ci.estimated_hours_thousandths > 0)
+          ) && (
+            <div
+              data-testid="pricing-double-labor-warning"
+              className="flex items-start gap-2 rounded-xl border border-[#BAE6FD] bg-[#E0F2FE]/65 px-3 py-2 text-[11px] text-[#0369A1]"
+            >
+              <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                Algunas partidas activas de tu tarifario ya incluyen horas estimadas en su precio
+                unitario. En presupuestos con esta modalidad, revisa las horas globales para evitar
+                duplicar mano de obra.
+              </span>
+            </div>
+          )}
+
+        {defaultBillingMode !== "solo_mano_obra" && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6]/80 px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-[12px] font-semibold text-[#2C2621]">
+                Incluir bloque de Materiales en presupuestos
+              </div>
+              <p className="mt-0.5 text-[11px] leading-snug text-[#6B6860]">
+                Muestra una tarjeta independiente para añadir materiales del catálogo o manuales. Si
+                en algún presupuesto la dejas vacía no afecta al cálculo ni al PDF.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={defaultIncludeMaterials}
+              aria-label="Incluir bloque de Materiales en presupuestos"
+              data-testid="settings-include-materials-toggle"
+              disabled={busy || savingStructure}
+              onClick={() =>
+                void handleUpdateQuoteStructure({
+                  default_billing_mode: defaultBillingMode,
+                  default_labor_submode: defaultLaborSubMode,
+                  default_include_materials: !defaultIncludeMaterials,
+                })
+              }
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                defaultIncludeMaterials ? "bg-[#EA580C]" : "bg-[#E5DFD2]"
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-[#FFFDF7] shadow transition-transform ${
+                  defaultIncludeMaterials ? "translate-x-6" : "translate-x-1"
+                }`}
+              />
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* 1b. Mi Horario Habitual de Trabajo (vinculado al Calendario) */}
       <section

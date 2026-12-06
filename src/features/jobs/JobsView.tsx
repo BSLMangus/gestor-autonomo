@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
 import {
@@ -7,10 +8,12 @@ import {
 } from "../../agent/voiceFormPatcher";
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
+  BillingMode,
   BillingModeConfig,
   ClientRow,
   JobRow,
   JobStatus,
+  LaborOnlySubMode,
   LocalFileBridge,
   SqliteExecutor,
   WorkScheduleDefaults,
@@ -116,6 +119,10 @@ export function JobsView({
   );
   const [newPlanHoursThousandths, setNewPlanHoursThousandths] = useState<number>(8000);
   const [defaultHourlyRateCents, setDefaultHourlyRateCents] = useState<number>(3800);
+  const [defaultBillingMode, setDefaultBillingMode] = useState<BillingMode>("solo_partidas");
+  const [defaultLaborSubMode, setDefaultLaborSubMode] =
+    useState<LaborOnlySubMode>("por_horas");
+  const [showNewJobBillingOverride, setShowNewJobBillingOverride] = useState(false);
   const [newBillingConfig, setNewBillingConfig] = useState<BillingModeConfig>(() =>
     createDefaultBillingModeConfig(3800)
   );
@@ -148,16 +155,20 @@ export function JobsView({
       settingsRepo.getAppSettings(),
     ]);
     const hourlyRate = appSettings.hourly_rate_cents ?? 3800;
+    const prefMode = appSettings.default_billing_mode ?? "solo_partidas";
+    const prefSubMode = appSettings.default_labor_submode ?? "por_horas";
     setJobs(jobsRes.items);
     setTotalCount(jobsRes.totalCount);
     setClients(clientsRes.items);
     setScheduleDefaults(defaults);
     setDefaultHourlyRateCents(hourlyRate);
+    setDefaultBillingMode(prefMode);
+    setDefaultLaborSubMode(prefSubMode);
     if (!showNewJobForm) {
       setNewPlanStartTime(defaults.morning_start);
       setNewPlanEndTime(defaults.afternoon_end || defaults.morning_end);
       setNewPlanHoursThousandths(computeDailyWorkHoursThousandths(defaults) || 8000);
-      setNewBillingConfig(createDefaultBillingModeConfig(hourlyRate));
+      setNewBillingConfig(createDefaultBillingModeConfig(hourlyRate, prefMode, prefSubMode));
     }
   };
 
@@ -215,7 +226,14 @@ export function JobsView({
       setNewPlanStartTime(scheduleDefaults.morning_start);
       setNewPlanEndTime(scheduleDefaults.afternoon_end || scheduleDefaults.morning_end);
       setNewPlanHoursThousandths(computeDailyWorkHoursThousandths(scheduleDefaults) || 8000);
-      setNewBillingConfig(createDefaultBillingModeConfig(defaultHourlyRateCents));
+      setNewBillingConfig(
+        createDefaultBillingModeConfig(
+          defaultHourlyRateCents,
+          defaultBillingMode,
+          defaultLaborSubMode
+        )
+      );
+      setShowNewJobBillingOverride(false);
       setShowNewJobForm(false);
       await loadJobs();
       await onDataChanged();
@@ -246,7 +264,22 @@ export function JobsView({
         <button
           type="button"
           data-testid="jobs-new-btn"
-          onClick={() => setShowNewJobForm((v) => !v)}
+          onClick={() => {
+            setShowNewJobForm((v) => {
+              const next = !v;
+              if (next) {
+                setNewBillingConfig(
+                  createDefaultBillingModeConfig(
+                    defaultHourlyRateCents,
+                    defaultBillingMode,
+                    defaultLaborSubMode
+                  )
+                );
+                setShowNewJobBillingOverride(false);
+              }
+              return next;
+            });
+          }}
           className="min-h-[48px] shrink-0 rounded-xl bg-[#D04B00] hover:bg-[#EA580C] px-4 text-[13px] font-semibold text-white shadow-xs cursor-pointer transition-colors"
         >
           + Nueva obra
@@ -426,16 +459,51 @@ export function JobsView({
                 : "Si tienes activado el horario habitual, se generarán automáticamente las jornadas en el calendario."}
             </div>
           )}
-          <BillingModeSelector
-            value={newBillingConfig}
-            onChange={setNewBillingConfig}
-            defaultHourlyRateCents={defaultHourlyRateCents}
-            disabled={busy}
-          />
+          <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6]/65 p-2.5 space-y-2.5">
+            <button
+              type="button"
+              data-testid="job-billing-mode-accordion-toggle"
+              aria-expanded={showNewJobBillingOverride}
+              onClick={() => setShowNewJobBillingOverride((v) => !v)}
+              className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-[#2C2621]">
+                  Modalidad de cobro
+                </div>
+                <div className="mt-0.5 text-[11px] text-[#6B6860] truncate">
+                  {getBillingModeBadgeLabel(
+                    newBillingConfig.modalidad_cobro,
+                    newBillingConfig.solo_mano_obra_submodo
+                  )}{" "}
+                  · Predeterminada desde Personalización
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#D04B00]">
+                <span>{showNewJobBillingOverride ? "Ocultar" : "Cambiar"}</span>
+                {showNewJobBillingOverride ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </span>
+            </button>
+            {showNewJobBillingOverride && (
+              <BillingModeSelector
+                value={newBillingConfig}
+                onChange={setNewBillingConfig}
+                defaultHourlyRateCents={defaultHourlyRateCents}
+                disabled={busy}
+              />
+            )}
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setShowNewJobForm(false)}
+              onClick={() => {
+                setShowNewJobBillingOverride(false);
+                setShowNewJobForm(false);
+              }}
               className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-4 font-semibold text-[#6B6860] cursor-pointer hover:border-[#EA580C]"
             >
               Cancelar

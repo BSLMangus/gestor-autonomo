@@ -39,8 +39,9 @@ export class ResetService {
           last_active_thread_id, pending_camera_context_json, llm_enabled, llm_model_uri,
           default_vat_rate, irpf_reserve_rate, hourly_rate_cents, boot_mode,
           default_quote_validity_days, default_payment_methods_json, default_payment_schedule_json, active_tax_models_json,
+          default_billing_mode, default_labor_submode, default_include_materials,
           updated_at_ms
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 21, 20, 3800, 'demo', 30, '["transferencia"]', '[]', '["303","130","390","347","100"]', ?)
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 21, 20, 3800, 'demo', 30, '["transferencia"]', '[]', '["303","130","390","347","100"]', 'solo_partidas', 'por_horas', 1, ?)
         ON CONFLICT(id) DO UPDATE SET
           emitter_name = excluded.emitter_name,
           emitter_nif = excluded.emitter_nif,
@@ -58,6 +59,9 @@ export class ResetService {
           default_payment_methods_json = '["transferencia"]',
           default_payment_schedule_json = '[]',
           active_tax_models_json = '["303","130","390","347","100"]',
+          default_billing_mode = 'solo_partidas',
+          default_labor_submode = 'por_horas',
+          default_include_materials = 1,
           updated_at_ms = excluded.updated_at_ms`,
         [
           s.emitter_name,
@@ -405,8 +409,9 @@ export class ResetService {
           default_quote_validity_days, default_payment_methods_json, default_payment_schedule_json, active_tax_models_json,
           emitter_email, emitter_registry_number, emitter_tech_name, emitter_tech_dni,
           emitter_installer_card, emitter_signature_data_url, default_acta_warranty_months,
+          default_billing_mode, default_labor_submode, default_include_materials,
           updated_at_ms
-        ) VALUES (1, '', '', '', '', '', NULL, NULL, NULL, 1, NULL, 21, 20, 3800, 'clean', 30, '["transferencia"]', '[]', '["303","130","390","347","100"]', '', '', '', '', '', NULL, 24, ?)
+        ) VALUES (1, '', '', '', '', '', NULL, NULL, NULL, 1, NULL, 21, 20, 3800, 'clean', 30, '["transferencia"]', '[]', '["303","130","390","347","100"]', '', '', '', '', '', NULL, 24, 'solo_partidas', 'por_horas', 1, ?)
         ON CONFLICT(id) DO UPDATE SET
           emitter_name = '',
           emitter_nif = '',
@@ -433,6 +438,9 @@ export class ResetService {
           emitter_installer_card = '',
           emitter_signature_data_url = NULL,
           default_acta_warranty_months = 24,
+          default_billing_mode = 'solo_partidas',
+          default_labor_submode = 'por_horas',
+          default_include_materials = 1,
           updated_at_ms = excluded.updated_at_ms`,
         [now]
       );

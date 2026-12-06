@@ -41,12 +41,36 @@ export class SiteLogsRepository {
         const { code } = await allocateNextSequence(tx, "OBR", fiscalYear, now);
         targetJobId = `job_${crypto.randomUUID().slice(0, 12)}`;
         stampJobCode = code;
+        const settingsRows = await tx.query<{
+          default_billing_mode?: string;
+          default_labor_submode?: string;
+          hourly_rate_cents?: number;
+        }>(
+          `SELECT default_billing_mode, default_labor_submode, hourly_rate_cents FROM app_settings WHERE id = 1 LIMIT 1`
+        );
+        const sRow = settingsRows[0];
+        const defaultBillingMode = sRow?.default_billing_mode ?? "solo_partidas";
+        const defaultLaborSubMode = sRow?.default_labor_submode ?? "por_horas";
+        const defaultHourlyRateCents =
+          sRow?.hourly_rate_cents !== undefined ? Number(sRow.hourly_rate_cents) : 3800;
         await tx.run(
           `INSERT INTO jobs (
             id, job_code, client_id, title, address, status,
+            modalidad_cobro, solo_mano_obra_submodo, tarifa_hora_cents,
             created_at_iso, created_at_ms, updated_at_ms
-          ) VALUES (?, ?, NULL, ?, ?, 'pendiente', ?, ?, ?)`,
-          [targetJobId, code, validated.new_job.title, validated.new_job.address ?? "", todayIso, now, now]
+          ) VALUES (?, ?, NULL, ?, ?, 'pendiente', ?, ?, ?, ?, ?, ?)`,
+          [
+            targetJobId,
+            code,
+            validated.new_job.title,
+            validated.new_job.address ?? "",
+            defaultBillingMode,
+            defaultLaborSubMode,
+            defaultHourlyRateCents,
+            todayIso,
+            now,
+            now,
+          ]
         );
       } else if (targetJobId) {
         const jobRows = await tx.query<{

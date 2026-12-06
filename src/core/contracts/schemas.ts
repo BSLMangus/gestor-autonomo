@@ -787,6 +787,12 @@ export const QuoteDefaultsInputSchema = z.object({
   default_payment_schedule: QuotePaymentScheduleSchema,
 });
 
+export const QuoteStructureDefaultsInputSchema = z.object({
+  default_billing_mode: BillingModeSchema,
+  default_labor_submode: LaborOnlySubModeSchema,
+  default_include_materials: z.boolean(),
+});
+
 export const EmitterProfileInputSchema = z.object({
   emitter_name: z.string().trim().max(TEXT_LIMITS.NAME),
   emitter_nif: z
@@ -1256,6 +1262,7 @@ export const SymmetricBackupPlaintextSchema = z.object({
   app_settings_tax: TaxSettingsInputSchema.optional(),
   app_settings_pricing: PricingSettingsInputSchema.optional(),
   app_settings_quote_defaults: QuoteDefaultsInputSchema.optional(),
+  app_settings_quote_structure: QuoteStructureDefaultsInputSchema.optional(),
   app_settings_tax_models: z.array(TaxModelCodeSchema).optional(),
   work_schedule_defaults: WorkScheduleDefaultsSchema.optional(),
   sequences: z.array(SequenceRowSchema),

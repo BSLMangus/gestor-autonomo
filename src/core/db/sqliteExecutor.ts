@@ -447,6 +447,21 @@ export async function initializeSchema(executor: SqliteExecutor): Promise<void> 
         `ALTER TABLE app_settings ADD COLUMN default_acta_warranty_months INTEGER NOT NULL DEFAULT 24 CHECK (default_acta_warranty_months BETWEEN 1 AND 120);`
       );
     }
+    if (!cols.some((c) => c.name === "default_billing_mode")) {
+      await executor.run(
+        `ALTER TABLE app_settings ADD COLUMN default_billing_mode TEXT NOT NULL DEFAULT 'solo_partidas' CHECK (default_billing_mode IN ('solo_partidas', 'partidas_mas_horas', 'partidas_mas_fijo_mano_obra', 'solo_mano_obra'));`
+      );
+    }
+    if (!cols.some((c) => c.name === "default_labor_submode")) {
+      await executor.run(
+        `ALTER TABLE app_settings ADD COLUMN default_labor_submode TEXT NOT NULL DEFAULT 'por_horas' CHECK (default_labor_submode IN ('por_horas', 'precio_cerrado'));`
+      );
+    }
+    if (!cols.some((c) => c.name === "default_include_materials")) {
+      await executor.run(
+        `ALTER TABLE app_settings ADD COLUMN default_include_materials INTEGER NOT NULL DEFAULT 1 CHECK (default_include_materials IN (0, 1));`
+      );
+    }
   }
 
   const catalogCols = await executor.query<{ name: string }>(`PRAGMA table_info(catalog_items)`);

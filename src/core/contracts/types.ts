@@ -52,6 +52,7 @@ import type {
   QuickActionSchema,
   QuoteAttachmentSchema,
   QuoteDefaultsInputSchema,
+  QuoteStructureDefaultsInputSchema,
   QuoteDurationUnitSchema,
   QuoteItemRowSchema,
   QuotePaymentInstallmentSchema,
@@ -122,6 +123,7 @@ export type QuotePaymentMethod = z.infer<typeof QuotePaymentMethodSchema>;
 export type QuotePaymentInstallment = z.infer<typeof QuotePaymentInstallmentSchema>;
 export type QuotePaymentSchedule = z.infer<typeof QuotePaymentScheduleSchema>;
 export type QuoteDefaultsInput = z.infer<typeof QuoteDefaultsInputSchema>;
+export type QuoteStructureDefaultsInput = z.infer<typeof QuoteStructureDefaultsInputSchema>;
 export type TaxModelCode = z.infer<typeof TaxModelCodeSchema>;
 export type TaxObligationStatus = z.infer<typeof TaxObligationStatusSchema>;
 export type TaxObligationStateRow = z.infer<typeof TaxObligationStateRowSchema>;
@@ -309,6 +311,9 @@ export interface AppSettingsRecord {
   emitter_installer_card: string;
   emitter_signature_data_url: string | null;
   default_acta_warranty_months: number;
+  default_billing_mode: BillingMode;
+  default_labor_submode: LaborOnlySubMode;
+  default_include_materials: boolean;
   updated_at_ms: number;
 }
 

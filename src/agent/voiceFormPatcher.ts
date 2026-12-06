@@ -702,11 +702,16 @@ export async function patchQuoteDraftByVoice(
       }
 
       if (additions.length > 0) {
-        const onlyEmptyPlaceholder =
-          nextDraft.lines.length === 1 &&
-          !nextDraft.lines[0]!.description.trim() &&
-          nextDraft.lines[0]!.unit_price_cents === 0;
-        nextDraft.lines = onlyEmptyPlaceholder ? additions : [...nextDraft.lines, ...additions];
+        const addedTypes = new Set(additions.map((a) => a.item_type ?? "service"));
+        const remaining = nextDraft.lines.filter(
+          (l) =>
+            !(
+              !l.description.trim() &&
+              l.unit_price_cents === 0 &&
+              addedTypes.has(l.item_type ?? "service")
+            )
+        );
+        nextDraft.lines = [...remaining, ...additions];
         appliedChanges.push(
           additions.length === 1
             ? `+1 partida (${additions[0]!.description})`

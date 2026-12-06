@@ -65,30 +65,34 @@ export function getBillingModeBadgeLabel(
 }
 
 export function createDefaultBillingModeConfig(
-  defaultHourlyRateCents = 3800
+  defaultHourlyRateCents = 3800,
+  defaultMode: BillingMode = "solo_partidas",
+  defaultSubMode: LaborOnlySubMode = "por_horas"
 ): BillingModeConfig {
   return {
-    modalidad_cobro: "solo_partidas",
-    solo_mano_obra_submodo: "por_horas",
+    modalidad_cobro: defaultMode,
+    solo_mano_obra_submodo: defaultSubMode,
     horas_estimadas_thousandths: 0,
     tarifa_hora_cents: defaultHourlyRateCents,
     mano_obra_fija_cents: 0,
   };
 }
 
-interface BillingPriceInputProps {
+export interface BillingPriceInputProps {
   valueCents: number;
   disabled?: boolean;
   testId: string;
   ariaLabel: string;
+  inputClassName?: string;
   onChangeCents: (cents: number) => void;
 }
 
-function BillingPriceInput({
+export function BillingPriceInput({
   valueCents,
   disabled = false,
   testId,
   ariaLabel,
+  inputClassName,
   onChangeCents,
 }: BillingPriceInputProps) {
   const [text, setText] = useState<string>(() => centsToInitialPriceText(valueCents));
@@ -135,7 +139,10 @@ function BillingPriceInput({
           setText(display);
           onChangeCents(cents);
         }}
-        className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 pr-7 text-[13px] font-mono tabular-nums text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none disabled:bg-[#F5F1E6] disabled:opacity-60"
+        className={
+          inputClassName ??
+          "min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 pr-7 text-[13px] font-mono tabular-nums text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none disabled:bg-[#F5F1E6] disabled:opacity-60"
+        }
       />
       <span className="pointer-events-none absolute right-2.5 text-[12px] font-semibold text-[#6B6860]">
         €
@@ -157,19 +164,21 @@ function parseHoursTextToThousandths(raw: string): number {
   return Math.min(10_000_000, Math.round(val * 1000));
 }
 
-interface BillingHoursInputProps {
+export interface BillingHoursInputProps {
   valueThousandths: number;
   disabled?: boolean;
   testId: string;
   ariaLabel: string;
+  inputClassName?: string;
   onChangeThousandths: (thousandths: number) => void;
 }
 
-function BillingHoursInput({
+export function BillingHoursInput({
   valueThousandths,
   disabled = false,
   testId,
   ariaLabel,
+  inputClassName,
   onChangeThousandths,
 }: BillingHoursInputProps) {
   const [text, setText] = useState<string>(() => hoursThousandthsToText(valueThousandths));
@@ -216,7 +225,10 @@ function BillingHoursInput({
           setText(next > 0 ? hoursThousandthsToText(next) : "");
           onChangeThousandths(next);
         }}
-        className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 pr-7 text-[13px] font-mono tabular-nums text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none disabled:bg-[#F5F1E6] disabled:opacity-60"
+        className={
+          inputClassName ??
+          "min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 pr-7 text-[13px] font-mono tabular-nums text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none disabled:bg-[#F5F1E6] disabled:opacity-60"
+        }
       />
       <span className="pointer-events-none absolute right-2.5 text-[12px] font-semibold text-[#6B6860]">
         h
