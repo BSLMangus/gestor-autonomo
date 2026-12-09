@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
 import { isFirebaseAuthConfigured } from "../../core/auth/firebaseAuthService";
+import { exportBackupFile } from "../../core/backup/backupFileExporter";
 import { BackupService } from "../../core/backup/backupService";
 import { ResetService } from "../../core/backup/resetService";
 import {
@@ -124,6 +125,11 @@ export function SettingsSheet({
   const [seqACT, setSeqACT] = useState("0");
 
   const [backupPassword, setBackupPassword] = useState("");
+  const [exportingBackup, setExportingBackup] = useState(false);
+  const [backupFeedback, setBackupFeedback] = useState<{
+    kind: "success" | "info" | "error";
+    text: string;
+  } | null>(null);
 
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [adminPinInput, setAdminPinInput] = useState("");
@@ -421,28 +427,39 @@ export function SettingsSheet({
   const handleExportBackup = async () => {
     setErrorMsg(null);
     setStatusMsg(null);
+    setBackupFeedback(null);
+    setExportingBackup(true);
     setBusy(true);
     try {
       const envelope = await new BackupService(executor).exportBackupJson(
         backupPassword.trim() || undefined
       );
-      const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `gestor-autonomo-backup-${getLocalTodayIso()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      setStatusMsg(
-        envelope.encrypted
+      const fileName = `gestor-autonomo-backup-${getLocalTodayIso()}.json`;
+      const exportRes = await exportBackupFile(JSON.stringify(envelope, null, 2), fileName);
+      if (exportRes.channel === "native_share" && exportRes.canceled) {
+        setBackupFeedback({
+          kind: "info",
+          text: "Exportación cancelada. Pulsa de nuevo para guardarla en Drive, Archivos o WhatsApp.",
+        });
+      } else if (exportRes.channel === "native_share") {
+        const msg = envelope.encrypted
+          ? `Copia cifrada (${exportRes.fileName}) preparada para guardar o compartir.`
+          : `Copia de seguridad (${exportRes.fileName}) preparada para guardar o compartir.`;
+        setStatusMsg(msg);
+        setBackupFeedback({ kind: "success", text: msg });
+      } else {
+        const msg = envelope.encrypted
           ? "Copia cifrada AES-256-GCM exportada localmente."
-          : "Copia de seguridad exportada localmente."
-      );
+          : "Copia de seguridad exportada localmente.";
+        setStatusMsg(msg);
+        setBackupFeedback({ kind: "success", text: msg });
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorMsg(msg);
+      setBackupFeedback({ kind: "error", text: msg });
     } finally {
+      setExportingBackup(false);
       setBusy(false);
     }
   };
@@ -450,6 +467,7 @@ export function SettingsSheet({
   const handleImportBackup = async (file: File) => {
     setErrorMsg(null);
     setStatusMsg(null);
+    setBackupFeedback(null);
     setBusy(true);
     try {
       const raw = await file.text();
@@ -459,11 +477,13 @@ export function SettingsSheet({
       );
       await loadSettings();
       await onDataRebuilt({ resetRoute: true });
-      setStatusMsg(
-        `Copia restaurada: ${res.restoredCounts.jobs ?? 0} obras, ${res.restoredCounts.invoices ?? 0} facturas.`
-      );
+      const msg = `Copia restaurada: ${res.restoredCounts.jobs ?? 0} obras, ${res.restoredCounts.invoices ?? 0} facturas.`;
+      setStatusMsg(msg);
+      setBackupFeedback({ kind: "success", text: msg });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorMsg(msg);
+      setBackupFeedback({ kind: "error", text: msg });
     } finally {
       setBusy(false);
     }
@@ -938,9 +958,9 @@ export function SettingsSheet({
             data-testid="export-backup-btn"
             disabled={busy}
             onClick={() => void handleExportBackup()}
-            className="min-h-[44px] rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer"
+            className="min-h-[44px] rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer disabled:opacity-50"
           >
-            Exportar copia
+            {exportingBackup ? "Exportando..." : "Exportar copia"}
           </button>
           <label className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] font-bold text-[#2C2621]">
             Importar copia
@@ -951,11 +971,27 @@ export function SettingsSheet({
               disabled={busy}
               onChange={(e) => {
                 const file = e.target.files?.[0];
+                e.target.value = "";
                 if (file) void handleImportBackup(file);
               }}
             />
           </label>
         </div>
+        {backupFeedback && (
+          <div
+            data-testid="backup-inline-feedback"
+            role={backupFeedback.kind === "error" ? "alert" : "status"}
+            className={`rounded-xl p-2.5 text-[11px] font-semibold break-words ${
+              backupFeedback.kind === "error"
+                ? "border border-[#DC2626]/30 bg-[#FAD2D8] text-[#5A121C]"
+                : backupFeedback.kind === "success"
+                  ? "status-emerald"
+                  : "border border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
+            }`}
+          >
+            {backupFeedback.text}
+          </div>
+        )}
       </div>
 
       {updater.isSupported() && (

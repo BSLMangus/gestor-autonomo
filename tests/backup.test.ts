@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { exportBackupFile } from "../src/core/backup/backupFileExporter";
 import { NodeBetterSqliteExecutor } from "../src/core/db/nodeSqliteExecutor";
 import { initializeSchema } from "../src/core/db/sqliteExecutor";
 import { BackupService } from "../src/core/backup/backupService";
@@ -184,5 +185,75 @@ describe("Backup AES-256-GCM, Purga Checkpoints, Demo Reset y StartFromScratch",
     } finally {
       await legacyExec.close();
     }
+  });
+
+  it("exportBackupFile escribe UTF-8 en cache y abre Share nativo en plataforma nativa", async () => {
+    const writeCacheUtf8File = vi.fn().mockResolvedValue({
+      uri: "file:///data/user/0/es.obralocal.app/cache/share_cache/gestor-autonomo-backup-2026-12-09.json",
+    });
+    const shareFile = vi.fn().mockResolvedValue(undefined);
+    const downloadWebBlob = vi.fn();
+
+    const res = await exportBackupFile('{"ok":true}', "gestor-autonomo-backup-2026-12-09.json", {
+      isNativePlatform: () => true,
+      writeCacheUtf8File,
+      shareFile,
+      downloadWebBlob,
+    });
+
+    expect(writeCacheUtf8File).toHaveBeenCalledWith(
+      "share_cache/gestor-autonomo-backup-2026-12-09.json",
+      '{"ok":true}'
+    );
+    expect(shareFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "gestor-autonomo-backup-2026-12-09.json",
+        uri: "file:///data/user/0/es.obralocal.app/cache/share_cache/gestor-autonomo-backup-2026-12-09.json",
+      })
+    );
+    expect(downloadWebBlob).not.toHaveBeenCalled();
+    expect(res).toEqual({
+      channel: "native_share",
+      fileName: "gestor-autonomo-backup-2026-12-09.json",
+      uri: "file:///data/user/0/es.obralocal.app/cache/share_cache/gestor-autonomo-backup-2026-12-09.json",
+      canceled: false,
+    });
+  });
+
+  it("exportBackupFile devuelve canceled=true si el usuario cierra el diálogo nativo de compartir", async () => {
+    const res = await exportBackupFile('{"ok":true}', "backup.json", {
+      isNativePlatform: () => true,
+      writeCacheUtf8File: vi.fn().mockResolvedValue({ uri: "file:///cache/share_cache/backup.json" }),
+      shareFile: vi.fn().mockRejectedValue(new Error("Share canceled")),
+      downloadWebBlob: vi.fn(),
+    });
+
+    expect(res).toEqual({
+      channel: "native_share",
+      fileName: "backup.json",
+      uri: "file:///cache/share_cache/backup.json",
+      canceled: true,
+    });
+  });
+
+  it("exportBackupFile usa descarga web Blob en navegador no nativo", async () => {
+    const writeCacheUtf8File = vi.fn();
+    const shareFile = vi.fn();
+    const downloadWebBlob = vi.fn();
+
+    const res = await exportBackupFile('{"ok":true}', "mi copia/2026", {
+      isNativePlatform: () => false,
+      writeCacheUtf8File,
+      shareFile,
+      downloadWebBlob,
+    });
+
+    expect(writeCacheUtf8File).not.toHaveBeenCalled();
+    expect(shareFile).not.toHaveBeenCalled();
+    expect(downloadWebBlob).toHaveBeenCalledWith('{"ok":true}', "mi_copia_2026.json");
+    expect(res).toEqual({
+      channel: "web_download",
+      fileName: "mi_copia_2026.json",
+    });
   });
 });
