@@ -1,4 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { BackupService } from "../src/core/backup/backupService";
+import type { PdfColorPaletteId } from "../src/core/contracts/types";
+import { NodeBetterSqliteExecutor } from "../src/core/db/nodeSqliteExecutor";
+import { SettingsRepository } from "../src/core/db/repositories/settingsRepo";
+import { initializeSchema } from "../src/core/db/sqliteExecutor";
+import { MemoryFileBridge } from "../src/core/files/memoryFileBridge";
 import type {
   PdfActaDocumentInput,
   PdfInvoiceDocumentInput,
@@ -12,6 +18,11 @@ import {
   buildQuoteDocDefinition,
   buildWorkOrderDocDefinition,
 } from "../src/features/pdf/pdfMakeAdapter";
+import {
+  PDF_PALETTES,
+  buildUnifiedPageFooter,
+  resolvePdfColors,
+} from "../src/features/pdf/pdfSharedStyles";
 
 const VALID_1X1_PNG_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -19,6 +30,7 @@ const VALID_1X1_PNG_DATA_URL =
 interface DocDefShape {
   pageSize: string;
   pageMargins: [number, number, number, number];
+  footer: (currentPage: number, pageCount: number) => Record<string, unknown>;
   content: Array<Record<string, unknown>>;
 }
 
@@ -359,16 +371,19 @@ describe("Diseño PDF Unificado — Invariantes compartidos en los 4 documentos"
       expect(fills).toContain("#FCE7F3"); // cabecera de tabla
       expect(fills).toContain("#F1F5F9"); // franja inferior slate
 
-      // Cierre indivisible con pie unificado al final
+      // Cierre indivisible y pie nativo centrado en docDef.footer
       const closing = docDef.content[docDef.content.length - 1] as {
         unbreakable?: boolean;
         stack?: Array<Record<string, unknown>>;
       };
       expect(closing.unbreakable).toBe(true);
-      const footerNode = closing.stack?.[closing.stack.length - 1];
-      expect(footerNode?.text).toBe("Documento generado con Gestor Autónomo");
-      expect(footerNode?.color).toBe("#94A3B8");
-      expect(footerNode?.alignment).toBe("center");
+      expect(typeof docDef.footer).toBe("function");
+      const footerNode = docDef.footer(1, 1);
+      expect(footerNode.text).toBe("Generado con Gestor Autónomo");
+      expect(footerNode.fontSize).toBe(8);
+      expect(footerNode.color).toBe("#94A3B8");
+      expect(footerNode.alignment).toBe("center");
+      expect(footerNode.margin).toEqual([36, 12, 36, 0]);
     }
   );
 });
@@ -724,5 +739,217 @@ describe("Diseño PDF Unificado — Presupuestos por modalidad y sanitización",
     assertValidPdfBytes(pdfRes.pdfBytes);
     const pdfClosedRes = await adapter.buildDocumentPdf(inputClosed);
     assertValidPdfBytes(pdfClosedRes.pdfBytes);
+  });
+});
+
+describe("Paletas de color configurables y pie de página nativo", () => {
+  const paletteIds: PdfColorPaletteId[] = PDF_PALETTES.map((p) => p.id);
+
+  it("expone las 6 paletas esperadas con 5 swatches cada una", () => {
+    expect(paletteIds).toEqual([
+      "pastel",
+      "classic_navy",
+      "terracotta",
+      "forest",
+      "amber_slate",
+      "graphite",
+    ]);
+    for (const p of PDF_PALETTES) {
+      expect(p.swatches).toHaveLength(5);
+      expect(p.label.length).toBeGreaterThan(0);
+      expect(p.description.length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(paletteIds)(
+    "aplica la paleta '%s' en los 4 tipos de documento (quote, invoice, acta, work_order) y genera PDF válido",
+    async (paletteId) => {
+      const colors = resolvePdfColors(paletteId);
+      const adapter = new PdfMakeAdapter();
+
+      const quoteInput = makeQuoteInput({ colorPalette: paletteId });
+      const invoiceInput = makeInvoiceInput({ colorPalette: paletteId });
+      const workOrderInput = makeWorkOrderInput({ colorPalette: paletteId, showPrices: true });
+      const actaInput = makeActaInput({ colorPalette: paletteId });
+
+      const quoteDef = buildQuoteDocDefinition(quoteInput) as unknown as DocDefShape;
+      const invoiceDef = buildInvoiceDocDefinition(invoiceInput) as unknown as DocDefShape;
+      const workOrderDef = buildWorkOrderDocDefinition(workOrderInput) as unknown as DocDefShape;
+      const actaDef = buildActaDocDefinition(actaInput) as unknown as DocDefShape;
+
+      for (const def of [quoteDef, invoiceDef, workOrderDef, actaDef]) {
+        const fills = collectFillColors(def.content);
+        expect(fills).toContain(colors.contextCyanBg);
+        expect(fills).toContain(colors.tableHeaderPinkBg);
+        expect(fills).toContain(colors.slateBg);
+        const footerSingle = def.footer(1, 1);
+        expect(footerSingle.color).toBe(colors.footerGray);
+        expect(footerSingle.text).toBe("Generado con Gestor Autónomo");
+      }
+
+      expect(collectFillColors(quoteDef.content)).toContain(colors.totalsMintBg);
+      expect(collectFillColors(invoiceDef.content)).toContain(colors.totalsMintBg);
+      expect(collectFillColors(workOrderDef.content)).toContain(colors.subtotalLilacBg);
+      expect(collectFillColors(actaDef.content)).toContain(colors.creamBg);
+
+      const [qPdf, iPdf, wPdf, aPdf] = await Promise.all([
+        adapter.buildDocumentPdf(quoteInput),
+        adapter.buildDocumentPdf(invoiceInput),
+        adapter.buildDocumentPdf(workOrderInput),
+        adapter.buildDocumentPdf(actaInput),
+      ]);
+      assertValidPdfBytes(qPdf.pdfBytes);
+      assertValidPdfBytes(iPdf.pdfBytes);
+      assertValidPdfBytes(wPdf.pdfBytes);
+      assertValidPdfBytes(aPdf.pdfBytes);
+    }
+  );
+
+  it("construye pie nativo de 1 página, multipágina y con enlace cuando appUrl está configurado", () => {
+    const colors = resolvePdfColors("classic_navy");
+
+    const footerNoUrl = buildUnifiedPageFooter(colors, "");
+    const singleNoUrl = footerNoUrl(1, 1);
+    expect(singleNoUrl.text).toBe("Generado con Gestor Autónomo");
+    expect(singleNoUrl.alignment).toBe("center");
+    expect(singleNoUrl.fontSize).toBe(8);
+    expect(singleNoUrl.margin).toEqual([36, 12, 36, 0]);
+    expect(singleNoUrl.color).toBe(colors.footerGray);
+
+    const multiNoUrl = footerNoUrl(2, 3);
+    expect(multiNoUrl.text).toBe("Generado con Gestor Autónomo · Pág. 2 de 3");
+
+    const footerWithUrl = buildUnifiedPageFooter(colors, "https://gestorautonomo.app");
+    const singleWithUrl = footerWithUrl(1, 1) as {
+      text: Array<Record<string, unknown>>;
+      alignment: string;
+      fontSize: number;
+      margin: number[];
+    };
+    expect(Array.isArray(singleWithUrl.text)).toBe(true);
+    expect(singleWithUrl.text).toHaveLength(2);
+    expect(singleWithUrl.text[0]?.text).toBe("Generado con ");
+    expect(singleWithUrl.text[1]).toMatchObject({
+      text: "Gestor Autónomo",
+      link: "https://gestorautonomo.app",
+      decoration: "underline",
+    });
+
+    const multiWithUrl = footerWithUrl(2, 4) as {
+      text: Array<Record<string, unknown>>;
+    };
+    expect(multiWithUrl.text).toHaveLength(3);
+    expect(multiWithUrl.text[1]).toMatchObject({
+      text: "Gestor Autónomo",
+      link: "https://gestorautonomo.app",
+    });
+    expect(multiWithUrl.text[2]?.text).toBe(" · Pág. 2 de 4");
+  });
+
+  it("persiste updatePdfColorPalette, cuenta documentos e invalida PDFs cacheados en quotes, invoices y actas", async () => {
+    const executor = new NodeBetterSqliteExecutor(":memory:");
+    try {
+      await initializeSchema(executor);
+      const settingsRepo = new SettingsRepository(executor);
+      const fileBridge = new MemoryFileBridge();
+
+      const initial = await settingsRepo.getAppSettings();
+      expect(initial.pdf_color_palette).toBe("pastel");
+
+      const updated = await settingsRepo.updatePdfColorPalette("terracotta");
+      expect(updated.pdf_color_palette).toBe("terracotta");
+
+      expect(await settingsRepo.countExistingDocuments()).toBe(0);
+
+      // Crear cliente, obra, presupuesto, factura y acta con pdf_uri cacheados
+      const now = Date.now();
+      await executor.run(
+        `INSERT INTO clients (id, name, nif, fiscal_address, phone, email, notes, created_at_ms, updated_at_ms)
+         VALUES ('cli_1', 'Cliente Test', '12345678Z', 'C/ Sol 1', '600000000', '', '', ?, ?)`,
+        [now, now]
+      );
+      await executor.run(
+        `INSERT INTO jobs (id, job_code, client_id, title, address, status, created_at_iso, created_at_ms, updated_at_ms)
+         VALUES ('job_1', 'OBR-2026-001', 'cli_1', 'Reforma', 'C/ Sol 1', 'en_curso', '2026-05-01', ?, ?)`,
+        [now, now]
+      );
+
+      const qPdfUri = await fileBridge.savePdf(new Uint8Array([1, 2, 3]), "PRE-2026-001.pdf");
+      const iPdfUri = await fileBridge.savePdf(new Uint8Array([4, 5, 6]), "FAC-2026-001.pdf");
+      const aPdfUri = await fileBridge.savePdf(new Uint8Array([7, 8, 9]), "ACT-2026-001.pdf");
+
+      await executor.run(
+        `INSERT INTO quotes (
+          id, quote_code, job_id, client_id, client_name_snapshot, client_nif_snapshot,
+          client_address_snapshot, client_phone_snapshot, vat_rate, subtotal_cents,
+          vat_cents, total_cents, status, pdf_uri, created_at_ms, updated_at_ms
+        ) VALUES ('q_1', 'PRE-2026-001', 'job_1', 'cli_1', 'Cliente Test', '12345678Z', 'C/ Sol 1', '600000000', 21, 10000, 2100, 12100, 'aceptado', ?, ?, ?)`,
+        [qPdfUri, now, now]
+      );
+      await executor.run(
+        `INSERT INTO invoices (
+          id, invoice_number, series_type, fiscal_year, kind, job_id, quote_id, client_id,
+          emitter_nif_snapshot, emitter_name_snapshot, emitter_address_snapshot,
+          client_name_snapshot, client_nif_snapshot, client_address_snapshot, client_phone_snapshot,
+          issued_at_iso, due_at_iso, quarter, vat_rate, base_cents, vat_cents, total_cents,
+          status, pdf_uri, created_at_ms, updated_at_ms
+        ) VALUES (
+          'inv_1', 'FAC-2026-001', 'FAC', 2026, 'full', 'job_1', 'q_1', 'cli_1',
+          'B12345678', 'Emisor Test', 'C/ Mayor 1',
+          'Cliente Test', '12345678Z', 'C/ Sol 1', '600000000',
+          '2026-05-01', '2026-05-15', '2026-T2', 21, 10000, 2100, 12100,
+          'pendiente_cobro', ?, ?, ?
+        )`,
+        [iPdfUri, now, now]
+      );
+      await executor.run(
+        `INSERT INTO actas_puesta_en_marcha (
+          id, codigo_acta, job_id, quote_id, client_id, especialidad, tipo_actuacion,
+          estado, fecha_emision_iso, datos_json, pdf_uri, created_at_ms, updated_at_ms
+        ) VALUES ('act_1', 'ACT-2026-001', 'job_1', 'q_1', 'cli_1', 'electricidad', 'obra_nueva', 'borrador', '2026-05-01', '{}', ?, ?, ?)`,
+        [aPdfUri, now, now]
+      );
+
+      expect(await settingsRepo.countExistingDocuments()).toBe(3);
+
+      const invalidated = await settingsRepo.invalidateAllCachedDocumentPdfs(fileBridge);
+      expect(invalidated).toEqual({ quotes: 1, invoices: 1, actas: 1 });
+
+      const qRow = await executor.query<{ pdf_uri: string | null }>(
+        `SELECT pdf_uri FROM quotes WHERE id = 'q_1'`
+      );
+      const iRow = await executor.query<{ pdf_uri: string | null }>(
+        `SELECT pdf_uri FROM invoices WHERE id = 'inv_1'`
+      );
+      const aRow = await executor.query<{ pdf_uri: string | null }>(
+        `SELECT pdf_uri FROM actas_puesta_en_marcha WHERE id = 'act_1'`
+      );
+      expect(qRow[0]?.pdf_uri).toBeNull();
+      expect(iRow[0]?.pdf_uri).toBeNull();
+      expect(aRow[0]?.pdf_uri).toBeNull();
+
+      await expect(fileBridge.readAsFile(qPdfUri, "q.pdf", "application/pdf")).rejects.toThrow();
+      await expect(fileBridge.readAsFile(iPdfUri, "i.pdf", "application/pdf")).rejects.toThrow();
+      await expect(fileBridge.readAsFile(aPdfUri, "a.pdf", "application/pdf")).rejects.toThrow();
+
+      // Backup / Restore conserva pdf_color_palette y es retrocompatible si falta
+      const backupSvc = new BackupService(executor);
+      const exported = await backupSvc.exportBackupJson();
+      expect(exported.encrypted).toBe(false);
+      if (!exported.encrypted) {
+        expect(exported.payload.pdf_color_palette).toBe("terracotta");
+
+        await settingsRepo.updatePdfColorPalette("graphite");
+        await backupSvc.importBackupJson(exported);
+        expect((await settingsRepo.getAppSettings()).pdf_color_palette).toBe("terracotta");
+
+        const legacyPayload = { ...exported.payload };
+        delete legacyPayload.pdf_color_palette;
+        await backupSvc.importBackupJson({ ...exported, payload: legacyPayload });
+        expect((await settingsRepo.getAppSettings()).pdf_color_palette).toBe("pastel");
+      }
+    } finally {
+      await executor.close();
+    }
   });
 });

@@ -32,9 +32,11 @@ import {
   buildSlateInfoStrip,
   buildStatusBadgeCell,
   buildTotalsBanner,
-  buildUnifiedFooter,
   buildUnifiedHeader,
+  buildUnifiedPageFooter,
   buildUnifiedPartiesBlock,
+  resolvePdfColors,
+  type PdfPaletteColors,
   type TotalsBannerItem,
 } from "./pdfSharedStyles";
 
@@ -79,14 +81,17 @@ function formatEstimatedDuration(
   return `${formattedVal} ${value === 1 ? "Día laborable" : "Días laborables"}`;
 }
 
-function buildQuoteLineCells(line: {
-  cleanDescription: string;
-  unit: string;
-  quantityThousandths: number;
-  unitPriceCents: number;
-  lineSubtotalCents: number;
-  showUnits?: boolean;
-}): Array<Record<string, unknown>> {
+function buildQuoteLineCells(
+  line: {
+    cleanDescription: string;
+    unit: string;
+    quantityThousandths: number;
+    unitPriceCents: number;
+    lineSubtotalCents: number;
+    showUnits?: boolean;
+  },
+  colors: PdfPaletteColors = PDF_COLORS
+): Array<Record<string, unknown>> {
   const showUnits = line.showUnits !== false;
   const trimmedUnit = line.unit?.trim() ?? "";
   const qtyLabel = showUnits
@@ -97,26 +102,42 @@ function buildQuoteLineCells(line: {
   const priceLabel = showUnits ? formatCentsEs(line.unitPriceCents) : "";
 
   return [
-    buildPastelDataCell(line.cleanDescription, {
-      fontSize: 9.5,
-      color: PDF_COLORS.ink,
-    }),
-    buildPastelDataCell(qtyLabel, {
-      fontSize: 9,
-      alignment: "right",
-      color: PDF_COLORS.ink,
-    }),
-    buildPastelDataCell(priceLabel, {
-      fontSize: 9,
-      alignment: "right",
-      color: PDF_COLORS.ink,
-    }),
-    buildPastelDataCell(formatCentsEs(line.lineSubtotalCents), {
-      fontSize: 9.5,
-      bold: true,
-      alignment: "right",
-      color: PDF_COLORS.ink,
-    }),
+    buildPastelDataCell(
+      line.cleanDescription,
+      {
+        fontSize: 9.5,
+        color: colors.ink,
+      },
+      colors
+    ),
+    buildPastelDataCell(
+      qtyLabel,
+      {
+        fontSize: 9,
+        alignment: "right",
+        color: colors.ink,
+      },
+      colors
+    ),
+    buildPastelDataCell(
+      priceLabel,
+      {
+        fontSize: 9,
+        alignment: "right",
+        color: colors.ink,
+      },
+      colors
+    ),
+    buildPastelDataCell(
+      formatCentsEs(line.lineSubtotalCents),
+      {
+        fontSize: 9.5,
+        bold: true,
+        alignment: "right",
+        color: colors.ink,
+      },
+      colors
+    ),
   ];
 }
 
@@ -135,9 +156,17 @@ function buildSegmentedDocumentTables(params: {
   hourlyRateCents?: number | null;
   laborCents?: number;
   subtotalCents: number;
+  colors?: PdfPaletteColors;
 }): Array<Record<string, unknown>> {
-  const { lines, billingMode, laborHoursThousandths, hourlyRateCents, laborCents = 0, subtotalCents } =
-    params;
+  const {
+    lines,
+    billingMode,
+    laborHoursThousandths,
+    hourlyRateCents,
+    laborCents = 0,
+    subtotalCents,
+  } = params;
+  const colors = params.colors ?? PDF_COLORS;
   const serviceLines = lines.filter((l) => (l.itemType ?? "service") !== "material");
   const materialLines = lines.filter((l) => l.itemType === "material");
 
@@ -148,49 +177,45 @@ function buildSegmentedDocumentTables(params: {
   const extraLaborRow: Array<Record<string, unknown>> | null =
     billingMode === "partidas_mas_horas" && laborCents > 0
       ? [
-          buildPastelDataCell("Mano de obra", {
-            fontSize: 9.5,
-            color: PDF_COLORS.ink,
-          }),
-          buildPastelDataCell(`${formatThousandthsEs(laborHoursThousandths ?? 0)} h`, {
-            fontSize: 9,
-            alignment: "right",
-            color: PDF_COLORS.ink,
-          }),
-          buildPastelDataCell(`${formatCentsEs(hourlyRateCents ?? 0)}/h`, {
-            fontSize: 9,
-            alignment: "right",
-            color: PDF_COLORS.ink,
-          }),
-          buildPastelDataCell(formatCentsEs(laborCents), {
-            fontSize: 9.5,
-            bold: true,
-            alignment: "right",
-            color: PDF_COLORS.ink,
-          }),
+          buildPastelDataCell("Mano de obra", { fontSize: 9.5, color: colors.ink }, colors),
+          buildPastelDataCell(
+            `${formatThousandthsEs(laborHoursThousandths ?? 0)} h`,
+            { fontSize: 9, alignment: "right", color: colors.ink },
+            colors
+          ),
+          buildPastelDataCell(
+            `${formatCentsEs(hourlyRateCents ?? 0)}/h`,
+            { fontSize: 9, alignment: "right", color: colors.ink },
+            colors
+          ),
+          buildPastelDataCell(
+            formatCentsEs(laborCents),
+            { fontSize: 9.5, bold: true, alignment: "right", color: colors.ink },
+            colors
+          ),
         ]
       : billingMode === "partidas_mas_fijo_mano_obra" && laborCents > 0
         ? [
-            buildPastelDataCell("Mano de obra (importe fijo)", {
-              fontSize: 9.5,
-              color: PDF_COLORS.ink,
-            }),
-            buildPastelDataCell("1 ud", {
-              fontSize: 9,
-              alignment: "right",
-              color: PDF_COLORS.ink,
-            }),
-            buildPastelDataCell(formatCentsEs(laborCents), {
-              fontSize: 9,
-              alignment: "right",
-              color: PDF_COLORS.ink,
-            }),
-            buildPastelDataCell(formatCentsEs(laborCents), {
-              fontSize: 9.5,
-              bold: true,
-              alignment: "right",
-              color: PDF_COLORS.ink,
-            }),
+            buildPastelDataCell(
+              "Mano de obra (importe fijo)",
+              { fontSize: 9.5, color: colors.ink },
+              colors
+            ),
+            buildPastelDataCell(
+              "1 ud",
+              { fontSize: 9, alignment: "right", color: colors.ink },
+              colors
+            ),
+            buildPastelDataCell(
+              formatCentsEs(laborCents),
+              { fontSize: 9, alignment: "right", color: colors.ink },
+              colors
+            ),
+            buildPastelDataCell(
+              formatCentsEs(laborCents),
+              { fontSize: 9.5, bold: true, alignment: "right", color: colors.ink },
+              colors
+            ),
           ]
         : null;
 
@@ -198,28 +223,31 @@ function buildSegmentedDocumentTables(params: {
   if (materialLines.length === 0) {
     const lineRows: Array<Array<Record<string, unknown>>> = [
       [
-        buildPastelHeaderCell("Descripción de las tareas"),
-        buildPastelHeaderCell("Cant.", "right"),
-        buildPastelHeaderCell("Precio unit.", "right"),
-        buildPastelHeaderCell("Total", "right"),
+        buildPastelHeaderCell("Descripción de las tareas", undefined, 9.5, colors),
+        buildPastelHeaderCell("Cant.", "right", 9.5, colors),
+        buildPastelHeaderCell("Precio unit.", "right", 9.5, colors),
+        buildPastelHeaderCell("Total", "right", 9.5, colors),
       ],
-      ...serviceLines.map(buildQuoteLineCells),
+      ...serviceLines.map((line) => buildQuoteLineCells(line, colors)),
     ];
     if (extraLaborRow) {
       lineRows.push(extraLaborRow);
     }
     lineRows.push([
-      buildPastelSubtotalCell("Sub-Total"),
-      buildPastelSubtotalCell("", "right"),
-      buildPastelSubtotalCell("", "right"),
-      buildPastelSubtotalCell(formatCentsEs(subtotalCents), "right"),
+      buildPastelSubtotalCell("Sub-Total", undefined, 9.5, colors),
+      buildPastelSubtotalCell("", "right", 9.5, colors),
+      buildPastelSubtotalCell("", "right", 9.5, colors),
+      buildPastelSubtotalCell(formatCentsEs(subtotalCents), "right", 9.5, colors),
     ]);
     return [
-      buildPastelTable({
-        widths: ["*", "auto", "auto", "auto"],
-        body: lineRows,
-        marginBottom: 12,
-      }),
+      buildPastelTable(
+        {
+          widths: ["*", "auto", "auto", "auto"],
+          body: lineRows,
+          marginBottom: 12,
+        },
+        colors
+      ),
     ];
   }
 
@@ -231,63 +259,70 @@ function buildSegmentedDocumentTables(params: {
   const materialSubtotalCents = materialLines.reduce((acc, l) => acc + l.lineSubtotalCents, 0);
 
   if (hasServices) {
-    tables.push(buildSectionBanner("Trabajos / Mano de obra", 0, 4));
+    tables.push(buildSectionBanner("Trabajos / Mano de obra", 0, 4, colors));
     const serviceRows: Array<Array<Record<string, unknown>>> = [
       [
-        buildPastelHeaderCell("Concepto"),
-        buildPastelHeaderCell("Cant.", "right"),
-        buildPastelHeaderCell("Precio unit.", "right"),
-        buildPastelHeaderCell("Importe", "right"),
+        buildPastelHeaderCell("Concepto", undefined, 9.5, colors),
+        buildPastelHeaderCell("Cant.", "right", 9.5, colors),
+        buildPastelHeaderCell("Precio unit.", "right", 9.5, colors),
+        buildPastelHeaderCell("Importe", "right", 9.5, colors),
       ],
-      ...serviceLines.map(buildQuoteLineCells),
+      ...serviceLines.map((line) => buildQuoteLineCells(line, colors)),
     ];
     if (extraLaborRow) {
       serviceRows.push(extraLaborRow);
     }
     serviceRows.push([
-      buildPastelSubtotalCell("Subtotal Trabajos / Mano de obra"),
-      buildPastelSubtotalCell("", "right"),
-      buildPastelSubtotalCell("", "right"),
-      buildPastelSubtotalCell(formatCentsEs(serviceSubtotalCents), "right"),
+      buildPastelSubtotalCell("Subtotal Trabajos / Mano de obra", undefined, 9.5, colors),
+      buildPastelSubtotalCell("", "right", 9.5, colors),
+      buildPastelSubtotalCell("", "right", 9.5, colors),
+      buildPastelSubtotalCell(formatCentsEs(serviceSubtotalCents), "right", 9.5, colors),
     ]);
     tables.push(
-      buildPastelTable({
-        widths: alignedWidths,
-        body: serviceRows,
-        marginBottom: 8,
-      })
+      buildPastelTable(
+        {
+          widths: alignedWidths,
+          body: serviceRows,
+          marginBottom: 8,
+        },
+        colors
+      )
     );
   }
 
   const materialSubtotalLabel = hasServices ? "Subtotal Materiales" : "Sub-Total";
-  tables.push(buildSectionBanner("Materiales", hasServices ? 2 : 0, 4));
+  tables.push(buildSectionBanner("Materiales", hasServices ? 2 : 0, 4, colors));
   const materialRows: Array<Array<Record<string, unknown>>> = [
     [
-      buildPastelHeaderCell("Concepto"),
-      buildPastelHeaderCell("Cant.", "right"),
-      buildPastelHeaderCell("Precio unit.", "right"),
-      buildPastelHeaderCell("Importe", "right"),
+      buildPastelHeaderCell("Concepto", undefined, 9.5, colors),
+      buildPastelHeaderCell("Cant.", "right", 9.5, colors),
+      buildPastelHeaderCell("Precio unit.", "right", 9.5, colors),
+      buildPastelHeaderCell("Importe", "right", 9.5, colors),
     ],
-    ...materialLines.map(buildQuoteLineCells),
+    ...materialLines.map((line) => buildQuoteLineCells(line, colors)),
     [
-      buildPastelSubtotalCell(materialSubtotalLabel),
-      buildPastelSubtotalCell("", "right"),
-      buildPastelSubtotalCell("", "right"),
-      buildPastelSubtotalCell(formatCentsEs(materialSubtotalCents), "right"),
+      buildPastelSubtotalCell(materialSubtotalLabel, undefined, 9.5, colors),
+      buildPastelSubtotalCell("", "right", 9.5, colors),
+      buildPastelSubtotalCell("", "right", 9.5, colors),
+      buildPastelSubtotalCell(formatCentsEs(materialSubtotalCents), "right", 9.5, colors),
     ],
   ];
   tables.push(
-    buildPastelTable({
-      widths: alignedWidths,
-      body: materialRows,
-      marginBottom: 12,
-    })
+    buildPastelTable(
+      {
+        widths: alignedWidths,
+        body: materialRows,
+        marginBottom: 12,
+      },
+      colors
+    )
   );
 
   return tables;
 }
 
 export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<string, unknown> {
+  const colors = resolvePdfColors(input.colorPalette);
   const generalDescription = input.generalDescription?.trim() || input.jobTitle?.trim() || "";
   const estimatedDurationText = formatEstimatedDuration(
     input.estimatedDurationValue,
@@ -306,7 +341,7 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
 
   if (billingMode === "solo_mano_obra") {
     const taskRows: Array<Array<Record<string, unknown>>> = [
-      [buildPastelHeaderCell("Descripción de las tareas / trabajos incluidos")],
+      [buildPastelHeaderCell("Descripción de las tareas / trabajos incluidos", undefined, 9.5, colors)],
     ];
 
     if (sanitizedLines.length > 0) {
@@ -320,10 +355,14 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
           ? `${line.cleanDescription} (${formatThousandthsEs(line.quantityThousandths)}${trimmedUnit ? ` ${trimmedUnit}` : ""})`
           : line.cleanDescription;
         taskRows.push([
-          buildPastelDataCell(taskText, {
-            fontSize: 9.5,
-            color: PDF_COLORS.ink,
-          }),
+          buildPastelDataCell(
+            taskText,
+            {
+              fontSize: 9.5,
+              color: colors.ink,
+            },
+            colors
+          ),
         ]);
       }
     } else {
@@ -332,18 +371,22 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
           generalDescription || "Trabajos de mano de obra incluidos según presupuesto",
           {
             fontSize: 9.5,
-            color: PDF_COLORS.ink,
-          }
+            color: colors.ink,
+          },
+          colors
         ),
       ]);
     }
 
     quoteTables.push(
-      buildPastelTable({
-        widths: ["*"],
-        body: taskRows,
-        marginBottom: 8,
-      })
+      buildPastelTable(
+        {
+          widths: ["*"],
+          body: taskRows,
+          marginBottom: 8,
+        },
+        colors
+      )
     );
 
     const effectiveLaborCents = input.laborCents ?? input.subtotalCents;
@@ -353,29 +396,40 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
         : `Mano de obra (${formatThousandthsEs(input.laborHoursThousandths ?? 0)} h × ${formatCentsEs(input.hourlyRateCents ?? 0)}/h)`;
 
     quoteTables.push(
-      buildPastelTable({
-        widths: ["*", "auto"],
-        headerRows: 0,
-        body: [
-          [
-            buildPastelDataCell(laborLabel, {
-              fontSize: 9.5,
-              color: PDF_COLORS.ink,
-            }),
-            buildPastelDataCell(formatCentsEs(effectiveLaborCents), {
-              fontSize: 9.5,
-              bold: true,
-              alignment: "right",
-              color: PDF_COLORS.ink,
-            }),
+      buildPastelTable(
+        {
+          widths: ["*", "auto"],
+          headerRows: 0,
+          body: [
+            [
+              buildPastelDataCell(
+                laborLabel,
+                {
+                  fontSize: 9.5,
+                  color: colors.ink,
+                },
+                colors
+              ),
+              buildPastelDataCell(
+                formatCentsEs(effectiveLaborCents),
+                {
+                  fontSize: 9.5,
+                  bold: true,
+                  alignment: "right",
+                  color: colors.ink,
+                },
+                colors
+              ),
+            ],
+            [
+              buildPastelSubtotalCell("Sub-Total", undefined, 9.5, colors),
+              buildPastelSubtotalCell(formatCentsEs(input.subtotalCents), "right", 9.5, colors),
+            ],
           ],
-          [
-            buildPastelSubtotalCell("Sub-Total"),
-            buildPastelSubtotalCell(formatCentsEs(input.subtotalCents), "right"),
-          ],
-        ],
-        marginBottom: 12,
-      })
+          marginBottom: 12,
+        },
+        colors
+      )
     );
   } else {
     quoteTables.push(
@@ -386,55 +440,68 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
         hourlyRateCents: input.hourlyRateCents,
         laborCents: input.laborCents,
         subtotalCents: input.subtotalCents,
+        colors,
       })
     );
   }
 
   const content: Array<Record<string, unknown>> = [
-    buildUnifiedHeader({
-      logoDataUrl: input.emitter.logoDataUrl,
-      title: "PRESUPUESTO",
-      documentNumber: input.quoteCode,
-      metaLines: [`Fecha de emisión: ${input.issuedDateIso}`],
-    }),
-    buildUnifiedPartiesBlock({
-      emitter: {
-        name: input.emitter.name,
-        nif: input.emitter.nif,
-        fiscalAddress: input.emitter.fiscalAddress,
-        phone: input.emitter.phone,
-        email: input.emitter.email,
+    buildUnifiedHeader(
+      {
+        logoDataUrl: input.emitter.logoDataUrl,
+        title: "PRESUPUESTO",
+        documentNumber: input.quoteCode,
+        metaLines: [`Fecha de emisión: ${input.issuedDateIso}`],
       },
-      client: {
-        name: input.client.name,
-        nif: input.client.nif,
-        fiscalAddress: input.client.fiscalAddress,
-        phone: input.client.phone,
-        email: input.client.email,
-        emptyFallbackText: "Presupuesto simplificado sin datos de cliente asignados",
+      colors
+    ),
+    buildUnifiedPartiesBlock(
+      {
+        emitter: {
+          name: input.emitter.name,
+          nif: input.emitter.nif,
+          fiscalAddress: input.emitter.fiscalAddress,
+          phone: input.emitter.phone,
+          email: input.emitter.email,
+        },
+        client: {
+          name: input.client.name,
+          nif: input.client.nif,
+          fiscalAddress: input.client.fiscalAddress,
+          phone: input.client.phone,
+          email: input.client.email,
+          emptyFallbackText: "Presupuesto simplificado sin datos de cliente asignados",
+        },
       },
-    }),
+      colors
+    ),
   ];
 
   if (generalDescription.length > 0) {
     content.push(
-      buildContextBanner({
-        label: "Descripción general",
-        value: generalDescription,
-        variant: "cyan",
-        marginBottom: estimatedDurationText ? 6 : 12,
-      })
+      buildContextBanner(
+        {
+          label: "Descripción general",
+          value: generalDescription,
+          variant: "cyan",
+          marginBottom: estimatedDurationText ? 6 : 12,
+        },
+        colors
+      )
     );
   }
 
   if (estimatedDurationText) {
     content.push(
-      buildContextBanner({
-        label: "Tiempo estimado",
-        value: estimatedDurationText,
-        variant: "sky",
-        marginBottom: 12,
-      })
+      buildContextBanner(
+        {
+          label: "Tiempo estimado",
+          value: estimatedDurationText,
+          variant: "sky",
+          marginBottom: 12,
+        },
+        colors
+      )
     );
   }
 
@@ -450,7 +517,7 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
         text: "Notas técnicas y certificaciones:",
         fontSize: 9,
         bold: true,
-        color: PDF_COLORS.mutedText,
+        color: colors.mutedText,
         margin: [0, 0, 0, 3],
       },
     ];
@@ -458,7 +525,7 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
       notesStack.push({
         text: trimmedNotes,
         fontSize: 9,
-        color: PDF_COLORS.mutedText,
+        color: colors.mutedText,
         margin: [0, 0, 0, attachments.length > 0 ? 4 : 0],
       });
     }
@@ -467,7 +534,7 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
       notesStack.push({
         text: excerpt ? `• ${att.name}: ${excerpt}` : `• Documento adjunto: ${att.name}`,
         fontSize: 9,
-        color: PDF_COLORS.mutedText,
+        color: colors.mutedText,
         margin: [0, 1, 0, 1],
       });
     }
@@ -478,11 +545,15 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
   }
 
   closingStack.push(
-    buildTotalsBanner([
-      { label: "Base imponible", value: formatCentsEs(input.subtotalCents), alignment: "left" },
-      { label: `IVA (${input.vatRate} %)`, value: formatCentsEs(input.vatCents), alignment: "center" },
-      { label: "Total", value: formatCentsEs(input.totalCents), alignment: "right", emphasize: true },
-    ])
+    buildTotalsBanner(
+      [
+        { label: "Base imponible", value: formatCentsEs(input.subtotalCents), alignment: "left" },
+        { label: `IVA (${input.vatRate} %)`, value: formatCentsEs(input.vatCents), alignment: "center" },
+        { label: "Total", value: formatCentsEs(input.totalCents), alignment: "right", emphasize: true },
+      ],
+      12,
+      colors
+    )
   );
 
   const effectiveValidityDays =
@@ -519,7 +590,7 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
       text: "Presupuesto orientativo. Sujeto a diseño, medición y negociación.",
       fontSize: 8.5,
       bold: true,
-      color: PDF_COLORS.creamText,
+      color: colors.creamText,
       alignment: "center",
       margin: [0, 0, 0, 3],
     },
@@ -527,14 +598,14 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
       text: `Presupuesto válido durante ${effectiveValidityDays} días.`,
       fontSize: 8.5,
       bold: true,
-      color: PDF_COLORS.creamText,
+      color: colors.creamText,
       alignment: "center",
       margin: [0, 0, 0, 4],
     },
     {
       text: "El presupuesto no cubre imprevistos generados por problemas surgidos una vez empiecen las obras debido a vicios ocultos del inmueble. Importe estimado con materiales de calidades medias; puede variar según necesidades del cliente.",
       fontSize: 8,
-      color: PDF_COLORS.creamText,
+      color: colors.creamText,
       alignment: "center",
     },
   ];
@@ -542,8 +613,8 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
   if (paymentConditionParts.length > 0) {
     validityBoxStack.push({
       text: [
-        { text: "Condiciones de pago: ", bold: true, color: PDF_COLORS.creamText },
-        { text: paymentConditionParts.join(" | "), color: PDF_COLORS.creamText },
+        { text: "Condiciones de pago: ", bold: true, color: colors.creamText },
+        { text: paymentConditionParts.join(" | "), color: colors.creamText },
       ],
       fontSize: 8.5,
       alignment: "center",
@@ -551,17 +622,15 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
     });
   }
 
-  closingStack.push(buildCreamNoticeBox(validityBoxStack, 10));
+  closingStack.push(buildCreamNoticeBox(validityBoxStack, 10, colors));
 
   const resolvedIban = input.ibanOverride?.trim() || input.emitter.iban?.trim() || "";
   const resolvedBankName = input.bankName?.trim() || input.emitter.bankName?.trim() || "";
   const shouldShowIban = (input.showIban ?? true) && resolvedIban.length > 0;
 
   if (shouldShowIban) {
-    closingStack.push(buildIbanStrip(resolvedIban, resolvedBankName, 10));
+    closingStack.push(buildIbanStrip(resolvedIban, resolvedBankName, 10, colors));
   }
-
-  closingStack.push(buildUnifiedFooter());
 
   content.push({
     stack: closingStack,
@@ -571,6 +640,7 @@ export function buildQuoteDocDefinition(input: PdfQuoteDocumentInput): Record<st
   return {
     pageSize: PDF_PAGE_SIZE,
     pageMargins: PDF_PAGE_MARGINS,
+    footer: buildUnifiedPageFooter(colors),
     content,
   };
 }
@@ -590,6 +660,7 @@ function invoiceKindLabel(
 }
 
 export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Record<string, unknown> {
+  const colors = resolvePdfColors(input.colorPalette);
   const kindText = invoiceKindLabel(input.invoiceKind, input.advancePercent);
   const irpfCents =
     input.irpfCents !== undefined && Number.isFinite(input.irpfCents) && input.irpfCents > 0
@@ -616,23 +687,28 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
 
   const rows: Array<Array<Record<string, unknown>>> = [
     [
-      buildPastelHeaderCell("Concepto"),
-      buildPastelHeaderCell("Base", "right"),
-      buildPastelHeaderCell(`IVA (${input.vatRate} %)`, "right"),
-      buildPastelHeaderCell("Total", "right"),
+      buildPastelHeaderCell("Concepto", undefined, 9.5, colors),
+      buildPastelHeaderCell("Base", "right", 9.5, colors),
+      buildPastelHeaderCell(`IVA (${input.vatRate} %)`, "right", 9.5, colors),
+      buildPastelHeaderCell("Total", "right", 9.5, colors),
     ],
     [
       buildPastelDataCell(
         `${kindText} · Obra ${input.jobCode} (${input.jobTitle}) · Ref. ${input.quoteCode}`,
-        { fontSize: 9 }
+        { fontSize: 9 },
+        colors
       ),
-      buildPastelDataCell(formatCentsEs(input.baseCents), { fontSize: 9, alignment: "right" }),
-      buildPastelDataCell(formatCentsEs(input.vatCents), { fontSize: 9, alignment: "right" }),
-      buildPastelDataCell(formatCentsEs(lineGrossTotalCents), {
-        fontSize: 9,
-        bold: true,
-        alignment: "right",
-      }),
+      buildPastelDataCell(formatCentsEs(input.baseCents), { fontSize: 9, alignment: "right" }, colors),
+      buildPastelDataCell(formatCentsEs(input.vatCents), { fontSize: 9, alignment: "right" }, colors),
+      buildPastelDataCell(
+        formatCentsEs(lineGrossTotalCents),
+        {
+          fontSize: 9,
+          bold: true,
+          alignment: "right",
+        },
+        colors
+      ),
     ],
   ];
 
@@ -641,29 +717,42 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
     rows.push([
       buildPastelDataCell(
         "Anticipo previo deducido (ya facturado y devengado en factura ANT)",
-        { fontSize: 8.5, color: PDF_COLORS.slateSubtle }
+        { fontSize: 8.5, color: colors.slateSubtle },
+        colors
       ),
-      buildPastelDataCell(`-${formatCentsEs(input.advanceDeductedBaseCents)}`, {
-        fontSize: 8.5,
-        color: PDF_COLORS.slateSubtle,
-        alignment: "right",
-      }),
-      buildPastelDataCell(`-${formatCentsEs(input.advanceDeductedVatCents)}`, {
-        fontSize: 8.5,
-        color: PDF_COLORS.slateSubtle,
-        alignment: "right",
-      }),
-      buildPastelDataCell(`-${formatCentsEs(deductedTotal)}`, {
-        fontSize: 8.5,
-        color: PDF_COLORS.slateSubtle,
-        alignment: "right",
-      }),
+      buildPastelDataCell(
+        `-${formatCentsEs(input.advanceDeductedBaseCents)}`,
+        {
+          fontSize: 8.5,
+          color: colors.slateSubtle,
+          alignment: "right",
+        },
+        colors
+      ),
+      buildPastelDataCell(
+        `-${formatCentsEs(input.advanceDeductedVatCents)}`,
+        {
+          fontSize: 8.5,
+          color: colors.slateSubtle,
+          alignment: "right",
+        },
+        colors
+      ),
+      buildPastelDataCell(
+        `-${formatCentsEs(deductedTotal)}`,
+        {
+          fontSize: 8.5,
+          color: colors.slateSubtle,
+          alignment: "right",
+        },
+        colors
+      ),
     ]);
     rows.push([
-      buildPastelSubtotalCell("Sub-Total", "left", 9),
-      buildPastelSubtotalCell(formatCentsEs(input.baseCents), "right", 9),
-      buildPastelSubtotalCell(formatCentsEs(input.vatCents), "right", 9),
-      buildPastelSubtotalCell(formatCentsEs(lineGrossTotalCents), "right", 9),
+      buildPastelSubtotalCell("Sub-Total", "left", 9, colors),
+      buildPastelSubtotalCell(formatCentsEs(input.baseCents), "right", 9, colors),
+      buildPastelSubtotalCell(formatCentsEs(input.vatCents), "right", 9, colors),
+      buildPastelSubtotalCell(formatCentsEs(lineGrossTotalCents), "right", 9, colors),
     ]);
   }
 
@@ -696,87 +785,116 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
         hourlyRateCents: input.hourlyRateCents,
         laborCents: input.laborCents,
         subtotalCents: quoteSubtotalBeforeAdvance,
+        colors,
       })
     );
     if (input.advanceDeductedBaseCents > 0) {
       const deductedTotal = input.advanceDeductedBaseCents + input.advanceDeductedVatCents;
       invoiceTables.push(
-        buildPastelTable({
-          widths: ["*", 72, 72, 76],
-          body: [
-            [
-              buildPastelHeaderCell("Liquidación de anticipo"),
-              buildPastelHeaderCell("Base", "right"),
-              buildPastelHeaderCell(`IVA (${input.vatRate} %)`, "right"),
-              buildPastelHeaderCell("Total", "right"),
+        buildPastelTable(
+          {
+            widths: ["*", 72, 72, 76],
+            body: [
+              [
+                buildPastelHeaderCell("Liquidación de anticipo", undefined, 9.5, colors),
+                buildPastelHeaderCell("Base", "right", 9.5, colors),
+                buildPastelHeaderCell(`IVA (${input.vatRate} %)`, "right", 9.5, colors),
+                buildPastelHeaderCell("Total", "right", 9.5, colors),
+              ],
+              [
+                buildPastelDataCell(
+                  "Anticipo previo deducido (ya facturado y devengado en factura ANT)",
+                  { fontSize: 8.5, color: colors.slateSubtle },
+                  colors
+                ),
+                buildPastelDataCell(
+                  `-${formatCentsEs(input.advanceDeductedBaseCents)}`,
+                  {
+                    fontSize: 8.5,
+                    color: colors.slateSubtle,
+                    alignment: "right",
+                  },
+                  colors
+                ),
+                buildPastelDataCell(
+                  `-${formatCentsEs(input.advanceDeductedVatCents)}`,
+                  {
+                    fontSize: 8.5,
+                    color: colors.slateSubtle,
+                    alignment: "right",
+                  },
+                  colors
+                ),
+                buildPastelDataCell(
+                  `-${formatCentsEs(deductedTotal)}`,
+                  {
+                    fontSize: 8.5,
+                    color: colors.slateSubtle,
+                    alignment: "right",
+                  },
+                  colors
+                ),
+              ],
             ],
-            [
-              buildPastelDataCell(
-                "Anticipo previo deducido (ya facturado y devengado en factura ANT)",
-                { fontSize: 8.5, color: PDF_COLORS.slateSubtle }
-              ),
-              buildPastelDataCell(`-${formatCentsEs(input.advanceDeductedBaseCents)}`, {
-                fontSize: 8.5,
-                color: PDF_COLORS.slateSubtle,
-                alignment: "right",
-              }),
-              buildPastelDataCell(`-${formatCentsEs(input.advanceDeductedVatCents)}`, {
-                fontSize: 8.5,
-                color: PDF_COLORS.slateSubtle,
-                alignment: "right",
-              }),
-              buildPastelDataCell(`-${formatCentsEs(deductedTotal)}`, {
-                fontSize: 8.5,
-                color: PDF_COLORS.slateSubtle,
-                alignment: "right",
-              }),
-            ],
-          ],
-          marginBottom: 12,
-        })
+            marginBottom: 12,
+          },
+          colors
+        )
       );
     }
   } else {
     invoiceTables.push(
-      buildPastelTable({
-        widths: ["*", 72, 72, 76],
-        body: rows,
-        marginBottom: 12,
-      })
+      buildPastelTable(
+        {
+          widths: ["*", 72, 72, 76],
+          body: rows,
+          marginBottom: 12,
+        },
+        colors
+      )
     );
   }
 
   const content: Array<Record<string, unknown>> = [
-    buildUnifiedHeader({
-      logoDataUrl: input.emitter.logoDataUrl,
-      title: input.isRectificative ? "FACTURA RECTIFICATIVA" : "FACTURA",
-      titleFontSize: input.isRectificative ? 16 : 18,
-      documentNumber: input.invoiceNumber,
-      metaLines: headerMetaLines,
-    }),
-    buildUnifiedPartiesBlock({
-      emitter: {
-        name: input.emitter.name,
-        nif: input.emitter.nif,
-        fiscalAddress: input.emitter.fiscalAddress,
-        phone: input.emitter.phone,
-        email: input.emitter.email,
+    buildUnifiedHeader(
+      {
+        logoDataUrl: input.emitter.logoDataUrl,
+        title: input.isRectificative ? "FACTURA RECTIFICATIVA" : "FACTURA",
+        titleFontSize: input.isRectificative ? 16 : 18,
+        documentNumber: input.invoiceNumber,
+        metaLines: headerMetaLines,
       },
-      client: {
-        name: input.client.name,
-        nif: input.client.nif,
-        fiscalAddress: input.client.fiscalAddress,
-        phone: input.client.phone,
-        email: input.client.email,
+      colors
+    ),
+    buildUnifiedPartiesBlock(
+      {
+        emitter: {
+          name: input.emitter.name,
+          nif: input.emitter.nif,
+          fiscalAddress: input.emitter.fiscalAddress,
+          phone: input.emitter.phone,
+          email: input.emitter.email,
+        },
+        client: {
+          name: input.client.name,
+          nif: input.client.nif,
+          fiscalAddress: input.client.fiscalAddress,
+          phone: input.client.phone,
+          email: input.client.email,
+        },
       },
-    }),
-    buildContextBanner({
-      label: "Obra",
-      value: `${input.jobCode} · ${input.jobTitle}`,
-      secondarySegments,
-      variant: "cyan",
-      marginBottom: 12,
-    }),
+      colors
+    ),
+    buildContextBanner(
+      {
+        label: "Obra",
+        value: `${input.jobCode} · ${input.jobTitle}`,
+        secondarySegments,
+        variant: "cyan",
+        marginBottom: 12,
+      },
+      colors
+    ),
     ...invoiceTables,
   ];
 
@@ -804,7 +922,7 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
     emphasize: true,
   });
 
-  closingStack.push(buildTotalsBanner(totalsItems, 10));
+  closingStack.push(buildTotalsBanner(totalsItems, 10, colors));
 
   const paymentMethod = input.paymentMethod?.trim() ?? "";
   const paymentStatus = input.paymentStatus?.trim() ?? "";
@@ -812,17 +930,17 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
     const paymentRuns: Array<Record<string, unknown>> = [];
     if (paymentMethod) {
       paymentRuns.push(
-        { text: "Forma de pago: ", bold: true, color: PDF_COLORS.ink },
-        { text: paymentMethod, color: PDF_COLORS.ink }
+        { text: "Forma de pago: ", bold: true, color: colors.ink },
+        { text: paymentMethod, color: colors.ink }
       );
     }
     if (paymentStatus) {
       if (paymentRuns.length > 0) {
-        paymentRuns.push({ text: "   ·   ", color: PDF_COLORS.ink });
+        paymentRuns.push({ text: "   ·   ", color: colors.ink });
       }
       paymentRuns.push(
-        { text: "Estado: ", bold: true, color: PDF_COLORS.ink },
-        { text: paymentStatus, bold: true, color: PDF_COLORS.ink }
+        { text: "Estado: ", bold: true, color: colors.ink },
+        { text: paymentStatus, bold: true, color: colors.ink }
       );
     }
     closingStack.push({
@@ -834,7 +952,7 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
             {
               text: paymentRuns,
               fontSize: 9,
-              fillColor: PDF_COLORS.contextSkyBg,
+              fillColor: colors.contextSkyBg,
               margin: [8, 5, 8, 5],
             },
           ],
@@ -853,13 +971,13 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
           text: "Observaciones:",
           fontSize: 9,
           bold: true,
-          color: PDF_COLORS.mutedText,
+          color: colors.mutedText,
           margin: [0, 0, 0, 2],
         },
         {
           text: trimmedNotes,
           fontSize: 9,
-          color: PDF_COLORS.mutedText,
+          color: colors.mutedText,
         },
       ],
       margin: [0, 0, 0, 8],
@@ -871,12 +989,12 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
   const legalNotice = input.legalNotice?.trim() ?? "";
 
   if (resolvedIban.length > 0) {
-    closingStack.push(buildIbanStrip(resolvedIban, resolvedBankName, legalNotice ? 6 : 10));
+    closingStack.push(buildIbanStrip(resolvedIban, resolvedBankName, legalNotice ? 6 : 10, colors));
     if (legalNotice) {
       closingStack.push({
         text: legalNotice,
         fontSize: 8,
-        color: PDF_COLORS.slateSubtle,
+        color: colors.slateSubtle,
         alignment: "center",
         margin: [0, 0, 0, 8],
       });
@@ -885,12 +1003,11 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
     closingStack.push(
       buildSlateInfoStrip(
         legalNotice || "Factura emitida conforme al Reglamento de Facturación (RD 1619/2012).",
-        { alignment: "center", fontSize: 8.5, marginBottom: 10 }
+        { alignment: "center", fontSize: 8.5, marginBottom: 10 },
+        colors
       )
     );
   }
-
-  closingStack.push(buildUnifiedFooter());
 
   content.push({
     stack: closingStack,
@@ -900,6 +1017,7 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
   return {
     pageSize: PDF_PAGE_SIZE,
     pageMargins: PDF_PAGE_MARGINS,
+    footer: buildUnifiedPageFooter(colors),
     content,
   };
 }
@@ -907,6 +1025,7 @@ export function buildInvoiceDocDefinition(input: PdfInvoiceDocumentInput): Recor
 export function buildWorkOrderDocDefinition(
   input: PdfWorkOrderDocumentInput
 ): Record<string, unknown> {
+  const colors = resolvePdfColors(input.colorPalette);
   const isAlbaran = input.documentType === "albaran";
   const showPrices = input.showPrices === true;
 
@@ -939,91 +1058,128 @@ export function buildWorkOrderDocDefinition(
 
     const rows: Array<Array<Record<string, unknown>>> = [
       [
-        buildPastelHeaderCell("Conceptos realizados / Materiales suministrados"),
-        buildPastelHeaderCell("Cantidad / Horas", "right"),
-        buildPastelHeaderCell("Precio unit.", "right"),
-        buildPastelHeaderCell("Importe", "right"),
+        buildPastelHeaderCell(
+          "Conceptos realizados / Materiales suministrados",
+          undefined,
+          9.5,
+          colors
+        ),
+        buildPastelHeaderCell("Cantidad / Horas", "right", 9.5, colors),
+        buildPastelHeaderCell("Precio unit.", "right", 9.5, colors),
+        buildPastelHeaderCell("Importe", "right", 9.5, colors),
       ],
       ...input.items.map((item) => [
-        buildPastelDataCell(formatItemDescription(item), { fontSize: 9 }),
-        buildPastelDataCell(item.quantityLabel, { fontSize: 9, alignment: "right" }),
-        buildPastelDataCell(formatCentsEs(item.unitPriceCents ?? 0), {
-          fontSize: 9,
-          alignment: "right",
-        }),
-        buildPastelDataCell(formatCentsEs(item.lineSubtotalCents ?? 0), {
-          fontSize: 9,
-          bold: true,
-          alignment: "right",
-        }),
+        buildPastelDataCell(formatItemDescription(item), { fontSize: 9 }, colors),
+        buildPastelDataCell(item.quantityLabel, { fontSize: 9, alignment: "right" }, colors),
+        buildPastelDataCell(
+          formatCentsEs(item.unitPriceCents ?? 0),
+          {
+            fontSize: 9,
+            alignment: "right",
+          },
+          colors
+        ),
+        buildPastelDataCell(
+          formatCentsEs(item.lineSubtotalCents ?? 0),
+          {
+            fontSize: 9,
+            bold: true,
+            alignment: "right",
+          },
+          colors
+        ),
       ]),
       [
-        buildPastelSubtotalCell("Sub-Total", "left", 9),
-        buildPastelSubtotalCell("", "right", 9),
-        buildPastelSubtotalCell("", "right", 9),
-        buildPastelSubtotalCell(formatCentsEs(computedSubtotal), "right", 9),
+        buildPastelSubtotalCell("Sub-Total", "left", 9, colors),
+        buildPastelSubtotalCell("", "right", 9, colors),
+        buildPastelSubtotalCell("", "right", 9, colors),
+        buildPastelSubtotalCell(formatCentsEs(computedSubtotal), "right", 9, colors),
       ],
     ];
 
-    tableNode = buildPastelTable({
-      widths: ["*", 78, 72, 78],
-      body: rows,
-      marginBottom: 12,
-    });
+    tableNode = buildPastelTable(
+      {
+        widths: ["*", 78, 72, 78],
+        body: rows,
+        marginBottom: 12,
+      },
+      colors
+    );
   } else {
     const rows: Array<Array<Record<string, unknown>>> = [
       [
-        buildPastelHeaderCell("Conceptos realizados / Materiales suministrados"),
-        buildPastelHeaderCell("Cantidad / Horas", "right"),
+        buildPastelHeaderCell(
+          "Conceptos realizados / Materiales suministrados",
+          undefined,
+          9.5,
+          colors
+        ),
+        buildPastelHeaderCell("Cantidad / Horas", "right", 9.5, colors),
       ],
       ...input.items.map((item) => [
-        buildPastelDataCell(formatItemDescription(item), { fontSize: 9.5 }),
-        buildPastelDataCell(item.quantityLabel, {
-          fontSize: 9.5,
-          bold: true,
-          alignment: "right",
-        }),
+        buildPastelDataCell(formatItemDescription(item), { fontSize: 9.5 }, colors),
+        buildPastelDataCell(
+          item.quantityLabel,
+          {
+            fontSize: 9.5,
+            bold: true,
+            alignment: "right",
+          },
+          colors
+        ),
       ]),
     ];
 
-    tableNode = buildPastelTable({
-      widths: ["*", 110],
-      body: rows,
-      marginBottom: 12,
-    });
+    tableNode = buildPastelTable(
+      {
+        widths: ["*", 110],
+        body: rows,
+        marginBottom: 12,
+      },
+      colors
+    );
   }
 
   const content: Array<Record<string, unknown>> = [
-    buildUnifiedHeader({
-      logoDataUrl: input.emitter.logoDataUrl,
-      title: isAlbaran ? "ALBARÁN DE ENTREGA" : "PARTE DE TRABAJO",
-      titleFontSize: 17,
-      documentNumber: input.documentCode,
-      metaLines: headerMetaLines,
-    }),
-    buildUnifiedPartiesBlock({
-      emitter: {
-        name: input.emitter.name,
-        nif: input.emitter.nif,
-        fiscalAddress: input.emitter.fiscalAddress,
-        phone: input.emitter.phone,
-        email: input.emitter.email,
+    buildUnifiedHeader(
+      {
+        logoDataUrl: input.emitter.logoDataUrl,
+        title: isAlbaran ? "ALBARÁN DE ENTREGA" : "PARTE DE TRABAJO",
+        titleFontSize: 17,
+        documentNumber: input.documentCode,
+        metaLines: headerMetaLines,
       },
-      client: {
-        name: input.client.name,
-        nif: input.client.nif,
-        fiscalAddress: input.client.fiscalAddress,
-        phone: input.client.phone,
-        email: input.client.email,
+      colors
+    ),
+    buildUnifiedPartiesBlock(
+      {
+        emitter: {
+          name: input.emitter.name,
+          nif: input.emitter.nif,
+          fiscalAddress: input.emitter.fiscalAddress,
+          phone: input.emitter.phone,
+          email: input.emitter.email,
+        },
+        client: {
+          name: input.client.name,
+          nif: input.client.nif,
+          fiscalAddress: input.client.fiscalAddress,
+          phone: input.client.phone,
+          email: input.client.email,
+        },
       },
-    }),
-    buildContextBanner({
-      label: "Obra / Servicio",
-      value: contextValue,
-      secondarySegments,
-      variant: "cyan",
-      marginBottom: 12,
-    }),
+      colors
+    ),
+    buildContextBanner(
+      {
+        label: "Obra / Servicio",
+        value: contextValue,
+        secondarySegments,
+        variant: "cyan",
+        marginBottom: 12,
+      },
+      colors
+    ),
     tableNode,
   ];
 
@@ -1037,13 +1193,13 @@ export function buildWorkOrderDocDefinition(
           text: "Observaciones del trabajo:",
           fontSize: 9,
           bold: true,
-          color: PDF_COLORS.mutedText,
+          color: colors.mutedText,
           margin: [0, 0, 0, 2],
         },
         {
           text: trimmedNotes,
           fontSize: 9,
-          color: PDF_COLORS.mutedText,
+          color: colors.mutedText,
         },
       ],
       margin: [0, 0, 0, 10],
@@ -1051,21 +1207,24 @@ export function buildWorkOrderDocDefinition(
   }
 
   closingStack.push(
-    buildDualSignatureBlock({
-      left: {
-        title: "Firma del Profesional",
-        signatureDataUrl: input.firmaProfesionalDataUrl,
-        name: input.emitter.name,
-        nif: input.emitter.nif,
+    buildDualSignatureBlock(
+      {
+        left: {
+          title: "Firma del Profesional",
+          signatureDataUrl: input.firmaProfesionalDataUrl,
+          name: input.emitter.name,
+          nif: input.emitter.nif,
+        },
+        right: {
+          title: "Firma / Conformidad del Cliente",
+          signatureDataUrl: input.firmaClienteDataUrl,
+          name: input.receiverName?.trim() || input.client.name,
+          nif: input.receiverNif?.trim() || input.client.nif,
+        },
+        marginBottom: 10,
       },
-      right: {
-        title: "Firma / Conformidad del Cliente",
-        signatureDataUrl: input.firmaClienteDataUrl,
-        name: input.receiverName?.trim() || input.client.name,
-        nif: input.receiverNif?.trim() || input.client.nif,
-      },
-      marginBottom: 10,
-    })
+      colors
+    )
   );
 
   closingStack.push(
@@ -1073,11 +1232,10 @@ export function buildWorkOrderDocDefinition(
       isAlbaran
         ? "Albarán de entrega de materiales y trabajos realizados · Documento sin validez fiscal como factura"
         : "Parte de trabajo y conformidad del servicio realizado · Documento de control y trazabilidad en obra",
-      { alignment: "center", fontSize: 8.5, marginBottom: 10 }
+      { alignment: "center", fontSize: 8.5, marginBottom: 10 },
+      colors
     )
   );
-
-  closingStack.push(buildUnifiedFooter());
 
   content.push({
     stack: closingStack,
@@ -1087,6 +1245,7 @@ export function buildWorkOrderDocDefinition(
   return {
     pageSize: PDF_PAGE_SIZE,
     pageMargins: PDF_PAGE_MARGINS,
+    footer: buildUnifiedPageFooter(colors),
     content,
   };
 }
@@ -1110,6 +1269,7 @@ function formatMeasure(val: number | null | undefined, unit: string): string {
 }
 
 export function buildActaDocDefinition(input: PdfActaDocumentInput): Record<string, unknown> {
+  const colors = resolvePdfColors(input.colorPalette);
   const { data } = input;
   const needsElec = data.especialidad === "electricidad" || data.especialidad === "mixta";
   const needsFont = data.especialidad === "fontaneria" || data.especialidad === "mixta";
@@ -1131,291 +1291,393 @@ export function buildActaDocDefinition(input: PdfActaDocumentInput): Record<stri
   }
 
   const content: Array<Record<string, unknown>> = [
-    buildUnifiedHeader({
-      logoDataUrl: input.emitterLogoDataUrl,
-      title: "ACTA DE PUESTA EN MARCHA",
-      titleFontSize: 16,
-      documentNumber: input.codigoActa,
-      metaLines: [`Fecha de intervención: ${data.fecha_emision}`],
-      marginBottom: 14,
-    }),
-    buildUnifiedPartiesBlock({
-      emitterTitle: "EMISOR",
-      clientTitle: "CLIENTE",
-      emitter: {
-        name: data.instalador.nombre_razon_social,
-        nif: data.instalador.nif_cif,
-        fiscalAddress: data.instalador.domicilio_fiscal,
-        phone: data.instalador.telefono,
-        email: data.instalador.email,
-        extraLines: emitterExtraLines,
+    buildUnifiedHeader(
+      {
+        logoDataUrl: input.emitterLogoDataUrl,
+        title: "ACTA DE PUESTA EN MARCHA",
+        titleFontSize: 16,
+        documentNumber: input.codigoActa,
+        metaLines: [`Fecha de intervención: ${data.fecha_emision}`],
+        marginBottom: 14,
       },
-      client: {
-        name: data.cliente.nombre_razon_social,
-        nif: data.cliente.nif_cif,
-        fiscalAddress: data.cliente.direccion_emplazamiento,
-        addressPrefix: "Emplazamiento: ",
-        phone: data.cliente.telefono,
-        email: data.cliente.email,
+      colors
+    ),
+    buildUnifiedPartiesBlock(
+      {
+        emitterTitle: "EMISOR",
+        clientTitle: "CLIENTE",
+        emitter: {
+          name: data.instalador.nombre_razon_social,
+          nif: data.instalador.nif_cif,
+          fiscalAddress: data.instalador.domicilio_fiscal,
+          phone: data.instalador.telefono,
+          email: data.instalador.email,
+          extraLines: emitterExtraLines,
+        },
+        client: {
+          name: data.cliente.nombre_razon_social,
+          nif: data.cliente.nif_cif,
+          fiscalAddress: data.cliente.direccion_emplazamiento,
+          addressPrefix: "Emplazamiento: ",
+          phone: data.cliente.telefono,
+          email: data.cliente.email,
+        },
+        marginBottom: 12,
       },
-      marginBottom: 12,
-    }),
-    buildContextBanner({
-      label: "Alcance y ubicación en obra",
-      value: data.alcance_ubicacion.trim() || data.cliente.direccion_emplazamiento || "-",
-      secondarySegments: [
-        { label: "Especialidad", text: ESPECIALIDAD_PDF_LABELS[data.especialidad] },
-        { label: "Actuación", text: TIPO_ACTUACION_PDF_LABELS[data.tipo_actuacion] },
-      ],
-      variant: "cyan",
-      marginBottom: 10,
-    }),
+      colors
+    ),
+    buildContextBanner(
+      {
+        label: "Alcance y ubicación en obra",
+        value: data.alcance_ubicacion.trim() || data.cliente.direccion_emplazamiento || "-",
+        secondarySegments: [
+          { label: "Especialidad", text: ESPECIALIDAD_PDF_LABELS[data.especialidad] },
+          { label: "Actuación", text: TIPO_ACTUACION_PDF_LABELS[data.tipo_actuacion] },
+        ],
+        variant: "cyan",
+        marginBottom: 10,
+      },
+      colors
+    ),
   ];
 
   if (needsElec && data.memoria_electricidad) {
     const me = data.memoria_electricidad;
-    content.push(buildSectionBanner("MEMORIA DESCRIPTIVA · ELECTRICIDAD (REBT)"));
+    content.push(buildSectionBanner("MEMORIA DESCRIPTIVA · ELECTRICIDAD (REBT)", 4, 6, colors));
     content.push(
-      buildPastelTable({
-        widths: [165, "*"],
-        body: [
-          [
-            buildPastelHeaderCell("Parámetro técnico", "left", 8.5),
-            buildPastelHeaderCell("Especificación", "left", 8.5),
+      buildPastelTable(
+        {
+          widths: [165, "*"],
+          body: [
+            [
+              buildPastelHeaderCell("Parámetro técnico", "left", 8.5, colors),
+              buildPastelHeaderCell("Especificación", "left", 8.5, colors),
+            ],
+            [
+              buildPastelDataCell("Tensión nominal", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(me.tension_nominal, { fontSize: 8.5 }, colors),
+            ],
+            [
+              buildPastelDataCell("Interruptor General (IGA)", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(`${me.iga_amperios} A`, { fontSize: 8.5 }, colors),
+            ],
+            [
+              buildPastelDataCell("Protector sobretensiones", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(
+                me.protector_sobretensiones ? "Sí instalado" : "No",
+                { fontSize: 8.5 },
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell("Diferencial", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(me.diferencial_calibre || "-", { fontSize: 8.5 }, colors),
+            ],
+            [
+              buildPastelDataCell("Receptores conectados", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(me.receptores_conectados || "-", { fontSize: 8.5 }, colors),
+            ],
           ],
-          [
-            buildPastelDataCell("Tensión nominal", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(me.tension_nominal, { fontSize: 8.5 }),
-          ],
-          [
-            buildPastelDataCell("Interruptor General (IGA)", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(`${me.iga_amperios} A`, { fontSize: 8.5 }),
-          ],
-          [
-            buildPastelDataCell("Protector sobretensiones", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(me.protector_sobretensiones ? "Sí instalado" : "No", { fontSize: 8.5 }),
-          ],
-          [
-            buildPastelDataCell("Diferencial", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(me.diferencial_calibre || "-", { fontSize: 8.5 }),
-          ],
-          [
-            buildPastelDataCell("Receptores conectados", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(me.receptores_conectados || "-", { fontSize: 8.5 }),
-          ],
-        ],
-        marginBottom: me.circuitos.length > 0 ? 6 : 10,
-      })
+          marginBottom: me.circuitos.length > 0 ? 6 : 10,
+        },
+        colors
+      )
     );
 
     if (me.circuitos.length > 0) {
       content.push(
-        buildPastelTable({
-          widths: ["*", 75, 85],
-          body: [
-            [
-              buildPastelHeaderCell("Circuito", "left", 8.5),
-              buildPastelHeaderCell("Calibre", "right", 8.5),
-              buildPastelHeaderCell("Sección", "right", 8.5),
+        buildPastelTable(
+          {
+            widths: ["*", 75, 85],
+            body: [
+              [
+                buildPastelHeaderCell("Circuito", "left", 8.5, colors),
+                buildPastelHeaderCell("Calibre", "right", 8.5, colors),
+                buildPastelHeaderCell("Sección", "right", 8.5, colors),
+              ],
+              ...me.circuitos.map((c) => [
+                buildPastelDataCell(c.nombre, { fontSize: 8.5 }, colors),
+                buildPastelDataCell(`${c.calibre_a} A`, { fontSize: 8.5, alignment: "right" }, colors),
+                buildPastelDataCell(
+                  `${String(c.seccion_mm2).replace(".", ",")} mm²`,
+                  {
+                    fontSize: 8.5,
+                    alignment: "right",
+                  },
+                  colors
+                ),
+              ]),
             ],
-            ...me.circuitos.map((c) => [
-              buildPastelDataCell(c.nombre, { fontSize: 8.5 }),
-              buildPastelDataCell(`${c.calibre_a} A`, { fontSize: 8.5, alignment: "right" }),
-              buildPastelDataCell(`${String(c.seccion_mm2).replace(".", ",")} mm²`, {
-                fontSize: 8.5,
-                alignment: "right",
-              }),
-            ]),
-          ],
-          marginBottom: 10,
-        })
+            marginBottom: 10,
+          },
+          colors
+        )
       );
     }
   }
 
   if (needsFont && data.memoria_fontaneria) {
     const mf = data.memoria_fontaneria;
-    content.push(buildSectionBanner("MEMORIA DESCRIPTIVA · FONTANERÍA Y ACS (CTE HS-4)"));
     content.push(
-      buildPastelTable({
-        widths: [165, "*"],
-        body: [
-          [
-            buildPastelHeaderCell("Parámetro técnico", "left", 8.5),
-            buildPastelHeaderCell("Especificación", "left", 8.5),
+      buildSectionBanner("MEMORIA DESCRIPTIVA · FONTANERÍA Y ACS (CTE HS-4)", 4, 6, colors)
+    );
+    content.push(
+      buildPastelTable(
+        {
+          widths: [165, "*"],
+          body: [
+            [
+              buildPastelHeaderCell("Parámetro técnico", "left", 8.5, colors),
+              buildPastelHeaderCell("Especificación", "left", 8.5, colors),
+            ],
+            [
+              buildPastelDataCell("Redes intervenidas", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(mf.redes_intervenidas.join(", ") || "-", { fontSize: 8.5 }, colors),
+            ],
+            [
+              buildPastelDataCell("Material de tuberías", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(mf.material_tuberias || "-", { fontSize: 8.5 }, colors),
+            ],
+            [
+              buildPastelDataCell("Diámetros instalados", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(mf.diametros_mm || "-", { fontSize: 8.5 }, colors),
+            ],
+            [
+              buildPastelDataCell("Llaves de corte", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(mf.ubicacion_llaves_corte || "-", { fontSize: 8.5 }, colors),
+            ],
+            [
+              buildPastelDataCell("Equipos sanitarios", { fontSize: 8.5, bold: true }, colors),
+              buildPastelDataCell(mf.equipos_sanitarios || "-", { fontSize: 8.5 }, colors),
+            ],
           ],
-          [
-            buildPastelDataCell("Redes intervenidas", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(mf.redes_intervenidas.join(", ") || "-", { fontSize: 8.5 }),
-          ],
-          [
-            buildPastelDataCell("Material de tuberías", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(mf.material_tuberias || "-", { fontSize: 8.5 }),
-          ],
-          [
-            buildPastelDataCell("Diámetros instalados", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(mf.diametros_mm || "-", { fontSize: 8.5 }),
-          ],
-          [
-            buildPastelDataCell("Llaves de corte", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(mf.ubicacion_llaves_corte || "-", { fontSize: 8.5 }),
-          ],
-          [
-            buildPastelDataCell("Equipos sanitarios", { fontSize: 8.5, bold: true }),
-            buildPastelDataCell(mf.equipos_sanitarios || "-", { fontSize: 8.5 }),
-          ],
-        ],
-        marginBottom: 10,
-      })
+          marginBottom: 10,
+        },
+        colors
+      )
     );
   }
 
   if (needsElec && data.pruebas_electricidad) {
     const pe = data.pruebas_electricidad;
-    content.push(buildSectionBanner("PROTOCOLO DE VERIFICACIÓN Y PRUEBAS · ELECTRICIDAD"));
     content.push(
-      buildPastelTable({
-        widths: ["*", 130],
-        body: [
-          [
-            buildPastelHeaderCell("Verificación / Medición", "left", 8.5),
-            buildPastelHeaderCell("Resultado", "right", 8.5),
+      buildSectionBanner("PROTOCOLO DE VERIFICACIÓN Y PRUEBAS · ELECTRICIDAD", 4, 6, colors)
+    );
+    content.push(
+      buildPastelTable(
+        {
+          widths: ["*", 130],
+          body: [
+            [
+              buildPastelHeaderCell("Verificación / Medición", "left", 8.5, colors),
+              buildPastelHeaderCell("Resultado", "right", 8.5, colors),
+            ],
+            [
+              buildPastelDataCell(
+                "Inspección visual de bornes y etiquetado",
+                { fontSize: 8.5 },
+                colors
+              ),
+              buildStatusBadgeCell(
+                pe.inspeccion_visual_bornes_etiquetado ? "OK / Conforme" : "Incidencia / No Apto",
+                pe.inspeccion_visual_bornes_etiquetado,
+                "right",
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell(
+                "Continuidad de protección y equipotencial",
+                { fontSize: 8.5 },
+                colors
+              ),
+              buildStatusBadgeCell(
+                pe.continuidad_proteccion_equipotencial ? "OK / Conforme" : "Incidencia / No Apto",
+                pe.continuidad_proteccion_equipotencial,
+                "right",
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell("Resistencia de aislamiento", { fontSize: 8.5 }, colors),
+              buildPastelDataCell(
+                formatMeasure(pe.resistencia_aislamiento_mohm, "MΩ"),
+                {
+                  fontSize: 8.5,
+                  alignment: "right",
+                },
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell("Resistencia de puesta a tierra", { fontSize: 8.5 }, colors),
+              buildPastelDataCell(
+                formatMeasure(pe.resistencia_tierra_ohm, "Ω"),
+                {
+                  fontSize: 8.5,
+                  alignment: "right",
+                },
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell("Tiempo de disparo diferencial", { fontSize: 8.5 }, colors),
+              buildPastelDataCell(
+                formatMeasure(pe.disparo_diferencial_ms, "ms"),
+                {
+                  fontSize: 8.5,
+                  alignment: "right",
+                },
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell("Tensión comprobada en servicio", { fontSize: 8.5 }, colors),
+              buildPastelDataCell(
+                formatMeasure(pe.tension_comprobada_v, "V"),
+                {
+                  fontSize: 8.5,
+                  alignment: "right",
+                },
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell(
+                "Dictamen verificación eléctrica",
+                { fontSize: 8.5, bold: true },
+                colors
+              ),
+              buildStatusBadgeCell(
+                pe.resultado_apto ? "OK / Conforme (APTO)" : "Incidencia / No Apto",
+                pe.resultado_apto,
+                "right",
+                colors
+              ),
+            ],
           ],
-          [
-            buildPastelDataCell("Inspección visual de bornes y etiquetado", { fontSize: 8.5 }),
-            buildStatusBadgeCell(
-              pe.inspeccion_visual_bornes_etiquetado ? "OK / Conforme" : "Incidencia / No Apto",
-              pe.inspeccion_visual_bornes_etiquetado
-            ),
-          ],
-          [
-            buildPastelDataCell("Continuidad de protección y equipotencial", { fontSize: 8.5 }),
-            buildStatusBadgeCell(
-              pe.continuidad_proteccion_equipotencial ? "OK / Conforme" : "Incidencia / No Apto",
-              pe.continuidad_proteccion_equipotencial
-            ),
-          ],
-          [
-            buildPastelDataCell("Resistencia de aislamiento", { fontSize: 8.5 }),
-            buildPastelDataCell(formatMeasure(pe.resistencia_aislamiento_mohm, "MΩ"), {
-              fontSize: 8.5,
-              alignment: "right",
-            }),
-          ],
-          [
-            buildPastelDataCell("Resistencia de puesta a tierra", { fontSize: 8.5 }),
-            buildPastelDataCell(formatMeasure(pe.resistencia_tierra_ohm, "Ω"), {
-              fontSize: 8.5,
-              alignment: "right",
-            }),
-          ],
-          [
-            buildPastelDataCell("Tiempo de disparo diferencial", { fontSize: 8.5 }),
-            buildPastelDataCell(formatMeasure(pe.disparo_diferencial_ms, "ms"), {
-              fontSize: 8.5,
-              alignment: "right",
-            }),
-          ],
-          [
-            buildPastelDataCell("Tensión comprobada en servicio", { fontSize: 8.5 }),
-            buildPastelDataCell(formatMeasure(pe.tension_comprobada_v, "V"), {
-              fontSize: 8.5,
-              alignment: "right",
-            }),
-          ],
-          [
-            buildPastelDataCell("Dictamen verificación eléctrica", { fontSize: 8.5, bold: true }),
-            buildStatusBadgeCell(
-              pe.resultado_apto ? "OK / Conforme (APTO)" : "Incidencia / No Apto",
-              pe.resultado_apto
-            ),
-          ],
-        ],
-        marginBottom: 10,
-      })
+          marginBottom: 10,
+        },
+        colors
+      )
     );
   }
 
   if (needsFont && data.pruebas_fontaneria) {
     const pf = data.pruebas_fontaneria;
-    content.push(buildSectionBanner("PROTOCOLO DE VERIFICACIÓN Y PRUEBAS · FONTANERÍA"));
     content.push(
-      buildPastelTable({
-        widths: ["*", 130],
-        body: [
-          [
-            buildPastelHeaderCell("Verificación / Medición", "left", 8.5),
-            buildPastelHeaderCell("Resultado", "right", 8.5),
+      buildSectionBanner("PROTOCOLO DE VERIFICACIÓN Y PRUEBAS · FONTANERÍA", 4, 6, colors)
+    );
+    content.push(
+      buildPastelTable(
+        {
+          widths: ["*", 130],
+          body: [
+            [
+              buildPastelHeaderCell("Verificación / Medición", "left", 8.5, colors),
+              buildPastelHeaderCell("Resultado", "right", 8.5, colors),
+            ],
+            [
+              buildPastelDataCell("Presión de prueba hidráulica", { fontSize: 8.5 }, colors),
+              buildPastelDataCell(
+                formatMeasure(pf.presion_prueba_bar, "bar"),
+                {
+                  fontSize: 8.5,
+                  alignment: "right",
+                },
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell("Duración de prueba", { fontSize: 8.5 }, colors),
+              buildPastelDataCell(
+                formatMeasure(pf.duracion_prueba_min, "min"),
+                {
+                  fontSize: 8.5,
+                  alignment: "right",
+                },
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell("Estanqueidad comprobada sin fugas", { fontSize: 8.5 }, colors),
+              buildStatusBadgeCell(
+                pf.estanqueidad_sin_fugas ? "OK / Conforme" : "Incidencia / No Apto",
+                pf.estanqueidad_sin_fugas,
+                "right",
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell("Presión de servicio en grifería", { fontSize: 8.5 }, colors),
+              buildPastelDataCell(
+                formatMeasure(pf.presion_servicio_bar, "bar"),
+                {
+                  fontSize: 8.5,
+                  alignment: "right",
+                },
+                colors
+              ),
+            ],
+            [
+              buildPastelDataCell(
+                "Comprobación de desagües y válvulas",
+                { fontSize: 8.5 },
+                colors
+              ),
+              buildStatusBadgeCell(
+                pf.comprobacion_desagues_valvulas ? "OK / Conforme" : "Incidencia / No Apto",
+                pf.comprobacion_desagues_valvulas,
+                "right",
+                colors
+              ),
+            ],
+            ...(pf.temperatura_consigna_acs_c !== null && pf.temperatura_consigna_acs_c !== undefined
+              ? [
+                  [
+                    buildPastelDataCell("Temperatura consigna ACS", { fontSize: 8.5 }, colors),
+                    buildPastelDataCell(
+                      formatMeasure(pf.temperatura_consigna_acs_c, "°C"),
+                      {
+                        fontSize: 8.5,
+                        alignment: "right",
+                      },
+                      colors
+                    ),
+                  ],
+                ]
+              : []),
+            [
+              buildPastelDataCell(
+                "Dictamen verificación fontanería",
+                { fontSize: 8.5, bold: true },
+                colors
+              ),
+              buildStatusBadgeCell(
+                pf.resultado_apto ? "OK / Conforme (APTO)" : "Incidencia / No Apto",
+                pf.resultado_apto,
+                "right",
+                colors
+              ),
+            ],
           ],
-          [
-            buildPastelDataCell("Presión de prueba hidráulica", { fontSize: 8.5 }),
-            buildPastelDataCell(formatMeasure(pf.presion_prueba_bar, "bar"), {
-              fontSize: 8.5,
-              alignment: "right",
-            }),
-          ],
-          [
-            buildPastelDataCell("Duración de prueba", { fontSize: 8.5 }),
-            buildPastelDataCell(formatMeasure(pf.duracion_prueba_min, "min"), {
-              fontSize: 8.5,
-              alignment: "right",
-            }),
-          ],
-          [
-            buildPastelDataCell("Estanqueidad comprobada sin fugas", { fontSize: 8.5 }),
-            buildStatusBadgeCell(
-              pf.estanqueidad_sin_fugas ? "OK / Conforme" : "Incidencia / No Apto",
-              pf.estanqueidad_sin_fugas
-            ),
-          ],
-          [
-            buildPastelDataCell("Presión de servicio en grifería", { fontSize: 8.5 }),
-            buildPastelDataCell(formatMeasure(pf.presion_servicio_bar, "bar"), {
-              fontSize: 8.5,
-              alignment: "right",
-            }),
-          ],
-          [
-            buildPastelDataCell("Comprobación de desagües y válvulas", { fontSize: 8.5 }),
-            buildStatusBadgeCell(
-              pf.comprobacion_desagues_valvulas ? "OK / Conforme" : "Incidencia / No Apto",
-              pf.comprobacion_desagues_valvulas
-            ),
-          ],
-          ...(pf.temperatura_consigna_acs_c !== null && pf.temperatura_consigna_acs_c !== undefined
-            ? [
-                [
-                  buildPastelDataCell("Temperatura consigna ACS", { fontSize: 8.5 }),
-                  buildPastelDataCell(formatMeasure(pf.temperatura_consigna_acs_c, "°C"), {
-                    fontSize: 8.5,
-                    alignment: "right",
-                  }),
-                ],
-              ]
-            : []),
-          [
-            buildPastelDataCell("Dictamen verificación fontanería", { fontSize: 8.5, bold: true }),
-            buildStatusBadgeCell(
-              pf.resultado_apto ? "OK / Conforme (APTO)" : "Incidencia / No Apto",
-              pf.resultado_apto
-            ),
-          ],
-        ],
-        marginBottom: 10,
-      })
+          marginBottom: 10,
+        },
+        colors
+      )
     );
   }
 
   const boundedPhotos = input.resolvedFotos.slice(0, 2);
   if (boundedPhotos.length > 0) {
-    content.push(buildSectionBanner("ANEXO FOTOGRÁFICO DE OBRA"));
+    content.push(buildSectionBanner("ANEXO FOTOGRÁFICO DE OBRA", 4, 6, colors));
     const buildPhotoCell = (item: { dataUrl: string; pieFoto: string }) => ({
       stack: [
         { image: item.dataUrl, fit: [235, 145], alignment: "center", margin: [0, 0, 0, 4] },
         {
           text: item.pieFoto || "Fotografía de instalación",
           fontSize: 8,
-          color: PDF_COLORS.slateSubtle,
+          color: colors.slateSubtle,
           alignment: "center",
         },
       ],
@@ -1440,7 +1702,7 @@ export function buildActaDocDefinition(input: PdfActaDocumentInput): Record<stri
       text: "Garantía de instalación y recomendaciones de mantenimiento",
       fontSize: 8.5,
       bold: true,
-      color: PDF_COLORS.creamText,
+      color: colors.creamText,
       margin: [0, 0, 0, 4],
     },
   ];
@@ -1448,7 +1710,7 @@ export function buildActaDocDefinition(input: PdfActaDocumentInput): Record<stri
     warrantyStack.push({
       text: data.instrucciones_mantenimiento.trim(),
       fontSize: 8,
-      color: PDF_COLORS.creamText,
+      color: colors.creamText,
       margin: [0, 0, 0, 3],
     });
   }
@@ -1456,7 +1718,7 @@ export function buildActaDocDefinition(input: PdfActaDocumentInput): Record<stri
     warrantyStack.push({
       text: data.clausula_conformidad.trim(),
       fontSize: 8,
-      color: PDF_COLORS.creamText,
+      color: colors.creamText,
       margin: [0, 0, 0, 3],
     });
   }
@@ -1464,32 +1726,35 @@ export function buildActaDocDefinition(input: PdfActaDocumentInput): Record<stri
     warrantyStack.push({
       text: data.clausula_recepcion_cliente.trim(),
       fontSize: 8,
-      color: PDF_COLORS.creamText,
+      color: colors.creamText,
     });
   }
 
   const closingStack: Array<Record<string, unknown>> = [
-    buildCreamNoticeBox(warrantyStack, 10),
-    buildDualSignatureBlock({
-      left: {
-        title: "Firma del Instalador",
-        signatureDataUrl: input.firmaInstaladorDataUrl,
-        name: data.instalador.tecnico_nombre || data.instalador.nombre_razon_social,
-        nif: data.instalador.tecnico_dni || data.instalador.nif_cif,
+    buildCreamNoticeBox(warrantyStack, 10, colors),
+    buildDualSignatureBlock(
+      {
+        left: {
+          title: "Firma del Instalador",
+          signatureDataUrl: input.firmaInstaladorDataUrl,
+          name: data.instalador.tecnico_nombre || data.instalador.nombre_razon_social,
+          nif: data.instalador.tecnico_dni || data.instalador.nif_cif,
+        },
+        right: {
+          title: "Firma del Cliente",
+          signatureDataUrl: input.firmaClienteDataUrl,
+          name: data.cliente.nombre_razon_social,
+          nif: data.cliente.nif_cif,
+        },
+        marginBottom: 10,
       },
-      right: {
-        title: "Firma del Cliente",
-        signatureDataUrl: input.firmaClienteDataUrl,
-        name: data.cliente.nombre_razon_social,
-        nif: data.cliente.nif_cif,
-      },
-      marginBottom: 10,
-    }),
+      colors
+    ),
     buildSlateInfoStrip(
       "Acta técnica de entrega y garantía · No sustituye al CIE ante Industria",
-      { alignment: "center", fontSize: 8.5, marginBottom: 10 }
+      { alignment: "center", fontSize: 8.5, marginBottom: 10 },
+      colors
     ),
-    buildUnifiedFooter(),
   ];
 
   content.push({
@@ -1500,6 +1765,7 @@ export function buildActaDocDefinition(input: PdfActaDocumentInput): Record<stri
   return {
     pageSize: PDF_PAGE_SIZE,
     pageMargins: PDF_PAGE_MARGINS,
+    footer: buildUnifiedPageFooter(colors),
     content,
   };
 }

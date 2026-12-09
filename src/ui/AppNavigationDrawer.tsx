@@ -15,7 +15,6 @@ import {
   Sliders,
   Trash2,
   Users,
-  Wrench,
   X,
 } from "lucide-react";
 import type { ChatThreadRecord, LocalAccountRecord } from "../core/contracts/types";
@@ -91,9 +90,11 @@ export function AppNavigationDrawer({
         {/* Cabecera del menú */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E5DFD2] px-4 pl-5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-terracotta text-white shrink-0 shadow-xs">
-              <Wrench className="h-5 w-5" aria-hidden="true" />
-            </div>
+            <img
+              src="/icons/brand-icon.png"
+              alt="Logo Gestor Autónomo"
+              className="h-10 w-10 rounded-2xl bg-[#FAF9F5] border border-[#E5DFD2] p-1 object-contain shrink-0 shadow-xs"
+            />
             <div>
               <div className="text-[16px] leading-[22px] font-semibold text-[#2C2621]">
                 Gestor Autónomo

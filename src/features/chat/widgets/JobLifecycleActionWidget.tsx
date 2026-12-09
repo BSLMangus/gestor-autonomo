@@ -202,6 +202,7 @@ export function JobLifecycleActionWidget({
         ]);
         const pdfInput: PdfInvoiceDocumentInput = {
           kind: "invoice",
+          colorPalette: settings.pdf_color_palette,
           invoiceNumber: "BORRADOR",
           invoiceKind,
           advancePercent,

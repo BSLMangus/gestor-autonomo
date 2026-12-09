@@ -6,6 +6,7 @@ import type {
   Gate2TicketDraftPayload,
   PendingSlotFill,
   QuickAction,
+  TicketCaptureSource,
 } from "../../core/contracts/types";
 import { JobsRepository } from "../../core/db/repositories/jobsRepo";
 import { deriveFiscalQuarter, getLocalTodayIso, isValidIsoDate } from "../../core/fiscal/dateQuarter";
@@ -128,8 +129,16 @@ export function createOcrTicketSpecialistNode(deps: GraphDependencies) {
     }
 
     // 2. Ejecución normal (OCR bajo demanda o entrada manual/dictado)
-    const effectiveMediaUri = input?.raw_media_uri ?? null;
+    const effectiveMediaUris = input?.raw_media_uris?.length
+      ? input.raw_media_uris
+      : input?.raw_media_uri
+        ? [input.raw_media_uri]
+        : [];
+    const effectiveMediaUri = effectiveMediaUris[0] ?? null;
     const isManualEntry = input?.action_type === "manual_ticket_entry";
+    const captureSource: TicketCaptureSource = isManualEntry
+      ? "manual"
+      : (input?.capture_source ?? (effectiveMediaUris.length > 0 ? "camera" : "manual"));
     const targetJobId = input?.target_ids?.job_id ?? state.active_job_id;
     const job = targetJobId ? await jobsRepo.getById(targetJobId) : null;
 
@@ -143,36 +152,85 @@ export function createOcrTicketSpecialistNode(deps: GraphDependencies) {
     let totalCents = 0;
     let confidence = 0;
 
-    if (effectiveMediaUri !== null && !isManualEntry) {
+    if (effectiveMediaUris.length > 0 && !isManualEntry) {
       try {
-        const file = await deps.fileBridge.readAsFile(
-          effectiveMediaUri,
-          "ticket.jpg",
-          effectiveMediaUri.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg"
-        );
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
-        const ocrRes = await deps.ocrPort.extractTicketText(bytes, mime);
+        if (effectiveMediaUris.length === 1) {
+          const singleUri = effectiveMediaUris[0]!;
+          const file = await deps.fileBridge.readAsFile(
+            singleUri,
+            "ticket.jpg",
+            singleUri.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg"
+          );
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+          const ocrRes = await deps.ocrPort.extractTicketText(bytes, mime);
 
-        confidence = Math.max(0, Math.min(100, Math.round(ocrRes.confidence || 0)));
-        supplierName = ocrRes.parsed.supplierName?.trim() || "Proveedor sin identificar";
-        supplierNif = ocrRes.parsed.supplierNif?.trim().toUpperCase() || "";
-        issueDateIso =
-          ocrRes.parsed.issueDateIso && isValidIsoDate(ocrRes.parsed.issueDateIso)
-            ? ocrRes.parsed.issueDateIso
-            : todayIso;
-        vatRate = ocrRes.parsed.vatRate;
-        totalCents = ocrRes.parsed.totalCents ?? 0;
+          confidence = Math.max(0, Math.min(100, Math.round(ocrRes.confidence || 0)));
+          supplierName = ocrRes.parsed.supplierName?.trim() || "Proveedor sin identificar";
+          supplierNif = ocrRes.parsed.supplierNif?.trim().toUpperCase() || "";
+          issueDateIso =
+            ocrRes.parsed.issueDateIso && isValidIsoDate(ocrRes.parsed.issueDateIso)
+              ? ocrRes.parsed.issueDateIso
+              : todayIso;
+          vatRate = ocrRes.parsed.vatRate;
+          totalCents = ocrRes.parsed.totalCents ?? 0;
 
-        if (ocrRes.parsed.baseCents !== null && ocrRes.parsed.vatCents !== null) {
-          baseCents = ocrRes.parsed.baseCents;
-          vatCents = ocrRes.parsed.vatCents;
-          if (totalCents === 0) totalCents = baseCents + vatCents;
-        } else if (totalCents > 0) {
-          const inv = computeInverseVat21(totalCents);
-          baseCents = inv.baseCents;
-          vatCents = inv.vatCents;
-          vatRate = vatRate ?? 21;
+          if (ocrRes.parsed.baseCents !== null && ocrRes.parsed.vatCents !== null) {
+            baseCents = ocrRes.parsed.baseCents;
+            vatCents = ocrRes.parsed.vatCents;
+            if (totalCents === 0) totalCents = baseCents + vatCents;
+          } else if (totalCents > 0) {
+            const inv = computeInverseVat21(totalCents);
+            baseCents = inv.baseCents;
+            vatCents = inv.vatCents;
+            vatRate = vatRate ?? 21;
+          }
+        } else {
+          const images: Array<{ bytes: Uint8Array; mimeType: "image/jpeg" | "image/png" }> = [];
+          for (let idx = 0; idx < effectiveMediaUris.length; idx += 1) {
+            const uri = effectiveMediaUris[idx]!;
+            const isPng = uri.toLowerCase().endsWith(".png");
+            const file = await deps.fileBridge.readAsFile(
+              uri,
+              `ticket_p${idx + 1}.${isPng ? "png" : "jpg"}`,
+              isPng ? "image/png" : "image/jpeg"
+            );
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+            images.push({ bytes, mimeType: mime });
+          }
+
+          const batchRes = await deps.ocrPort.extractRawTextBatch(images);
+          const combinedText = batchRes
+            .map((r) => r.rawText?.trim() ?? "")
+            .filter((t) => t.length > 0)
+            .join("\n\n");
+          const avgConfidence =
+            batchRes.length > 0
+              ? batchRes.reduce((sum, r) => sum + (r.confidence || 0), 0) / batchRes.length
+              : 0;
+          confidence = Math.max(0, Math.min(100, Math.round(avgConfidence)));
+
+          const parsed = extractTicketFieldsFromText(combinedText);
+          supplierName = parsed.supplier_name?.trim() || "Proveedor sin identificar";
+          supplierNif = parsed.supplier_nif?.trim().toUpperCase() || "";
+          issueDateIso =
+            parsed.issue_date_iso && isValidIsoDate(parsed.issue_date_iso)
+              ? parsed.issue_date_iso
+              : todayIso;
+          vatRate = parsed.vat_rate;
+          totalCents = parsed.total_cents ?? 0;
+
+          if (parsed.base_cents !== null && parsed.vat_cents !== null) {
+            baseCents = parsed.base_cents;
+            vatCents = parsed.vat_cents;
+            if (totalCents === 0) totalCents = baseCents + vatCents;
+          } else if (totalCents > 0) {
+            const inv = computeInverseVat21(totalCents);
+            baseCents = inv.baseCents;
+            vatCents = inv.vatCents;
+            vatRate = vatRate ?? 21;
+          }
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -266,6 +324,8 @@ export function createOcrTicketSpecialistNode(deps: GraphDependencies) {
       job_id: job?.id ?? null,
       category: "materiales",
       media_uri: effectiveMediaUri,
+      ...(effectiveMediaUris.length > 0 ? { media_uris: effectiveMediaUris } : {}),
+      capture_source: captureSource,
     };
 
     const summary = buildTicketSummary({

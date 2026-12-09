@@ -46,6 +46,14 @@ export const MaterialCategorySchema = z.enum([
 export const QuoteVatRateSchema = z.number().min(0).max(100);
 export const QuoteValidityDaysSchema = z.number().int().min(1).max(365);
 export const QuoteDurationUnitSchema = z.enum(["dias_laborables", "semanas"]);
+export const PdfColorPaletteIdSchema = z.enum([
+  "pastel",
+  "classic_navy",
+  "terracotta",
+  "forest",
+  "amber_slate",
+  "graphite",
+]);
 export const QuoteAttachmentSchema = z.object({
   name: z.string().trim().min(1).max(TEXT_LIMITS.TITLE),
   mimeType: z.string().trim().min(1).max(120),
@@ -118,6 +126,7 @@ export const TicketVatRateSchema = z.union([
   z.literal(21),
   z.literal("mixed"),
 ]);
+export const TicketCaptureSourceSchema = z.enum(["camera", "document_scanner", "manual"]);
 
 export const UiWidgetTypeSchema = z.enum([
   "QuoteBuilderWidget",
@@ -297,6 +306,8 @@ export const InputPayloadSchema = z.object({
   disambiguation_choice: DisambiguationChoiceSchema.optional(),
   quarter: FiscalQuarterSchema.optional(),
   raw_media_uri: z.string().min(1).max(1024).optional(),
+  raw_media_uris: z.array(z.string().min(1).max(1024)).max(10).optional(),
+  capture_source: TicketCaptureSourceSchema.optional(),
   media_kind: z.enum(["ticket_photo", "site_photo", "voice_transcript"]).optional(),
 });
 
@@ -424,6 +435,8 @@ export const Gate2TicketDraftPayloadSchema = z.object({
   job_id: z.string().min(1).nullable(),
   category: z.string().min(1).max(64).default("materiales"),
   media_uri: z.string().min(1).max(1024).nullable(),
+  media_uris: z.array(z.string().min(1).max(1024)).max(10).optional(),
+  capture_source: TicketCaptureSourceSchema.optional(),
 });
 
 export const Gate3InvoiceDraftPayloadSchema = z.object({
@@ -760,15 +773,30 @@ export const TraceStateSchema = z.object({
 
 // --- BRIDGE & BACKUP SCHEMAS (docs/03_CONTRATOS_API_Y_SEED.json) ---
 export const PendingCameraContextSchema = z.object({
-  source: z.enum(["chat", "scan_ticket", "site_log", "global_camera", "acta_photo"]),
+  source: z.enum([
+    "chat",
+    "scan_ticket",
+    "fiscal_scan_ticket",
+    "site_log",
+    "global_camera",
+    "acta_photo",
+    "pricing_import",
+    "onboarding_import",
+    "quote_attachment",
+  ]),
+  engine: z.enum(["camera", "document_scanner"]).optional(),
   thread_id: z.string().min(1).nullable(),
   active_job_id: z.string().min(1).nullable(),
   acta_id: z.string().min(1).nullable().optional(),
+  return_route_hash: z.string().max(256).nullable().optional(),
   started_at_ms: z.number().int().nonnegative(),
 });
 
 export const PendingCameraRestoreSchema = z.object({
   media_uri: z.string().min(1),
+  media_uris: z.array(z.string().min(1)).optional(),
+  pdf_uri: z.string().min(1).nullable().optional(),
+  engine: z.enum(["camera", "document_scanner"]).optional(),
   context: PendingCameraContextSchema,
 });
 
@@ -1111,6 +1139,8 @@ export const ExpenseTicketRowSchema = z.object({
   total_cents: z.number().int().positive(),
   ocr_confidence: z.number().min(0).max(100),
   image_uri: z.string().nullable(),
+  attachment_pages_json: z.string().optional(),
+  capture_source: TicketCaptureSourceSchema.optional(),
   created_at_ms: z.number().int().nonnegative(),
   updated_at_ms: z.number().int().nonnegative(),
 });
@@ -1264,6 +1294,7 @@ export const SymmetricBackupPlaintextSchema = z.object({
   app_settings_quote_defaults: QuoteDefaultsInputSchema.optional(),
   app_settings_quote_structure: QuoteStructureDefaultsInputSchema.optional(),
   app_settings_tax_models: z.array(TaxModelCodeSchema).optional(),
+  pdf_color_palette: PdfColorPaletteIdSchema.optional(),
   work_schedule_defaults: WorkScheduleDefaultsSchema.optional(),
   sequences: z.array(SequenceRowSchema),
   clients: z.array(ClientRowSchema),

@@ -5,6 +5,7 @@ import type {
   EstadoActa,
   LaborOnlySubMode,
   MaterialRow,
+  PdfColorPaletteId,
   QuoteAttachment,
   QuoteDurationUnit,
   QuoteLineItemType,
@@ -51,6 +52,7 @@ export interface OcrPort {
 
 export interface PdfQuoteDocumentInput {
   kind: "quote";
+  colorPalette?: PdfColorPaletteId;
   quoteCode: string;
   issuedDateIso: string;
   validityDays?: number | null;
@@ -107,6 +109,7 @@ export interface PdfQuoteDocumentInput {
 
 export interface PdfInvoiceDocumentInput {
   kind: "invoice";
+  colorPalette?: PdfColorPaletteId;
   invoiceNumber: string;
   invoiceKind: "advance_40" | "final" | "full";
   advancePercent?: number;
@@ -157,6 +160,7 @@ export interface PdfInvoiceDocumentInput {
 
 export interface PdfWorkOrderDocumentInput {
   kind: "work_order";
+  colorPalette?: PdfColorPaletteId;
   documentType: "parte_trabajo" | "albaran";
   documentCode: string;
   issuedDateIso: string;
@@ -197,6 +201,7 @@ export interface PdfWorkOrderDocumentInput {
 
 export interface PdfActaDocumentInput {
   kind: "acta";
+  colorPalette?: PdfColorPaletteId;
   codigoActa: string;
   estado: EstadoActa;
   data: ActaPuestaEnMarchaData;

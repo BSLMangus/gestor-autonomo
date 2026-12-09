@@ -282,15 +282,25 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
   const currentRouteRef = useRef<AppRoute>(route);
   const backHandlersRef = useRef<RegisteredBackHandler[]>([]);
   const syncingFromHashRef = useRef(false);
+  const [canGoBack, setCanGoBack] = useState<boolean>(() => route.name !== "home");
+
+  const syncCanGoBack = useCallback((nextRoute: AppRoute = currentRouteRef.current) => {
+    setCanGoBack(
+      historyStackRef.current.length > 1 ||
+        nextRoute.name !== "home" ||
+        backHandlersRef.current.length > 0
+    );
+  }, []);
 
   useEffect(() => {
     currentRouteRef.current = route;
   }, [route]);
 
-  const navigate = useCallback((next: AppRoute, options?: { replace?: boolean }) => {
-    setRoute((prev) => {
+  const navigate = useCallback(
+    (next: AppRoute, options?: { replace?: boolean }) => {
+      const prev = currentRouteRef.current;
       if (isSameRoute(prev, next) && !options?.replace) {
-        return prev;
+        return;
       }
       if (options?.replace) {
         const stack = [...historyStackRef.current];
@@ -304,6 +314,9 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
         const stack = [...historyStackRef.current, next].slice(-30);
         historyStackRef.current = stack;
       }
+      currentRouteRef.current = next;
+      setRoute(next);
+      syncCanGoBack(next);
       if (typeof window !== "undefined") {
         const nextHash = routeToHash(next);
         if (window.location.hash !== nextHash) {
@@ -314,9 +327,9 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
           }, 0);
         }
       }
-      return next;
-    });
-  }, []);
+    },
+    [syncCanGoBack]
+  );
 
   const goBack = useCallback((): boolean => {
     const sorted = [...backHandlersRef.current].sort((a, b) => b.priority - a.priority);
@@ -331,7 +344,9 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
       stack.pop();
       const target = stack[stack.length - 1] ?? { name: "home" };
       historyStackRef.current = stack;
+      currentRouteRef.current = target;
       setRoute(target);
+      syncCanGoBack(target);
       if (typeof window !== "undefined") {
         const nextHash = routeToHash(target);
         if (window.location.hash !== nextHash) {
@@ -350,16 +365,22 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
       return true;
     }
 
+    syncCanGoBack(currentRouteRef.current);
     return false;
-  }, [navigate]);
+  }, [navigate, syncCanGoBack]);
 
-  const registerBackHandler = useCallback((priority: number, handler: () => boolean) => {
-    const id = `bh_${crypto.randomUUID().slice(0, 8)}`;
-    backHandlersRef.current = [...backHandlersRef.current, { id, priority, handler }];
-    return () => {
-      backHandlersRef.current = backHandlersRef.current.filter((h) => h.id !== id);
-    };
-  }, []);
+  const registerBackHandler = useCallback(
+    (priority: number, handler: () => boolean) => {
+      const id = `bh_${crypto.randomUUID().slice(0, 8)}`;
+      backHandlersRef.current = [...backHandlersRef.current, { id, priority, handler }];
+      syncCanGoBack();
+      return () => {
+        backHandlersRef.current = backHandlersRef.current.filter((h) => h.id !== id);
+        syncCanGoBack();
+      };
+    },
+    [syncCanGoBack]
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -374,18 +395,18 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
     const onHashChange = () => {
       if (syncingFromHashRef.current) return;
       const parsed = parseHashToRoute(window.location.hash);
-      setRoute((prev) => {
-        if (isSameRoute(prev, parsed)) return prev;
-        historyStackRef.current = [...historyStackRef.current, parsed].slice(-30);
-        return parsed;
-      });
+      if (isSameRoute(currentRouteRef.current, parsed)) return;
+      historyStackRef.current = [...historyStackRef.current, parsed].slice(-30);
+      currentRouteRef.current = parsed;
+      setRoute(parsed);
+      syncCanGoBack(parsed);
     };
 
     window.addEventListener("hashchange", onHashChange);
     return () => {
       window.removeEventListener("hashchange", onHashChange);
     };
-  }, []);
+  }, [syncCanGoBack]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -417,6 +438,7 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
     route,
     navigate,
     goBack,
+    canGoBack,
     registerBackHandler,
   };
 }

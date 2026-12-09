@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, User, Wrench } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";
 import { ZodError } from "zod";
 import type { LocalAccountRecord, SqliteExecutor } from "../../core/contracts/types";
@@ -73,13 +73,13 @@ export function AuthScreen({
       <div className="clipboard-panel mx-auto w-full max-w-md rounded-[28px] border border-[#E5DFD2] bg-[#FFFDF7] p-6 space-y-5">
         {/* Cabecera identidad */}
         <div className="flex flex-col items-center text-center space-y-2.5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EA580C] text-[#FFFDF9] shadow-sm">
-            <Wrench className="h-7 w-7" aria-hidden="true" />
-          </div>
+          <img
+            src="/icons/brand-logo-main.png"
+            alt="Gestor Autónomo"
+            className="h-28 w-auto object-contain"
+          />
           <div>
-            <h1 className="font-sans text-[22px] font-bold tracking-[-0.35px] text-[#2C2621]">
-              Gestor Autónomo
-            </h1>
+            <h1 className="sr-only">Gestor Autónomo</h1>
             <p className="mt-0.5 text-[13px] text-[#6B6860]">
               Presupuestos, obras y facturas en tu bolsillo
             </p>

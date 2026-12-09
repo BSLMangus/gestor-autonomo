@@ -13,6 +13,7 @@ import type {
 } from "../../../core/contracts/types";
 import type { DocumentOpenerService } from "../../../core/files/documentOpener";
 import type { CameraAdapter } from "../../../core/hardware/cameraAdapter";
+import type { DocumentScannerService } from "../../../core/hardware/documentScannerService";
 import type { VoiceInputAdapter } from "../../../core/hardware/voiceAdapter";
 import type { AppRoute } from "../../../core/navigation/routes";
 import type { PdfPort } from "../../../core/ports/mediaPorts";
@@ -25,6 +26,7 @@ export interface WidgetRuntimeContext {
   pdfPort: PdfPort;
   documentOpener: DocumentOpenerService;
   cameraAdapter: CameraAdapter;
+  documentScannerService?: DocumentScannerService;
   siteLogService: SiteLogService;
   voiceAdapter?: VoiceInputAdapter;
   inferenceAdapter?: LocalInferenceAdapterImpl;

@@ -6,6 +6,7 @@ import {
   Gate3InvoiceCommitPayloadSchema,
   Gate4ShareCommitPayloadSchema,
   HumanDecisionSchema,
+  PdfColorPaletteIdSchema,
 } from "../../core/contracts/schemas";
 import { truncateText } from "../../core/contracts/textLimits";
 import type {
@@ -274,9 +275,11 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
         emitter_iban?: string;
         emitter_bank_name?: string;
         emitter_logo_data_url?: string | null;
+        pdf_color_palette?: string;
       }>(
         `SELECT emitter_name, emitter_nif, emitter_fiscal_address, emitter_phone,
-                emitter_email, emitter_iban, emitter_bank_name, emitter_logo_data_url
+                emitter_email, emitter_iban, emitter_bank_name, emitter_logo_data_url,
+                pdf_color_palette
          FROM app_settings WHERE id = 1`
       );
       const emitter = settingsRows[0] ?? {
@@ -288,7 +291,10 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
         emitter_iban: "",
         emitter_bank_name: "",
         emitter_logo_data_url: null,
+        pdf_color_palette: "pastel",
       };
+      const parsedPalette = PdfColorPaletteIdSchema.safeParse(emitter.pdf_color_palette);
+      const colorPalette = parsedPalette.success ? parsedPalette.data : "pastel";
 
       const existingClient = committed.client_id
         ? (
@@ -343,6 +349,7 @@ export function createQuoteCommitNode(deps: GraphDependencies) {
       // Pre-generación PDF en memoria + disco ANTES de abrir transacción SQLite (Sección 3.2)
       const pdfInput: PdfQuoteDocumentInput = {
         kind: "quote",
+        colorPalette,
         quoteCode: projectedQuoteCode,
         issuedDateIso,
         validityDays,
@@ -874,7 +881,10 @@ export function createOcrCommitNode(deps: GraphDependencies) {
       }
 
       if (decision.action === "reject") {
-        await deps.fileBridge.deleteIfTemp(proposed.media_uri);
+        await deps.fileBridge.deleteTempMediaBatch([
+          proposed.media_uri,
+          ...(proposed.media_uris ?? []),
+        ]);
         await deps.traceRecorder.recordTrace({
           trace_id: postTraceId,
           parent_trace_id: parentTraceId,
@@ -924,10 +934,20 @@ export function createOcrCommitNode(deps: GraphDependencies) {
             })()
           : Gate2TicketCommitPayloadSchema.parse(proposed);
 
-      const committedMediaUri =
-        committed.media_uri !== null
-          ? await deps.fileBridge.commitMedia(committed.media_uri, "tickets")
-          : null;
+      const rawTempUris = committed.media_uris?.length
+        ? committed.media_uris
+        : committed.media_uri
+          ? [committed.media_uri]
+          : [];
+      const tempUris = Array.from(
+        new Set(rawTempUris.map((u) => u.trim()).filter((u) => u.length > 0))
+      );
+      const committedUris =
+        tempUris.length > 0 ? await deps.fileBridge.commitMediaBatch(tempUris, "tickets") : [];
+      const committedMediaUri = committedUris[0] ?? null;
+      const attachmentPagesJson = JSON.stringify(committedUris);
+      const captureSource =
+        committed.capture_source ?? (committedUris.length > 0 ? "camera" : "manual");
 
       const vatRateLabel = String(
         committed.vat_rate ?? deriveRateOrMixed(committed.base_cents, committed.vat_cents)
@@ -950,8 +970,9 @@ export function createOcrCommitNode(deps: GraphDependencies) {
             `INSERT INTO expense_tickets (
               id, job_id, supplier_name, supplier_nif, issue_date_iso, quarter,
               category, vat_rate_label, base_cents, vat_cents, total_cents,
-              ocr_confidence, image_uri, created_at_ms, updated_at_ms
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              ocr_confidence, image_uri, attachment_pages_json, capture_source,
+              created_at_ms, updated_at_ms
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               ticketId,
               committed.job_id,
@@ -966,17 +987,16 @@ export function createOcrCommitNode(deps: GraphDependencies) {
               committed.total_cents,
               committed.ocr_confidence,
               committedMediaUri,
+              attachmentPagesJson,
+              captureSource,
               now,
               now,
             ]
           );
         });
       } catch (txErr) {
-        if (committedMediaUri) {
-          await deps.fileBridge.rollbackCommittedMedia(
-            committedMediaUri,
-            committed.media_uri ?? undefined
-          );
+        if (committedUris.length > 0) {
+          await deps.fileBridge.rollbackCommittedMediaBatch(committedUris, tempUris);
         }
         throw txErr;
       }
@@ -1436,6 +1456,7 @@ export function createLifecycleCommitNode(deps: GraphDependencies) {
 
       const pdfInput: PdfInvoiceDocumentInput = {
         kind: "invoice",
+        colorPalette: settings.pdf_color_palette,
         invoiceNumber: projectedNumber,
         invoiceKind,
         advancePercent,

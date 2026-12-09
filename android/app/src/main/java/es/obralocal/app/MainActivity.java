@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ApkUpdaterPlugin.class);
         registerPlugin(ContinuousDictationPlugin.class);
+        registerPlugin(DocumentScannerPlugin.class);
         super.onCreate(savedInstanceState);
         applyImmersiveFullscreen();
     }

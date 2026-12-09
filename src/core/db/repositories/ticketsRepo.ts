@@ -8,6 +8,37 @@ import type {
   TicketVatRate,
 } from "../../contracts/types";
 
+export function getTicketAllImageUris(
+  ticket: Pick<ExpenseTicketRow, "image_uri" | "attachment_pages_json">
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const pushUnique = (value: unknown) => {
+    if (typeof value !== "string") return;
+    const trimmed = value.trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    out.push(trimmed);
+  };
+
+  pushUnique(ticket.image_uri);
+
+  if (ticket.attachment_pages_json) {
+    try {
+      const parsed = JSON.parse(ticket.attachment_pages_json);
+      if (Array.isArray(parsed)) {
+        for (const page of parsed) {
+          pushUnique(page);
+        }
+      }
+    } catch {
+      // Ignora JSON inválido manteniendo al menos image_uri
+    }
+  }
+
+  return out;
+}
+
 export class TicketsRepository {
   constructor(private readonly executor: SqliteExecutor) {}
 
@@ -168,6 +199,6 @@ export class TicketsRepository {
     const existing = await this.getById(id);
     if (!existing) return;
     await this.executor.run(`DELETE FROM expense_tickets WHERE id = ?`, [id]);
-    await fileBridge.deleteCommittedMedia(existing.image_uri);
+    await fileBridge.deleteCommittedMediaBatch(getTicketAllImageUris(existing));
   }
 }

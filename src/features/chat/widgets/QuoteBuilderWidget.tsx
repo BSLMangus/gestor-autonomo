@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronUp, Eye, Info, Paperclip, Trash2 } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { ChevronDown, ChevronUp, Eye, Info, Paperclip, ScanLine, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   patchQuoteDraftByVoice,
@@ -568,25 +569,53 @@ export function QuoteBuilderWidget({
     draft.show_iban !== undefined ? draft.show_iban : Boolean(effectiveIban.trim());
   const effectiveAttachments: QuoteAttachment[] = draft.attachments ?? [];
 
-  const handleAttachDocument = async (file: File | undefined) => {
-    if (!file) return;
+  const attachDocumentFiles = async (files: File[]) => {
+    if (files.length === 0) return;
+    const currentCount = (draft.attachments ?? []).length;
+    const remainingSlots = Math.max(0, 10 - currentCount);
+    if (remainingSlots === 0) {
+      setAttachmentNotice("Máximo de 10 anexos alcanzado en este presupuesto.");
+      return;
+    }
+
     setAttachmentNotice(null);
     setExtractingAttachment(true);
     try {
-      const extracted = await extractQuoteAttachment(file);
-      const nextAttachment: QuoteAttachment = {
-        name: extracted.name,
-        mimeType: extracted.mimeType,
-        ...(extracted.extractedText ? { extractedText: extracted.extractedText } : {}),
-      };
+      const filesToProcess = files.slice(0, remainingSlots);
+      const extractedResults: Array<{
+        attachment: QuoteAttachment;
+        warning?: string;
+      }> = [];
+
+      for (const file of filesToProcess) {
+        const extracted = await extractQuoteAttachment(file);
+        extractedResults.push({
+          attachment: {
+            name: extracted.name,
+            mimeType: extracted.mimeType,
+            ...(extracted.extractedText ? { extractedText: extracted.extractedText } : {}),
+          },
+          warning: extracted.warning,
+        });
+      }
+
       setDraft((prev) => {
         const currentAttachments = prev.attachments ?? [];
-        const updatedAttachments = [...currentAttachments, nextAttachment].slice(0, 10);
+        const available = Math.max(0, 10 - currentAttachments.length);
+        const accepted = extractedResults.slice(0, available);
+        const updatedAttachments = [
+          ...currentAttachments,
+          ...accepted.map((item) => item.attachment),
+        ].slice(0, 10);
         let nextNotes = prev.notes;
-        if (extracted.extractedText) {
-          const formatted = formatAttachmentSummaryForNotes(nextAttachment);
-          const joined = prev.notes.trim() ? `${prev.notes.trimEnd()}\n\n${formatted}` : formatted;
-          nextNotes = joined.slice(0, TEXT_LIMITS.NOTES);
+        for (const item of accepted) {
+          if (item.attachment.extractedText) {
+            const formatted = formatAttachmentSummaryForNotes(item.attachment);
+            const joined = nextNotes.trim()
+              ? `${nextNotes.trimEnd()}\n\n${formatted}`
+              : formatted;
+            nextNotes = joined.slice(0, TEXT_LIMITS.NOTES);
+          }
         }
         return {
           ...prev,
@@ -594,20 +623,85 @@ export function QuoteBuilderWidget({
           notes: nextNotes,
         };
       });
-      if (extracted.warning) {
-        setAttachmentNotice(extracted.warning);
-      } else if (extracted.extractedText) {
-        setAttachmentNotice(
-          `Texto extraído de «${extracted.name}» incorporado a las notas técnicas.`
-        );
+
+      if (extractedResults.length === 1) {
+        const only = extractedResults[0]!;
+        if (only.warning) {
+          setAttachmentNotice(only.warning);
+        } else if (only.attachment.extractedText) {
+          setAttachmentNotice(
+            `Texto extraído de «${only.attachment.name}» incorporado a las notas técnicas.`
+          );
+        } else {
+          setAttachmentNotice(
+            `Documento «${only.attachment.name}» adjuntado como referencia.`
+          );
+        }
       } else {
-        setAttachmentNotice(`Documento «${extracted.name}» adjuntado como referencia.`);
+        const extractedCount = extractedResults.filter((r) => Boolean(r.attachment.extractedText)).length;
+        const truncatedSuffix =
+          files.length > filesToProcess.length
+            ? " (límite máximo de 10 anexos alcanzado)"
+            : "";
+        setAttachmentNotice(
+          `${extractedResults.length} páginas adjuntadas${
+            extractedCount > 0 ? ` (${extractedCount} con texto añadido a notas técnicas)` : ""
+          }${truncatedSuffix}.`
+        );
       }
     } catch (err) {
       setAttachmentNotice(
         `Error al leer el documento: ${err instanceof Error ? err.message : String(err)}`
       );
     } finally {
+      setExtractingAttachment(false);
+    }
+  };
+
+  const handleAttachDocument = async (file: File | undefined) => {
+    if (!file) return;
+    await attachDocumentFiles([file]);
+  };
+
+  const handleScanAttachment = async () => {
+    const scanner = runtime.documentScannerService;
+    if (!scanner) return;
+    setAttachmentNotice(null);
+    setExtractingAttachment(true);
+    let tempUris: string[] = [];
+    try {
+      const res = await scanner.scanDocument({
+        source: "quote_attachment",
+        activeJobId: draft.job_id,
+        pageLimit: 8,
+        galleryImportAllowed: true,
+        resultFormats: "JPEG",
+        scannerMode: "FULL",
+      });
+      if (res.status !== "ok") {
+        if (res.status === "permission_denied") {
+          setAttachmentNotice("Permiso de cámara denegado para escanear documentos.");
+        } else if (res.status === "error") {
+          setAttachmentNotice(`Error al escanear el documento: ${res.reason}`);
+        }
+        return;
+      }
+      tempUris = res.media_uris;
+      if (tempUris.length === 0) return;
+      const files = await Promise.all(
+        tempUris.map((uri, idx) =>
+          runtime.fileBridge.readAsFile(uri, `anexo_pag_${idx + 1}.jpg`, "image/jpeg")
+        )
+      );
+      await attachDocumentFiles(files);
+    } catch (err) {
+      setAttachmentNotice(
+        `Error al escanear el documento: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      if (tempUris.length > 0) {
+        await runtime.fileBridge.deleteTempMediaBatch(tempUris).catch(() => undefined);
+      }
       setExtractingAttachment(false);
     }
   };
@@ -646,6 +740,7 @@ export function QuoteBuilderWidget({
 
     const previewInput: PdfQuoteDocumentInput = {
       kind: "quote",
+      colorPalette: defaultSettings?.pdf_color_palette ?? "pastel",
       quoteCode: "BORRADOR",
       issuedDateIso: getLocalTodayIso(),
       validityDays: effectiveValidityDays,
@@ -1944,7 +2039,7 @@ export function QuoteBuilderWidget({
                     Notas técnicas y Certificaciones / Anexos
                   </label>
                   {canAct && (
-                    <>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <input
                         ref={attachmentInputRef}
                         type="file"
@@ -1972,7 +2067,19 @@ export function QuoteBuilderWidget({
                             : "Añadir documento / certificación"}
                         </span>
                       </button>
-                    </>
+                      {Capacitor.isNativePlatform() && runtime.documentScannerService && (
+                        <button
+                          type="button"
+                          data-testid="quote-scan-attachment-btn"
+                          disabled={isSubmitting || extractingAttachment}
+                          onClick={() => void handleScanAttachment()}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#EA580C]/40 bg-[#FFD6B0]/70 px-2.5 py-1 text-[11px] font-semibold text-[#4A2500] hover:bg-[#FFD6B0] cursor-pointer disabled:opacity-50"
+                        >
+                          <ScanLine className="h-3 w-3" />
+                          <span>Escanear papel</span>
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
 

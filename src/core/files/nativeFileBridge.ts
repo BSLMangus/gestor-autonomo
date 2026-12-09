@@ -28,6 +28,14 @@ function base64ToUint8(b64: string): Uint8Array {
 
 const TEMP_DIR = "obralocal_tmp";
 
+function inferMediaExt(uri: string, explicitExt?: "jpg" | "png" | "pdf"): "jpg" | "png" | "pdf" {
+  if (explicitExt) return explicitExt;
+  const clean = uri.toLowerCase().split("?")[0]?.split("#")[0] ?? "";
+  if (clean.endsWith(".pdf")) return "pdf";
+  if (clean.endsWith(".png")) return "png";
+  return "jpg";
+}
+
 export class NativeFileBridge implements LocalFileBridge {
   private async ensureDir(path: string, directory: Directory): Promise<void> {
     try {
@@ -57,6 +65,55 @@ export class NativeFileBridge implements LocalFileBridge {
     }
   }
 
+  async importExternalTempFile(
+    externalUri: string,
+    ext?: "jpg" | "png" | "pdf"
+  ): Promise<string> {
+    if (externalUri.includes(TEMP_DIR)) {
+      try {
+        await Filesystem.stat({ path: externalUri });
+        return externalUri;
+      } catch {
+        // Si stat falla, continuamos importando una copia temporal válida
+      }
+    }
+    try {
+      await this.ensureDir(TEMP_DIR, Directory.Cache);
+      const resolvedExt = inferMediaExt(externalUri, ext);
+      const name = `tmp_${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${resolvedExt}`;
+      const relPath = `${TEMP_DIR}/${name}`;
+      try {
+        const copyRes = await Filesystem.copy({
+          from: externalUri,
+          to: relPath,
+          toDirectory: Directory.Cache,
+        });
+        return copyRes.uri;
+      } catch (copyErr) {
+        if (isQuotaExceededError(copyErr)) {
+          throw copyErr;
+        }
+        const response = await fetch(Capacitor.convertFileSrc(externalUri));
+        if (!response.ok) {
+          throw new Error(`No se pudo leer el archivo externo (${response.status})`);
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const writeRes = await Filesystem.writeFile({
+          path: relPath,
+          data: uint8ToBase64(bytes),
+          directory: Directory.Cache,
+          recursive: true,
+        });
+        return writeRes.uri;
+      }
+    } catch (err) {
+      if (isQuotaExceededError(err)) {
+        throw new Error("STORAGE_QUOTA_EXCEEDED: Espacio insuficiente en caché temporal");
+      }
+      throw err;
+    }
+  }
+
   async commitMedia(
     tempUri: string,
     folder: "tickets" | "sitelogs" | "actas"
@@ -66,18 +123,32 @@ export class NativeFileBridge implements LocalFileBridge {
     }
     try {
       await this.ensureDir(folder, Directory.Data);
-      const ext = tempUri.toLowerCase().endsWith(".png") ? "png" : "jpg";
+      const ext = inferMediaExt(tempUri);
       const destPath = `${folder}/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
-      const readRes = await Filesystem.readFile({ path: tempUri });
-      const dataStr = typeof readRes.data === "string" ? readRes.data : "";
-      const writeRes = await Filesystem.writeFile({
-        path: destPath,
-        data: dataStr,
-        directory: Directory.Data,
-        recursive: true,
-      });
+      let committedUri: string;
+      try {
+        const copyRes = await Filesystem.copy({
+          from: tempUri,
+          to: destPath,
+          toDirectory: Directory.Data,
+        });
+        committedUri = copyRes.uri;
+      } catch (copyErr) {
+        if (isQuotaExceededError(copyErr)) {
+          throw copyErr;
+        }
+        const readRes = await Filesystem.readFile({ path: tempUri });
+        const dataStr = typeof readRes.data === "string" ? readRes.data : "";
+        const writeRes = await Filesystem.writeFile({
+          path: destPath,
+          data: dataStr,
+          directory: Directory.Data,
+          recursive: true,
+        });
+        committedUri = writeRes.uri;
+      }
       await this.deleteIfTemp(tempUri);
-      return writeRes.uri;
+      return committedUri;
     } catch (err) {
       if (isQuotaExceededError(err)) {
         throw new Error("STORAGE_QUOTA_EXCEEDED: Espacio insuficiente para guardar media");
@@ -86,21 +157,65 @@ export class NativeFileBridge implements LocalFileBridge {
     }
   }
 
+  async commitMediaBatch(
+    tempUris: string[],
+    folder: "tickets" | "sitelogs" | "actas"
+  ): Promise<string[]> {
+    const committed: Array<{ committedUri: string; originalTempUri: string }> = [];
+    try {
+      for (const tempUri of tempUris) {
+        const committedUri = await this.commitMedia(tempUri, folder);
+        if (committedUri === null) {
+          if (!isSeedVirtualUri(tempUri)) {
+            throw new Error(`No se pudo confirmar el archivo temporal: ${tempUri}`);
+          }
+          continue;
+        }
+        committed.push({ committedUri, originalTempUri: tempUri });
+      }
+      return committed.map((item) => item.committedUri);
+    } catch (err) {
+      for (let i = committed.length - 1; i >= 0; i -= 1) {
+        const item = committed[i];
+        if (!item) continue;
+        await this.rollbackCommittedMedia(item.committedUri, item.originalTempUri).catch(
+          () => undefined
+        );
+      }
+      throw err;
+    }
+  }
+
   async rollbackCommittedMedia(committedUri: string, restoreTempUri?: string): Promise<void> {
     try {
       if (restoreTempUri) {
-        const readRes = await Filesystem.readFile({ path: committedUri });
-        const dataStr = typeof readRes.data === "string" ? readRes.data : "";
-        await Filesystem.writeFile({
-          path: restoreTempUri,
-          data: dataStr,
-          recursive: true,
-        });
+        try {
+          await Filesystem.copy({ from: committedUri, to: restoreTempUri });
+        } catch {
+          const readRes = await Filesystem.readFile({ path: committedUri });
+          const dataStr = typeof readRes.data === "string" ? readRes.data : "";
+          await Filesystem.writeFile({
+            path: restoreTempUri,
+            data: dataStr,
+            recursive: true,
+          });
+        }
       }
     } catch {
       // best-effort restore
     }
     await this.deleteCommittedMedia(committedUri);
+  }
+
+  async rollbackCommittedMediaBatch(
+    committedUris: string[],
+    restoreTempUris?: Array<string | undefined>
+  ): Promise<void> {
+    for (let i = 0; i < committedUris.length; i += 1) {
+      const committedUri = committedUris[i];
+      if (!committedUri) continue;
+      await this.rollbackCommittedMedia(committedUri, restoreTempUris?.[i]).catch(() => undefined);
+    }
   }
 
   async deleteCommittedMedia(uri: string | null): Promise<void> {
@@ -109,6 +224,13 @@ export class NativeFileBridge implements LocalFileBridge {
       await Filesystem.deleteFile({ path: uri });
     } catch {
       // ignore missing file
+    }
+  }
+
+  async deleteCommittedMediaBatch(uris: Array<string | null | undefined>): Promise<void> {
+    for (const uri of uris) {
+      if (!uri) continue;
+      await this.deleteCommittedMedia(uri).catch(() => undefined);
     }
   }
 
@@ -178,6 +300,13 @@ export class NativeFileBridge implements LocalFileBridge {
       await Filesystem.deleteFile({ path: uri });
     } catch {
       // ignore missing temp
+    }
+  }
+
+  async deleteTempMediaBatch(uris: Array<string | null | undefined>): Promise<void> {
+    for (const uri of uris) {
+      if (!uri) continue;
+      await this.deleteIfTemp(uri).catch(() => undefined);
     }
   }
 

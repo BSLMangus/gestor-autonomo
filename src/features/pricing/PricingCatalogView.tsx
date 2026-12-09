@@ -1,5 +1,10 @@
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
-import type { DocumentImportReviewDraft, SqliteExecutor } from "../../core/contracts/types";
+import type {
+  DocumentImportReviewDraft,
+  LocalFileBridge,
+  SqliteExecutor,
+} from "../../core/contracts/types";
+import type { DocumentScannerService } from "../../core/hardware/documentScannerService";
 import type { VoiceInputAdapter } from "../../core/hardware/voiceAdapter";
 import type { OcrPort } from "../../core/ports/mediaPorts";
 import { PricingCatalogPanel } from "./PricingCatalogPanel";
@@ -10,6 +15,8 @@ interface PricingCatalogViewProps {
   refreshTick: number;
   voiceAdapter?: VoiceInputAdapter;
   inferenceAdapter?: LocalInferenceAdapterImpl;
+  documentScannerService?: DocumentScannerService;
+  fileBridge?: LocalFileBridge;
   registerBackHandler?: (priority: number, handler: () => boolean) => () => void;
   onOpenDocumentImport: (draft: DocumentImportReviewDraft, currentHourlyRateCents: number) => void;
   onDataChanged: () => Promise<void>;

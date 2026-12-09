@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
               manifest: false,
               workbox: {
                 maximumFileSizeToCacheInBytes: 35 * 1024 * 1024,
-                globPatterns: ["**/*.{js,mjs,css,html,wasm,gz,svg,woff2,json,bcmap,pfb,ttf}"],
+                globPatterns: ["**/*.{js,mjs,css,html,wasm,gz,svg,png,woff2,json,bcmap,pfb,ttf}"],
                 navigateFallback: "index.html",
               },
             }),

@@ -567,6 +567,7 @@ export class ActasRepository {
 
     const pdfInput: PdfActaDocumentInput = {
       kind: "acta",
+      colorPalette: settings.pdf_color_palette,
       codigoActa: loaded.row.codigo_acta,
       estado: loaded.row.estado,
       data: loaded.data,

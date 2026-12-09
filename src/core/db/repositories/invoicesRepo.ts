@@ -1,3 +1,4 @@
+import { PdfColorPaletteIdSchema } from "../../contracts/schemas";
 import { deriveFiscalQuarter, getLocalTodayIso, isValidIsoDate } from "../../fiscal/dateQuarter";
 import type { PdfInvoiceDocumentInput, PdfPort } from "../../ports/mediaPorts";
 import { computeQuoteTotalsByBillingMode, deriveInvoiceAdvancePercent } from "../../fiscal/fiscalEngine";
@@ -162,8 +163,10 @@ export class InvoicesRepository {
       emitter_iban?: string;
       emitter_bank_name?: string;
       emitter_logo_data_url?: string | null;
+      pdf_color_palette?: string;
     }>(
-      `SELECT emitter_phone, emitter_email, emitter_iban, emitter_bank_name, emitter_logo_data_url
+      `SELECT emitter_phone, emitter_email, emitter_iban, emitter_bank_name, emitter_logo_data_url,
+              pdf_color_palette
        FROM app_settings WHERE id = 1`
     );
     const emitterPhone = settingsRows[0]?.emitter_phone ?? "";
@@ -171,6 +174,8 @@ export class InvoicesRepository {
     const emitterIban = settingsRows[0]?.emitter_iban ?? "";
     const emitterBankName = settingsRows[0]?.emitter_bank_name ?? "";
     const emitterLogoDataUrl = settingsRows[0]?.emitter_logo_data_url ?? null;
+    const parsedPalette = PdfColorPaletteIdSchema.safeParse(settingsRows[0]?.pdf_color_palette);
+    const colorPalette = parsedPalette.success ? parsedPalette.data : "pastel";
 
     const clientRows = await this.executor.query<{ email?: string }>(
       `SELECT email FROM clients WHERE id = ? LIMIT 1`,
@@ -187,6 +192,7 @@ export class InvoicesRepository {
 
     const pdfInput: PdfInvoiceDocumentInput = {
       kind: "invoice",
+      colorPalette,
       invoiceNumber: invoice.invoice_number,
       invoiceKind: invoice.kind,
       advancePercent: deriveInvoiceAdvancePercent(invoice, quote),

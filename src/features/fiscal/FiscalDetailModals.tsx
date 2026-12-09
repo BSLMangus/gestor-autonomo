@@ -7,6 +7,7 @@ import type {
   QuoteRow,
   ScheduleEntryRow,
 } from "../../core/contracts/types";
+import { getTicketAllImageUris } from "../../core/db/repositories/ticketsRepo";
 import {
   computeJobBillingProfitability,
   formatCentsEs,
@@ -15,48 +16,123 @@ import { getBillingModeBadgeLabel } from "../jobs/BillingModeSelector";
 
 function TicketPhotoPreview({
   fileBridge,
+  ticket,
+  imageUris,
   imageUri,
 }: {
   fileBridge?: LocalFileBridge;
-  imageUri: string | null;
+  ticket?: Pick<ExpenseTicketRow, "image_uri" | "attachment_pages_json">;
+  imageUris?: string[];
+  imageUri?: string | null;
 }) {
-  const [url, setUrl] = useState<string | null>(null);
+  const uris = useMemo(() => {
+    const raw = ticket
+      ? getTicketAllImageUris(ticket)
+      : imageUris && imageUris.length > 0
+        ? imageUris
+        : imageUri
+          ? [imageUri]
+          : [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const u of raw) {
+      if (typeof u === "string" && u.trim().length > 0 && !seen.has(u)) {
+        seen.add(u);
+        out.push(u);
+      }
+    }
+    return out;
+  }, [ticket, imageUris, imageUri]);
+  const urisKey = uris.join("\0");
+
+  const [resolvedPages, setResolvedPages] = useState<Array<{ uri: string; url: string }>>([]);
+  const [pageIndex, setPageIndex] = useState(0);
+
+  useEffect(() => {
+    setPageIndex(0);
+  }, [urisKey]);
 
   useEffect(() => {
     let active = true;
-    let revoker: (() => void) | null = null;
-    if (!fileBridge || !imageUri) {
-      setUrl(null);
+    const revokers: Array<() => void> = [];
+    if (!fileBridge || uris.length === 0) {
+      setResolvedPages([]);
       return;
     }
-    fileBridge
-      .resolveDisplayUrl(imageUri)
-      .then((res) => {
+    Promise.all(
+      uris.map(async (uri) => {
+        try {
+          const res = await fileBridge.resolveDisplayUrl(uri);
+          if (!res) return null;
+          revokers.push(res.revoke);
+          return { uri, url: res.url };
+        } catch {
+          return null;
+        }
+      })
+    )
+      .then((pages) => {
         if (!active) {
-          res?.revoke();
+          for (const rev of revokers) rev();
           return;
         }
-        revoker = res?.revoke ?? null;
-        setUrl(res?.url ?? null);
+        setResolvedPages(pages.filter((p): p is { uri: string; url: string } => p !== null));
       })
       .catch(() => {
-        if (active) setUrl(null);
+        if (active) setResolvedPages([]);
       });
     return () => {
       active = false;
-      revoker?.();
+      for (const rev of revokers) rev();
     };
-  }, [fileBridge, imageUri]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileBridge, urisKey]);
 
-  if (!url) return null;
+  if (resolvedPages.length === 0) return null;
+  const totalPages = resolvedPages.length;
+  const safeIdx = Math.min(pageIndex, totalPages - 1);
+  const current = resolvedPages[safeIdx];
+  if (!current) return null;
+
   return (
-    <div className="paper-sheet rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-2.5">
-      <div className="mb-1 text-[11px] font-semibold text-[#6B6860]">Imagen del ticket</div>
+    <div className="paper-sheet rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-2.5 space-y-2">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#6B6860]">
+        <span>Imagen del ticket</span>
+        {totalPages > 1 && (
+          <span data-testid="modal-ticket-page-indicator" className="font-mono tabular-nums text-[#2C2621]">
+            Pág. {safeIdx + 1} / {totalPages}
+          </span>
+        )}
+      </div>
       <img
-        src={url}
-        alt="Imagen del ticket deducible"
+        src={current.url}
+        alt={
+          totalPages > 1
+            ? `Imagen del ticket deducible (página ${safeIdx + 1} de ${totalPages})`
+            : "Imagen del ticket deducible"
+        }
         className="max-h-48 w-full rounded-lg object-contain bg-[#F5F1E6]"
       />
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={safeIdx === 0}
+            onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
+            className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 py-1 text-[11px] font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            disabled={safeIdx >= totalPages - 1}
+            onClick={() => setPageIndex((i) => Math.min(totalPages - 1, i + 1))}
+            className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 py-1 text-[11px] font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
+          >
+            Siguiente
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -71,6 +147,7 @@ interface DeductibleTicketsModalProps {
   onClose: () => void;
   onOpenTicket?: (ticketId: string) => void;
   onQuickManualTicket: () => Promise<void>;
+  onScanTicket?: () => Promise<void>;
 }
 
 export function DeductibleTicketsModal({
@@ -83,6 +160,7 @@ export function DeductibleTicketsModal({
   onClose,
   onOpenTicket,
   onQuickManualTicket,
+  onScanTicket,
 }: DeductibleTicketsModalProps) {
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(initialTicketId);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -224,7 +302,7 @@ export function DeductibleTicketsModal({
                 </div>
               </div>
 
-              <TicketPhotoPreview fileBridge={fileBridge} imageUri={selectedTicket.image_uri} />
+              <TicketPhotoPreview fileBridge={fileBridge} ticket={selectedTicket} />
             </div>
           ) : (
             <>
@@ -304,16 +382,31 @@ export function DeductibleTicketsModal({
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    void onQuickManualTicket();
-                  }}
-                  className="shrink-0 rounded-lg bg-[#4B7094] px-2.5 py-1 text-[11px] font-bold text-[#FFFDF9] cursor-pointer"
-                >
-                  + Añadir
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onScanTicket && (
+                    <button
+                      type="button"
+                      data-testid="modal-scan-ticket-btn"
+                      onClick={() => {
+                        onClose();
+                        void onScanTicket();
+                      }}
+                      className="shrink-0 rounded-lg bg-[#EA580C] px-2.5 py-1 text-[11px] font-bold text-[#FFFDF9] cursor-pointer"
+                    >
+                      Escanear
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      void onQuickManualTicket();
+                    }}
+                    className="shrink-0 rounded-lg bg-[#4B7094] px-2.5 py-1 text-[11px] font-bold text-[#FFFDF9] cursor-pointer"
+                  >
+                    {onScanTicket ? "+ Manual" : "+ Añadir"}
+                  </button>
+                </div>
               </div>
 
               <div className="receipt-slip my-2 border-x border-[#E5DFD2] divide-y divide-dashed divide-[#E5DFD2]">

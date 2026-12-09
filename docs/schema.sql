@@ -56,6 +56,8 @@ CREATE TABLE IF NOT EXISTS app_settings (
   default_labor_submode TEXT NOT NULL DEFAULT 'por_horas'
     CHECK (default_labor_submode IN ('por_horas', 'precio_cerrado')),
   default_include_materials INTEGER NOT NULL DEFAULT 1 CHECK (default_include_materials IN (0, 1)),
+  pdf_color_palette TEXT NOT NULL DEFAULT 'pastel'
+    CHECK (pdf_color_palette IN ('pastel', 'classic_navy', 'terracotta', 'forest', 'amber_slate', 'graphite')),
   updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0)
 );
 
@@ -285,6 +287,8 @@ CREATE TABLE IF NOT EXISTS expense_tickets (
   ),
   ocr_confidence REAL NOT NULL DEFAULT 0 CHECK (ocr_confidence >= 0 AND ocr_confidence <= 100),
   image_uri TEXT,
+  attachment_pages_json TEXT NOT NULL DEFAULT '[]',
+  capture_source TEXT NOT NULL DEFAULT 'camera' CHECK (capture_source IN ('camera', 'document_scanner', 'manual')),
   created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
   updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0)
 );

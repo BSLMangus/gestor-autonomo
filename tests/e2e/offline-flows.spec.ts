@@ -253,7 +253,13 @@ test.describe("ObraLocal AI — Auth Local, Onboarding 2 Paneles, Presupuestos S
     await page.getByTestId("global-nav-home-btn").click();
     await page.getByTestId("home-card-fiscal").click();
     await expect(page.getByTestId("fiscal-dashboard-view")).toBeVisible();
-    await page.getByRole("button", { name: "Añadir ticket" }).click();
+    const scanTicketBtn = page.getByTestId("fiscal-scan-ticket-btn");
+    const manualTicketBtn = page.getByTestId("fiscal-manual-ticket-btn");
+    await expect(scanTicketBtn).toBeVisible();
+    await expect(scanTicketBtn).toContainText("Escanear ticket");
+    await expect(manualTicketBtn).toBeVisible();
+    await expect(manualTicketBtn).toContainText("Manual");
+    await manualTicketBtn.click();
     await expect(page.getByTestId("ticket-ocr-validator-widget")).toBeVisible();
     await page.getByTestId("ticket-supplier-input").fill("Ferretería El Martillo");
     await page.getByTestId("ticket-base-input").fill("100.00");

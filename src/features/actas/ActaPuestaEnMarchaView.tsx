@@ -265,6 +265,7 @@ export function ActaPuestaEnMarchaView({
           }
           const pdfInput: PdfActaDocumentInput = {
             kind: "acta",
+            colorPalette: settings.pdf_color_palette,
             codigoActa,
             estado: liveEstado,
             data: {

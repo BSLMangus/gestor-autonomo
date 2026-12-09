@@ -1,5 +1,5 @@
 import { ArrowLeft, Pencil, Save, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
 import {
   patchTicketDraftByVoice,
@@ -14,7 +14,7 @@ import type {
   TicketVatRate,
 } from "../../core/contracts/types";
 import { JobsRepository } from "../../core/db/repositories/jobsRepo";
-import { TicketsRepository } from "../../core/db/repositories/ticketsRepo";
+import { getTicketAllImageUris, TicketsRepository } from "../../core/db/repositories/ticketsRepo";
 import { deriveFiscalQuarter, isValidIsoDate } from "../../core/fiscal/dateQuarter";
 import { computeInverseVat21, formatCentsEs } from "../../core/fiscal/fiscalEngine";
 import type { VoiceInputAdapter } from "../../core/hardware/voiceAdapter";
@@ -47,6 +47,21 @@ function eurToCents(raw: string): number {
   return Math.round(parsed * 100);
 }
 
+function formatTicketCaptureOrigin(ticket: ExpenseTicketRow): string {
+  if (ticket.capture_source === "document_scanner") {
+    return ticket.ocr_confidence > 0
+      ? `Escáner documental · OCR ${ticket.ocr_confidence} %`
+      : "Escáner documental";
+  }
+  if (ticket.capture_source === "manual") {
+    return "Entrada manual";
+  }
+  if (ticket.capture_source === "camera") {
+    return ticket.ocr_confidence > 0 ? `Cámara · OCR ${ticket.ocr_confidence} %` : "Cámara";
+  }
+  return ticket.ocr_confidence > 0 ? `OCR ${ticket.ocr_confidence} %` : "Entrada manual";
+}
+
 export function TicketDetailView({
   ticketId,
   executor,
@@ -62,7 +77,8 @@ export function TicketDetailView({
   const [loading, setLoading] = useState(true);
   const [ticket, setTicket] = useState<ExpenseTicketRow | null>(null);
   const [jobs, setJobs] = useState<JobRow[]>([]);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [resolvedPages, setResolvedPages] = useState<Array<{ uri: string; url: string }>>([]);
+  const [activePageIndex, setActivePageIndex] = useState(0);
 
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -126,31 +142,51 @@ export function TicketDetailView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ticketId, executor, refreshTick]);
 
+  const ticketPageUris = useMemo(
+    () => (ticket ? getTicketAllImageUris(ticket) : []),
+    [ticket]
+  );
+  const ticketPageUrisKey = ticketPageUris.join("\0");
+
+  useEffect(() => {
+    setActivePageIndex(0);
+  }, [ticketPageUrisKey]);
+
   useEffect(() => {
     let active = true;
-    let revoker: (() => void) | null = null;
-    if (!ticket?.image_uri) {
-      setPhotoUrl(null);
+    const revokers: Array<() => void> = [];
+    if (ticketPageUris.length === 0) {
+      setResolvedPages([]);
       return;
     }
-    fileBridge
-      .resolveDisplayUrl(ticket.image_uri)
-      .then((res) => {
+    Promise.all(
+      ticketPageUris.map(async (uri) => {
+        try {
+          const res = await fileBridge.resolveDisplayUrl(uri);
+          if (!res) return null;
+          revokers.push(res.revoke);
+          return { uri, url: res.url };
+        } catch {
+          return null;
+        }
+      })
+    )
+      .then((pages) => {
         if (!active) {
-          res?.revoke();
+          for (const rev of revokers) rev();
           return;
         }
-        revoker = res?.revoke ?? null;
-        setPhotoUrl(res?.url ?? null);
+        setResolvedPages(pages.filter((p): p is { uri: string; url: string } => p !== null));
       })
       .catch(() => {
-        if (active) setPhotoUrl(null);
+        if (active) setResolvedPages([]);
       });
     return () => {
       active = false;
-      revoker?.();
+      for (const rev of revokers) rev();
     };
-  }, [fileBridge, ticket?.image_uri]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileBridge, ticketPageUrisKey]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -278,18 +314,77 @@ export function TicketDetailView({
         </div>
       )}
 
-      {photoUrl && (
-        <div className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3">
-          <div className="mb-1.5 text-[11px] font-semibold text-[#6B6860]">
-            Imagen del ticket
+      {resolvedPages.length > 0 && (() => {
+        const totalPages = resolvedPages.length;
+        const safeIdx = Math.min(activePageIndex, totalPages - 1);
+        const activePage = resolvedPages[safeIdx];
+        if (!activePage) return null;
+        return (
+          <div className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#6B6860]">
+              <span>Imagen del ticket</span>
+              {totalPages > 1 && (
+                <span data-testid="ticket-page-indicator" className="font-mono tabular-nums text-[#2C2621]">
+                  Página {safeIdx + 1} de {totalPages}
+                </span>
+              )}
+            </div>
+            <img
+              src={activePage.url}
+              alt={
+                totalPages > 1
+                  ? `Ticket ${ticket.supplier_name} (página ${safeIdx + 1} de ${totalPages})`
+                  : `Ticket ${ticket.supplier_name}`
+              }
+              className="max-h-56 w-full rounded-xl object-contain bg-[#F5F1E6]"
+            />
+            {totalPages > 1 && (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    data-testid="ticket-page-prev-btn"
+                    disabled={safeIdx === 0}
+                    onClick={() => setActivePageIndex((i) => Math.max(0, i - 1))}
+                    className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-1.5 text-[11px] font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
+                  >
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="ticket-page-next-btn"
+                    disabled={safeIdx >= totalPages - 1}
+                    onClick={() => setActivePageIndex((i) => Math.min(totalPages - 1, i + 1))}
+                    className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-1.5 text-[11px] font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  {resolvedPages.map((page, idx) => (
+                    <button
+                      key={page.uri}
+                      type="button"
+                      data-testid={`ticket-page-thumb-${idx}`}
+                      aria-label={`Ver página ${idx + 1}`}
+                      onClick={() => setActivePageIndex(idx)}
+                      className={`h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 cursor-pointer ${
+                        idx === safeIdx ? "border-[#EA580C]" : "border-[#E5DFD2] opacity-75"
+                      }`}
+                    >
+                      <img
+                        src={page.url}
+                        alt={`Miniatura página ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
-          <img
-            src={photoUrl}
-            alt={`Ticket ${ticket.supplier_name}`}
-            className="max-h-56 w-full rounded-xl object-contain bg-[#F5F1E6]"
-          />
-        </div>
-      )}
+        );
+      })()}
 
       {!editing ? (
         <>
@@ -353,10 +448,8 @@ export function TicketDetailView({
               </div>
               <div className="flex justify-between gap-2">
                 <span>Origen lectura</span>
-                <span className="font-semibold text-[#2C2621]">
-                  {ticket.ocr_confidence > 0
-                    ? `OCR ${ticket.ocr_confidence} %`
-                    : "Entrada manual"}
+                <span data-testid="ticket-capture-source" className="font-semibold text-[#2C2621]">
+                  {formatTicketCaptureOrigin(ticket)}
                 </span>
               </div>
               <div className="flex items-start justify-between gap-2">
@@ -482,6 +575,8 @@ export function TicketDetailView({
                 job_id: jobId,
                 category,
                 media_uri: ticket.image_uri,
+                ...(ticketPageUris.length > 0 ? { media_uris: ticketPageUris } : {}),
+                ...(ticket.capture_source ? { capture_source: ticket.capture_source } : {}),
               };
               const res = await patchTicketDraftByVoice(currentDraft, text, {
                 executor,

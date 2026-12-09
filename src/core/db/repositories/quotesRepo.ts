@@ -1,4 +1,4 @@
-import { parseQuoteAttachmentsJson } from "../../contracts/schemas";
+import { parseQuoteAttachmentsJson, PdfColorPaletteIdSchema } from "../../contracts/schemas";
 import { formatLocalDateIso, getLocalTodayIso, isValidIsoDate } from "../../fiscal/dateQuarter";
 import {
   computeQuoteTotalsByBillingMode,
@@ -271,9 +271,11 @@ export class QuotesRepository {
       emitter_iban?: string;
       emitter_bank_name?: string;
       emitter_logo_data_url?: string | null;
+      pdf_color_palette?: string;
     }>(
       `SELECT emitter_name, emitter_nif, emitter_fiscal_address, emitter_phone,
-              emitter_email, emitter_iban, emitter_bank_name, emitter_logo_data_url
+              emitter_email, emitter_iban, emitter_bank_name, emitter_logo_data_url,
+              pdf_color_palette
        FROM app_settings WHERE id = 1`
     );
     const emitter = settingsRows[0] ?? {
@@ -285,7 +287,10 @@ export class QuotesRepository {
       emitter_iban: "",
       emitter_bank_name: "",
       emitter_logo_data_url: null,
+      pdf_color_palette: "pastel",
     };
+    const parsedPalette = PdfColorPaletteIdSchema.safeParse(emitter.pdf_color_palette);
+    const colorPalette = parsedPalette.success ? parsedPalette.data : "pastel";
 
     const clientRows = quote.client_id
       ? await this.executor.query<ClientRow>(`SELECT * FROM clients WHERE id = ? LIMIT 1`, [
@@ -326,6 +331,7 @@ export class QuotesRepository {
 
     const pdfInput: PdfQuoteDocumentInput = {
       kind: "quote",
+      colorPalette,
       quoteCode: quote.quote_code,
       issuedDateIso: formatLocalDateIso(quote.created_at_ms),
       validityDays,

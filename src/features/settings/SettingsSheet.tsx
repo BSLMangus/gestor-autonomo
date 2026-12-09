@@ -7,13 +7,16 @@ import type {
   AppSettingsRecord,
   DocumentImportReviewDraft,
   LocalAccountRecord,
+  LocalFileBridge,
   MemoryCoordinator,
+  PdfColorPaletteId,
   SeriesType,
   SqliteExecutor,
 } from "../../core/contracts/types";
 import { SettingsRepository } from "../../core/db/repositories/settingsRepo";
 import { resizeLogoFileToDataUrl } from "../../core/files/logoImageHelper";
 import { getFiscalYearFromIso, getLocalTodayIso } from "../../core/fiscal/dateQuarter";
+import type { DocumentScannerService } from "../../core/hardware/documentScannerService";
 import type { VoiceInputAdapter } from "../../core/hardware/voiceAdapter";
 import { BACK_PRIORITY } from "../../core/navigation/routes";
 import type { OcrPort } from "../../core/ports/mediaPorts";
@@ -27,6 +30,7 @@ import {
 import type { CapacitorLlmAdapter } from "../llm/capacitorLlmAdapter";
 import type { MediaPipeLlmAdapter } from "../llm/mediaPipeAdapter";
 import { PricingCatalogPanel } from "../pricing/PricingCatalogPanel";
+import { PdfPalettePicker } from "../pdf/PdfPalettePicker";
 import { UpdateBanner } from "../updates/UpdateBanner";
 import { QuoteDefaultsCard } from "./QuoteDefaultsCard";
 import { InstallerActaSettingsCard } from "./InstallerActaSettingsCard";
@@ -53,6 +57,8 @@ interface SettingsSheetProps {
   onReopenOnboarding: () => Promise<void>;
   onLogout: () => Promise<void>;
   apkUpdaterService?: ApkUpdaterService;
+  documentScannerService?: DocumentScannerService;
+  fileBridge?: LocalFileBridge;
   onUpdateFound?: (update: AvailableUpdateInfo) => void;
   registerBackHandler?: (priority: number, handler: () => boolean) => () => void;
 }
@@ -76,6 +82,8 @@ export function SettingsSheet({
   onReopenOnboarding,
   onLogout,
   apkUpdaterService,
+  documentScannerService,
+  fileBridge,
   onUpdateFound,
   registerBackHandler,
 }: SettingsSheetProps) {
@@ -88,6 +96,9 @@ export function SettingsSheet({
   const [emitterIban, setEmitterIban] = useState("");
   const [emitterBankName, setEmitterBankName] = useState("");
   const [emitterLogoDataUrl, setEmitterLogoDataUrl] = useState<string | null>(null);
+  const [pdfColorPalette, setPdfColorPalette] = useState<PdfColorPaletteId>("pastel");
+  const [showPaletteRegenerateDialog, setShowPaletteRegenerateDialog] = useState(false);
+  const [paletteBusy, setPaletteBusy] = useState(false);
   const [defaultVatRate, setDefaultVatRate] = useState("21");
   const [irpfReserveRate, setIrpfReserveRate] = useState("20");
   const [loadedSettings, setLoadedSettings] = useState<AppSettingsRecord | null>(null);
@@ -172,6 +183,7 @@ export function SettingsSheet({
     setEmitterIban(settings.emitter_iban);
     setEmitterBankName(settings.emitter_bank_name);
     setEmitterLogoDataUrl(settings.emitter_logo_data_url);
+    setPdfColorPalette(settings.pdf_color_palette);
     setDefaultVatRate(String(settings.default_vat_rate));
     setIrpfReserveRate(String(settings.irpf_reserve_rate));
     setLoadedSettings(settings);
@@ -197,6 +209,65 @@ export function SettingsSheet({
       return true;
     });
   }, [showAdminModal, registerBackHandler]);
+
+  useEffect(() => {
+    if (!showPaletteRegenerateDialog || !registerBackHandler) return;
+    return registerBackHandler(BACK_PRIORITY.MODAL_SECONDARY, () => {
+      if (paletteBusy) return true;
+      setShowPaletteRegenerateDialog(false);
+      return true;
+    });
+  }, [showPaletteRegenerateDialog, paletteBusy, registerBackHandler]);
+
+  const handleSelectPdfPalette = async (nextPalette: PdfColorPaletteId) => {
+    if (nextPalette === pdfColorPalette || paletteBusy || busy) return;
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setPaletteBusy(true);
+    try {
+      const settingsRepo = new SettingsRepository(executor);
+      const updated = await settingsRepo.updatePdfColorPalette(nextPalette);
+      setPdfColorPalette(updated.pdf_color_palette);
+      setLoadedSettings(updated);
+      const existingCount = await settingsRepo.countExistingDocuments();
+      if (existingCount > 0) {
+        setShowPaletteRegenerateDialog(true);
+      } else {
+        setStatusMsg("Paleta de colores PDF guardada.");
+        await onDataRebuilt({ resetRoute: false });
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPaletteBusy(false);
+    }
+  };
+
+  const handleConfirmRegeneratePdfs = async () => {
+    setErrorMsg(null);
+    setPaletteBusy(true);
+    try {
+      const settingsRepo = new SettingsRepository(executor);
+      await settingsRepo.invalidateAllCachedDocumentPdfs(fileBridge);
+      setShowPaletteRegenerateDialog(false);
+      setStatusMsg(
+        "Paleta actualizada. Se regenerarán todos los documentos PDF existentes con el nuevo diseño."
+      );
+      await onDataRebuilt({ resetRoute: false });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPaletteBusy(false);
+    }
+  };
+
+  const handleOnlyNewPdfs = async () => {
+    setShowPaletteRegenerateDialog(false);
+    setStatusMsg(
+      "Paleta guardada. Los nuevos documentos PDF usarán el nuevo diseño y los anteriores se mantienen intactos."
+    );
+    await onDataRebuilt({ resetRoute: false });
+  };
 
   const handleSaveEmitter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -303,7 +374,7 @@ export function SettingsSheet({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `obralocal-backup-${getLocalTodayIso()}.json`;
+      a.download = `gestor-autonomo-backup-${getLocalTodayIso()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -418,6 +489,8 @@ export function SettingsSheet({
           refreshTick={refreshTick}
           voiceAdapter={voiceAdapter}
           inferenceAdapter={inferenceAdapter}
+          documentScannerService={documentScannerService}
+          fileBridge={fileBridge}
           registerBackHandler={registerBackHandler}
           onOpenDocumentImport={onOpenDocumentImport}
           onDataChanged={async () => {
@@ -544,6 +617,22 @@ export function SettingsSheet({
               />
             </label>
           )}
+        </div>
+        <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 space-y-2">
+          <div>
+            <div className="text-[11px] font-semibold text-[#2C2621]">
+              Paleta de colores para todos los documentos PDF
+            </div>
+            <p className="mt-0.5 text-[10px] text-[#6B6860]">
+              Se aplicará a presupuestos, facturas, actas y partes de trabajo.
+            </p>
+          </div>
+          <PdfPalettePicker
+            value={pdfColorPalette}
+            onChange={(next) => void handleSelectPdfPalette(next)}
+            disabled={busy || paletteBusy}
+            testIdPrefix="settings-pdf-palette"
+          />
         </div>
         <button
           type="submit"
@@ -953,14 +1042,61 @@ export function SettingsSheet({
         </div>
       )}
 
+      {showPaletteRegenerateDialog && (
+        <div
+          data-testid="palette-regenerate-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="palette-regenerate-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C2621]/55 p-4"
+        >
+          <div className="clipboard-panel w-full max-w-sm rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-3">
+            <h3
+              id="palette-regenerate-title"
+              className="text-sm font-bold text-[#2C2621]"
+            >
+              ¿Actualizar documentos creados anteriormente?
+            </h3>
+            <p className="text-xs leading-relaxed text-[#6B6860]">
+              ¿Quieres regenerar también la paleta de colores del resto de los documentos creados anteriormente (presupuestos, facturas y actas)? Tus importes y numeraciones fiscales no cambiarán.
+            </p>
+            <div className="flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                data-testid="palette-regenerate-confirm-btn"
+                disabled={paletteBusy}
+                onClick={() => void handleConfirmRegeneratePdfs()}
+                className="min-h-[44px] w-full rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-3 font-bold text-white cursor-pointer disabled:opacity-50 transition-colors"
+              >
+                {paletteBusy ? "Actualizando..." : "Sí, actualizar todos"}
+              </button>
+              <button
+                type="button"
+                data-testid="palette-regenerate-only-new-btn"
+                disabled={paletteBusy}
+                onClick={() => void handleOnlyNewPdfs()}
+                className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] hover:bg-[#EFECE4] px-3 font-bold text-[#2C2621] cursor-pointer disabled:opacity-50 transition-colors"
+              >
+                No, solo los nuevos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="pt-2 pb-4 text-center">
         <button
           type="button"
           data-testid="settings-version-trigger"
           onClick={handleVersionTap}
-          className="font-mono text-[10px] font-medium text-[#6B6860] select-none cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-medium text-[#6B6860] select-none cursor-pointer"
         >
-          Gestor Autónomo · v{installedVersion?.versionName ?? "1.0.0"}
+          <img
+            src="/icons/brand-icon.png"
+            alt="Logo Gestor Autónomo"
+            className="h-4 w-4 rounded-sm object-contain"
+          />
+          <span>Gestor Autónomo · v{installedVersion?.versionName ?? "1.0.0"}</span>
         </button>
       </div>
         </>

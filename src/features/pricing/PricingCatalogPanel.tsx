@@ -1,4 +1,5 @@
-import { Calculator, ChevronDown, Clock, FileUp, Info, Layers, Plus, Sliders, Sparkles } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Calculator, ChevronDown, Clock, FileUp, Info, Layers, Plus, ScanLine, Sliders, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
 import {
@@ -14,6 +15,7 @@ import type {
   CatalogPricingMode,
   DocumentImportReviewDraft,
   LaborOnlySubMode,
+  LocalFileBridge,
   QuoteVatRate,
   SqliteExecutor,
   WorkScheduleDefaults,
@@ -25,6 +27,7 @@ import {
 } from "../../core/db/repositories/scheduleRepo";
 import { SettingsRepository } from "../../core/db/repositories/settingsRepo";
 import { formatCentsEs } from "../../core/fiscal/fiscalEngine";
+import type { DocumentScannerService } from "../../core/hardware/documentScannerService";
 import type { VoiceInputAdapter } from "../../core/hardware/voiceAdapter";
 import type { OcrPort } from "../../core/ports/mediaPorts";
 import { InlineVoiceFormTrigger } from "../../ui/ContextualVoiceDock";
@@ -52,6 +55,8 @@ interface PricingCatalogPanelProps {
   refreshTick: number;
   voiceAdapter?: VoiceInputAdapter;
   inferenceAdapter?: LocalInferenceAdapterImpl;
+  documentScannerService?: DocumentScannerService;
+  fileBridge?: LocalFileBridge;
   registerBackHandler?: (priority: number, handler: () => boolean) => () => void;
   onOpenDocumentImport: (draft: DocumentImportReviewDraft, currentHourlyRateCents: number) => void;
   onDataChanged: () => Promise<void>;
@@ -111,6 +116,8 @@ export function PricingCatalogPanel({
   refreshTick,
   voiceAdapter,
   inferenceAdapter,
+  documentScannerService,
+  fileBridge,
   registerBackHandler,
   onOpenDocumentImport,
   onDataChanged,
@@ -364,13 +371,13 @@ export function PricingCatalogPanel({
     }
   };
 
-  const handleFilesSelected = async (fileList: FileList | null) => {
+  const handleFilesSelected = async (fileList: FileList | File[] | null) => {
     if (!fileList || fileList.length === 0) return;
     setErrorMsg(null);
     setStatusMsg(null);
     setImportingDocs(true);
     try {
-      const files = Array.from(fileList);
+      const files = Array.isArray(fileList) ? fileList : Array.from(fileList);
       const draft = await analyzeDocumentsForCatalog({
         files,
         ocrPort,
@@ -381,6 +388,46 @@ export function PricingCatalogPanel({
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
+      setImportingDocs(false);
+    }
+  };
+
+  const handleScanDocument = async () => {
+    if (!documentScannerService || !fileBridge) return;
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setImportingDocs(true);
+    let tempUris: string[] = [];
+    try {
+      const res = await documentScannerService.scanDocument({
+        source: "pricing_import",
+        pageLimit: 8,
+        galleryImportAllowed: true,
+        resultFormats: "JPEG",
+        scannerMode: "FULL",
+      });
+      if (res.status !== "ok") {
+        if (res.status === "permission_denied") {
+          setErrorMsg("Permiso de cámara denegado para escanear documentos.");
+        } else if (res.status === "error") {
+          setErrorMsg(res.reason);
+        }
+        return;
+      }
+      tempUris = res.media_uris;
+      if (tempUris.length === 0) return;
+      const files = await Promise.all(
+        tempUris.map((uri, idx) =>
+          fileBridge.readAsFile(uri, `documento_pag_${idx + 1}.jpg`, "image/jpeg")
+        )
+      );
+      await handleFilesSelected(files);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      if (tempUris.length > 0) {
+        await fileBridge.deleteTempMediaBatch(tempUris).catch(() => undefined);
+      }
       setImportingDocs(false);
     }
   };
@@ -795,27 +842,41 @@ export function PricingCatalogPanel({
           </div>
         </div>
 
-        <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#4B7094]/45 bg-[#CBE4F9]/35 px-3 py-2 text-xs font-bold text-[#143552] hover:bg-[#CBE4F9]/55 transition-colors">
-          <FileUp className="h-4 w-4 shrink-0" />
-          <span>
-            {importingDocs
-              ? "Analizando documentos offline..."
-              : "Importar tarifario o presupuesto anterior"}
-          </span>
-          <input
-            type="file"
-            data-testid="pricing-import-file-input"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.tsv,application/pdf,image/*,text/plain,text/csv"
-            multiple
-            disabled={importingDocs || busy}
-            onChange={(e) => {
-              const files = e.target.files;
-              void handleFilesSelected(files);
-              e.target.value = "";
-            }}
-            className="hidden"
-          />
-        </label>
+        <div className="flex flex-col gap-2">
+          <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#4B7094]/45 bg-[#CBE4F9]/35 px-3 py-2 text-xs font-bold text-[#143552] hover:bg-[#CBE4F9]/55 transition-colors">
+            <FileUp className="h-4 w-4 shrink-0" />
+            <span>
+              {importingDocs
+                ? "Analizando documentos offline..."
+                : "Importar tarifario o presupuesto anterior"}
+            </span>
+            <input
+              type="file"
+              data-testid="pricing-import-file-input"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.tsv,application/pdf,image/*,text/plain,text/csv"
+              multiple
+              disabled={importingDocs || busy}
+              onChange={(e) => {
+                const files = e.target.files;
+                void handleFilesSelected(files);
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
+          </label>
+          {Capacitor.isNativePlatform() && documentScannerService && fileBridge && (
+            <button
+              type="button"
+              data-testid="pricing-scan-document-btn"
+              disabled={importingDocs || busy}
+              onClick={() => void handleScanDocument()}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#EA580C]/40 bg-[#FFD6B0]/70 px-3 py-2 text-xs font-bold text-[#4A2500] hover:bg-[#FFD6B0] cursor-pointer disabled:opacity-50 transition-colors"
+            >
+              <ScanLine className="h-4 w-4 shrink-0" />
+              <span>Escanear documento en papel</span>
+            </button>
+          )}
+        </div>
       </section>
 
       {/* 3. Partidas predefinidas del sector */}

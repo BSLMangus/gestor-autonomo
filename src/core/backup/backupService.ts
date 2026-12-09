@@ -181,6 +181,7 @@ export class BackupService {
         default_include_materials: settings.default_include_materials,
       },
       app_settings_tax_models: settings.active_tax_models,
+      pdf_color_palette: settings.pdf_color_palette,
       work_schedule_defaults: workScheduleDefaults,
       sequences,
       clients,
@@ -295,8 +296,8 @@ export class BackupService {
           emitter_email, emitter_registry_number, emitter_tech_name, emitter_tech_dni,
           emitter_installer_card, emitter_signature_data_url, default_acta_warranty_months,
           default_billing_mode, default_labor_submode, default_include_materials,
-          updated_at_ms
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 1, NULL, ?, ?, ?, 'clean', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          pdf_color_palette, updated_at_ms
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 1, NULL, ?, ?, ?, 'clean', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           emitter_name = excluded.emitter_name,
           emitter_nif = excluded.emitter_nif,
@@ -327,6 +328,7 @@ export class BackupService {
           default_billing_mode = excluded.default_billing_mode,
           default_labor_submode = excluded.default_labor_submode,
           default_include_materials = excluded.default_include_materials,
+          pdf_color_palette = excluded.pdf_color_palette,
           updated_at_ms = excluded.updated_at_ms`,
         [
           plaintext.app_settings_emitter.emitter_name,
@@ -357,6 +359,7 @@ export class BackupService {
           plaintext.app_settings_quote_structure?.default_billing_mode ?? "solo_partidas",
           plaintext.app_settings_quote_structure?.default_labor_submode ?? "por_horas",
           plaintext.app_settings_quote_structure?.default_include_materials === false ? 0 : 1,
+          plaintext.pdf_color_palette ?? "pastel",
           now,
         ]
       );
@@ -594,8 +597,9 @@ export class BackupService {
           `INSERT INTO expense_tickets (
             id, job_id, supplier_name, supplier_nif, issue_date_iso, quarter,
             category, vat_rate_label, base_cents, vat_cents, total_cents,
-            ocr_confidence, image_uri, created_at_ms, updated_at_ms
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ocr_confidence, image_uri, attachment_pages_json, capture_source,
+            created_at_ms, updated_at_ms
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             tkt.id,
             tkt.job_id,
@@ -610,6 +614,8 @@ export class BackupService {
             tkt.total_cents,
             tkt.ocr_confidence,
             tkt.image_uri,
+            tkt.attachment_pages_json ?? "[]",
+            tkt.capture_source ?? "camera",
             tkt.created_at_ms,
             tkt.updated_at_ms,
           ]

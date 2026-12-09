@@ -58,7 +58,8 @@ export function TicketOcrValidatorWidget({
   const [draft, setDraft] = useState<Gate2TicketDraftPayload>(initialDraft);
   const [jobs, setJobs] = useState<JobRow[]>([]);
   const [duplicates, setDuplicates] = useState<ExpenseTicketRow[]>([]);
-  const [thumbUrl, setThumbUrl] = useState<string | null>(null);
+  const [resolvedPages, setResolvedPages] = useState<Array<{ uri: string; url: string }>>([]);
+  const [activePageIndex, setActivePageIndex] = useState(0);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<Gate2TicketDraftPayload[]>([]);
   const [voiceChanges, setVoiceChanges] = useState<string[]>([]);
@@ -111,31 +112,59 @@ export function TicketOcrValidatorWidget({
     };
   }, [runtime.executor, draft.issue_date_iso, draft.total_cents, draft.supplier_nif]);
 
+  const pageUris = useMemo(() => {
+    const raw = [draft.media_uri, ...(draft.media_uris ?? [])];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const u of raw) {
+      if (typeof u === "string" && u.trim().length > 0 && !seen.has(u)) {
+        seen.add(u);
+        out.push(u);
+      }
+    }
+    return out;
+  }, [draft.media_uri, draft.media_uris]);
+  const pageUrisKey = pageUris.join("\0");
+
   useEffect(() => {
-    let revoker: (() => void) | null = null;
+    setActivePageIndex(0);
+  }, [pageUrisKey]);
+
+  useEffect(() => {
+    const revokers: Array<() => void> = [];
     let active = true;
-    if (!draft.media_uri) {
-      setThumbUrl(null);
+    if (pageUris.length === 0) {
+      setResolvedPages([]);
       return;
     }
-    runtime.fileBridge
-      .resolveDisplayUrl(draft.media_uri)
-      .then((res) => {
+    Promise.all(
+      pageUris.map(async (uri) => {
+        try {
+          const res = await runtime.fileBridge.resolveDisplayUrl(uri);
+          if (!res) return null;
+          revokers.push(res.revoke);
+          return { uri, url: res.url };
+        } catch {
+          return null;
+        }
+      })
+    )
+      .then((pages) => {
         if (!active) {
-          res?.revoke();
+          for (const rev of revokers) rev();
           return;
         }
-        revoker = res?.revoke ?? null;
-        setThumbUrl(res?.url ?? null);
+        setResolvedPages(pages.filter((p): p is { uri: string; url: string } => p !== null));
       })
       .catch(() => {
-        if (active) setThumbUrl(null);
+        if (active) setResolvedPages([]);
       });
     return () => {
       active = false;
-      revoker?.();
+      for (const rev of revokers) rev();
     };
-  }, [runtime.fileBridge, draft.media_uri]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runtime.fileBridge, pageUrisKey]);
 
   const canAct = isActiveGate && activePendingGate === "gate_2_ticket";
   const isDirty = useMemo(() => JSON.stringify(draft) !== initialJson, [draft, initialJson]);
@@ -185,7 +214,11 @@ export function TicketOcrValidatorWidget({
       });
       if (res.changed) {
         setUndoStack((s) => [...s.slice(-9), draft]);
-        setDraft(res.nextState);
+        setDraft({
+          ...res.nextState,
+          ...(draft.media_uris !== undefined ? { media_uris: draft.media_uris } : {}),
+          ...(draft.capture_source !== undefined ? { capture_source: draft.capture_source } : {}),
+        });
         setVoiceChanges(res.appliedChanges);
         setVoiceWarnings(res.warnings);
       } else if (!res.disambiguation) {
@@ -293,15 +326,77 @@ export function TicketOcrValidatorWidget({
         </div>
       )}
 
-      {thumbUrl && (
-        <div className="mt-2.5 paper-sheet rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-1.5">
-          <img
-            src={thumbUrl}
-            alt="Previsualización de ticket escaneado"
-            className="max-h-36 w-full rounded-lg object-cover"
-          />
-        </div>
-      )}
+      {resolvedPages.length > 0 && (() => {
+        const totalPages = resolvedPages.length;
+        const safeIdx = Math.min(activePageIndex, totalPages - 1);
+        const activePage = resolvedPages[safeIdx];
+        if (!activePage) return null;
+        return (
+          <div className="mt-2.5 paper-sheet rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-2 space-y-2">
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#6B6860]">
+                <span>Páginas del ticket</span>
+                <span data-testid="ticket-page-indicator" className="font-mono tabular-nums text-[#2C2621]">
+                  Página {safeIdx + 1} de {totalPages}
+                </span>
+              </div>
+            )}
+            <img
+              src={activePage.url}
+              alt={
+                totalPages > 1
+                  ? `Previsualización de ticket escaneado (página ${safeIdx + 1} de ${totalPages})`
+                  : "Previsualización de ticket escaneado"
+              }
+              className="max-h-36 w-full rounded-lg object-contain bg-[#F5F1E6]"
+            />
+            {totalPages > 1 && (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    data-testid="ticket-page-prev-btn"
+                    disabled={safeIdx === 0}
+                    onClick={() => setActivePageIndex((i) => Math.max(0, i - 1))}
+                    className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 py-1 text-[11px] font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
+                  >
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="ticket-page-next-btn"
+                    disabled={safeIdx >= totalPages - 1}
+                    onClick={() => setActivePageIndex((i) => Math.min(totalPages - 1, i + 1))}
+                    className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 py-1 text-[11px] font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {resolvedPages.map((page, idx) => (
+                    <button
+                      key={page.uri}
+                      type="button"
+                      data-testid={`ticket-page-thumb-${idx}`}
+                      aria-label={`Ver página ${idx + 1}`}
+                      onClick={() => setActivePageIndex(idx)}
+                      className={`h-10 w-10 shrink-0 overflow-hidden rounded-lg border-2 cursor-pointer ${
+                        idx === safeIdx ? "border-[#EA580C]" : "border-[#E5DFD2] opacity-75"
+                      }`}
+                    >
+                      <img
+                        src={page.url}
+                        alt={`Miniatura página ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       <div className="mt-3 space-y-2.5">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

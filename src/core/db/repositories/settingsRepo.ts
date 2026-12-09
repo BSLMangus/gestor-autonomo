@@ -4,6 +4,7 @@ import {
   EmitterProfileInputSchema,
   InstallerActaProfileInputSchema,
   LaborOnlySubModeSchema,
+  PdfColorPaletteIdSchema,
   PricingSettingsInputSchema,
   QuoteDefaultsInputSchema,
   QuoteStructureDefaultsInputSchema,
@@ -25,6 +26,8 @@ import type {
   InstallerActaProfileInput,
   LaborOnlySubMode,
   LlmStrategyOverride,
+  LocalFileBridge,
+  PdfColorPaletteId,
   PendingCameraContext,
   QuoteDefaultsInput,
   QuotePaymentMethod,
@@ -70,6 +73,7 @@ interface RawAppSettingsRow extends Record<string, unknown> {
   default_billing_mode?: string;
   default_labor_submode?: string;
   default_include_materials?: number;
+  pdf_color_palette?: string;
   updated_at_ms: number;
 }
 
@@ -117,10 +121,12 @@ function mapSettingsRow(row: RawAppSettingsRow): AppSettingsRecord {
   }
   const parsedMode = BillingModeSchema.safeParse(row.default_billing_mode);
   const parsedSubMode = LaborOnlySubModeSchema.safeParse(row.default_labor_submode);
+  const parsedPalette = PdfColorPaletteIdSchema.safeParse(row.pdf_color_palette);
   const defaultBillingMode: BillingMode = parsedMode.success ? parsedMode.data : "solo_partidas";
   const defaultLaborSubMode: LaborOnlySubMode = parsedSubMode.success
     ? parsedSubMode.data
     : "por_horas";
+  const pdfColorPalette: PdfColorPaletteId = parsedPalette.success ? parsedPalette.data : "pastel";
   return {
     id: 1,
     emitter_name: row.emitter_name,
@@ -161,6 +167,7 @@ function mapSettingsRow(row: RawAppSettingsRow): AppSettingsRecord {
       row.default_include_materials === undefined
         ? true
         : Number(row.default_include_materials) !== 0,
+    pdf_color_palette: pdfColorPalette,
     updated_at_ms: row.updated_at_ms,
   };
 }
@@ -445,6 +452,95 @@ export class SettingsRepository {
       [JSON.stringify(deduped), now]
     );
     return this.getAppSettings();
+  }
+
+  async updatePdfColorPalette(palette: PdfColorPaletteId): Promise<AppSettingsRecord> {
+    const parsed = PdfColorPaletteIdSchema.parse(palette);
+    const now = Date.now();
+    await this.getAppSettings();
+    await this.executor.run(
+      `UPDATE app_settings SET pdf_color_palette = ?, updated_at_ms = ? WHERE id = 1`,
+      [parsed, now]
+    );
+    return this.getAppSettings();
+  }
+
+  async countExistingDocuments(): Promise<number> {
+    const rows = await this.executor.query<{ total_docs: number }>(
+      `SELECT
+         (SELECT COUNT(*) FROM quotes) +
+         (SELECT COUNT(*) FROM invoices) +
+         (SELECT COUNT(*) FROM actas_puesta_en_marcha) AS total_docs`
+    );
+    return Number(rows[0]?.total_docs ?? 0);
+  }
+
+  async invalidateAllCachedDocumentPdfs(
+    fileBridge?: Pick<LocalFileBridge, "deletePdf">
+  ): Promise<{ quotes: number; invoices: number; actas: number }> {
+    const now = Date.now();
+    const urisToDelete = new Set<string>();
+    let quotesCount = 0;
+    let invoicesCount = 0;
+    let actasCount = 0;
+
+    await this.executor.inTransaction(async (tx) => {
+      const [quoteRows, invoiceRows, actaRows] = await Promise.all([
+        tx.query<{ pdf_uri: string }>(
+          `SELECT pdf_uri FROM quotes WHERE pdf_uri IS NOT NULL`
+        ),
+        tx.query<{ pdf_uri: string }>(
+          `SELECT pdf_uri FROM invoices WHERE pdf_uri IS NOT NULL`
+        ),
+        tx.query<{ pdf_uri: string }>(
+          `SELECT pdf_uri FROM actas_puesta_en_marcha WHERE pdf_uri IS NOT NULL`
+        ),
+      ]);
+
+      for (const r of quoteRows) {
+        if (r.pdf_uri) urisToDelete.add(r.pdf_uri);
+      }
+      for (const r of invoiceRows) {
+        if (r.pdf_uri) urisToDelete.add(r.pdf_uri);
+      }
+      for (const r of actaRows) {
+        if (r.pdf_uri) urisToDelete.add(r.pdf_uri);
+      }
+
+      if (quoteRows.length > 0) {
+        const res = await tx.run(
+          `UPDATE quotes SET pdf_uri = NULL, updated_at_ms = ? WHERE pdf_uri IS NOT NULL`,
+          [now]
+        );
+        quotesCount = Number(res.changes ?? quoteRows.length);
+      }
+      if (invoiceRows.length > 0) {
+        const res = await tx.run(
+          `UPDATE invoices SET pdf_uri = NULL, updated_at_ms = ? WHERE pdf_uri IS NOT NULL`,
+          [now]
+        );
+        invoicesCount = Number(res.changes ?? invoiceRows.length);
+      }
+      if (actaRows.length > 0) {
+        const res = await tx.run(
+          `UPDATE actas_puesta_en_marcha SET pdf_uri = NULL, updated_at_ms = ? WHERE pdf_uri IS NOT NULL`,
+          [now]
+        );
+        actasCount = Number(res.changes ?? actaRows.length);
+      }
+    });
+
+    if (fileBridge && urisToDelete.size > 0) {
+      for (const uri of urisToDelete) {
+        await fileBridge.deletePdf(uri).catch(() => undefined);
+      }
+    }
+
+    return {
+      quotes: quotesCount,
+      invoices: invoicesCount,
+      actas: actasCount,
+    };
   }
 
   async updateEmitterProfile(input: EmitterProfileInput): Promise<AppSettingsRecord> {

@@ -48,6 +48,7 @@ import type {
   PendingDisambiguationSchema,
   PendingGateSchema,
   PendingSlotFillSchema,
+  PdfColorPaletteIdSchema,
   PricingSettingsInputSchema,
   QuickActionSchema,
   QuoteAttachmentSchema,
@@ -80,6 +81,7 @@ import type {
   SpecialistRouteSchema,
   SymmetricBackupEnvelopeSchema,
   SymmetricBackupPlaintextSchema,
+  TicketCaptureSourceSchema,
   TicketVatRateSchema,
   TipoActuacionActaSchema,
   TraceStateSchema,
@@ -118,6 +120,7 @@ export type QuoteLineItemType = z.infer<typeof QuoteLineItemTypeSchema>;
 export type MaterialCategory = z.infer<typeof MaterialCategorySchema>;
 export type QuoteVatRate = z.infer<typeof QuoteVatRateSchema>;
 export type QuoteDurationUnit = z.infer<typeof QuoteDurationUnitSchema>;
+export type PdfColorPaletteId = z.infer<typeof PdfColorPaletteIdSchema>;
 export type QuoteAttachment = z.infer<typeof QuoteAttachmentSchema>;
 export type QuotePaymentMethod = z.infer<typeof QuotePaymentMethodSchema>;
 export type QuotePaymentInstallment = z.infer<typeof QuotePaymentInstallmentSchema>;
@@ -129,6 +132,7 @@ export type TaxObligationStatus = z.infer<typeof TaxObligationStatusSchema>;
 export type TaxObligationStateRow = z.infer<typeof TaxObligationStateRowSchema>;
 export type TaxAlertDismissalRow = z.infer<typeof TaxAlertDismissalRowSchema>;
 export type TicketVatRate = z.infer<typeof TicketVatRateSchema>;
+export type TicketCaptureSource = z.infer<typeof TicketCaptureSourceSchema>;
 export type UiWidgetType = z.infer<typeof UiWidgetTypeSchema>;
 export type PendingGate = z.infer<typeof PendingGateSchema>;
 export type ActionType = z.infer<typeof ActionTypeSchema>;
@@ -162,6 +166,13 @@ export type TraceState = z.infer<typeof TraceStateSchema>;
 
 export type PendingCameraContext = z.infer<typeof PendingCameraContextSchema>;
 export type PendingCameraRestore = z.infer<typeof PendingCameraRestoreSchema>;
+export interface RestoredCaptureEvent {
+  mediaUri: string;
+  mediaUris?: string[];
+  pdfUri?: string | null;
+  engine?: "camera" | "document_scanner";
+  context: PendingCameraContext;
+}
 export type EmitterProfileInput = z.input<typeof EmitterProfileInputSchema>;
 export type TaxSettingsInput = z.infer<typeof TaxSettingsInputSchema>;
 export type PricingSettingsInput = z.infer<typeof PricingSettingsInputSchema>;
@@ -314,6 +325,7 @@ export interface AppSettingsRecord {
   default_billing_mode: BillingMode;
   default_labor_submode: LaborOnlySubMode;
   default_include_materials: boolean;
+  pdf_color_palette: PdfColorPaletteId;
   updated_at_ms: number;
 }
 
@@ -552,15 +564,23 @@ export interface SqliteExecutor {
 
 export interface LocalFileBridge {
   saveTempMedia(bytes: Uint8Array, ext: "jpg" | "png"): Promise<string>;
+  importExternalTempFile(externalUri: string, ext?: "jpg" | "png" | "pdf"): Promise<string>;
   commitMedia(tempUri: string, folder: "tickets" | "sitelogs" | "actas"): Promise<string | null>;
+  commitMediaBatch(tempUris: string[], folder: "tickets" | "sitelogs" | "actas"): Promise<string[]>;
   rollbackCommittedMedia(committedUri: string, restoreTempUri?: string): Promise<void>;
+  rollbackCommittedMediaBatch(
+    committedUris: string[],
+    restoreTempUris?: Array<string | undefined>
+  ): Promise<void>;
   deleteCommittedMedia(uri: string | null): Promise<void>;
+  deleteCommittedMediaBatch(uris: Array<string | null | undefined>): Promise<void>;
   resolveDisplayUrl(uri: string | null): Promise<{ url: string; revoke: () => void } | null>;
   savePdf(bytes: Uint8Array, fileName: string): Promise<string>;
   deletePdf(uri: string | null): Promise<void>;
   toShareableNativeUri(uri: string): Promise<string>;
   readAsFile(uri: string, fileName: string, mimeType: string): Promise<File>;
   deleteIfTemp(uri: string | null): Promise<void>;
+  deleteTempMediaBatch(uris: Array<string | null | undefined>): Promise<void>;
   sweepOrphanTempFiles(activeInterruptUris: Set<string>, maxAgeMs: number): Promise<number>;
 }
 

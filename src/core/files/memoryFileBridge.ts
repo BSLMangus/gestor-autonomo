@@ -1,6 +1,14 @@
 import type { LocalFileBridge } from "../contracts/types";
 import { extractTempTimestampMs, isSeedVirtualUri } from "./fileBridge";
 
+function inferMediaExt(uri: string, explicitExt?: "jpg" | "png" | "pdf"): "jpg" | "png" | "pdf" {
+  if (explicitExt) return explicitExt;
+  const clean = uri.toLowerCase().split("?")[0]?.split("#")[0] ?? "";
+  if (clean.endsWith(".pdf")) return "pdf";
+  if (clean.endsWith(".png")) return "png";
+  return "jpg";
+}
+
 /**
  * Implementación en memoria de LocalFileBridge para Vitest y evals.worker.ts.
  */
@@ -11,6 +19,31 @@ export class MemoryFileBridge implements LocalFileBridge {
     const now = Date.now();
     const uri = `mem://tmp/tmp_${now}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
     this.files.set(uri, { bytes: new Uint8Array(bytes), createdAtMs: now });
+    return uri;
+  }
+
+  async importExternalTempFile(
+    externalUri: string,
+    ext?: "jpg" | "png" | "pdf"
+  ): Promise<string> {
+    if (externalUri.startsWith("mem://tmp/") && this.files.has(externalUri)) {
+      return externalUri;
+    }
+    const resolvedExt = inferMediaExt(externalUri, ext);
+    const existing = this.files.get(externalUri);
+    let bytes: Uint8Array;
+    if (existing) {
+      bytes = new Uint8Array(existing.bytes);
+    } else {
+      const response = await fetch(externalUri);
+      if (!response.ok) {
+        throw new Error(`No se pudo leer el archivo externo (${response.status})`);
+      }
+      bytes = new Uint8Array(await response.arrayBuffer());
+    }
+    const now = Date.now();
+    const uri = `mem://tmp/tmp_${now}_${crypto.randomUUID().slice(0, 8)}.${resolvedExt}`;
+    this.files.set(uri, { bytes, createdAtMs: now });
     return uri;
   }
 
@@ -25,13 +58,42 @@ export class MemoryFileBridge implements LocalFileBridge {
     if (!existing) {
       return null;
     }
-    const ext = tempUri.endsWith(".png") ? "png" : "jpg";
+    const ext = inferMediaExt(tempUri);
     const destUri = `mem://${folder}/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
     this.files.set(destUri, { bytes: existing.bytes, createdAtMs: Date.now() });
     if (tempUri.startsWith("mem://tmp/")) {
       this.files.delete(tempUri);
     }
     return destUri;
+  }
+
+  async commitMediaBatch(
+    tempUris: string[],
+    folder: "tickets" | "sitelogs" | "actas"
+  ): Promise<string[]> {
+    const committed: Array<{ committedUri: string; originalTempUri: string }> = [];
+    try {
+      for (const tempUri of tempUris) {
+        const committedUri = await this.commitMedia(tempUri, folder);
+        if (committedUri === null) {
+          if (!isSeedVirtualUri(tempUri)) {
+            throw new Error(`No se pudo confirmar el archivo temporal: ${tempUri}`);
+          }
+          continue;
+        }
+        committed.push({ committedUri, originalTempUri: tempUri });
+      }
+      return committed.map((item) => item.committedUri);
+    } catch (err) {
+      for (let i = committed.length - 1; i >= 0; i -= 1) {
+        const item = committed[i];
+        if (!item) continue;
+        await this.rollbackCommittedMedia(item.committedUri, item.originalTempUri).catch(
+          () => undefined
+        );
+      }
+      throw err;
+    }
   }
 
   async rollbackCommittedMedia(committedUri: string, restoreTempUri?: string): Promise<void> {
@@ -42,9 +104,27 @@ export class MemoryFileBridge implements LocalFileBridge {
     this.files.delete(committedUri);
   }
 
+  async rollbackCommittedMediaBatch(
+    committedUris: string[],
+    restoreTempUris?: Array<string | undefined>
+  ): Promise<void> {
+    for (let i = 0; i < committedUris.length; i += 1) {
+      const committedUri = committedUris[i];
+      if (!committedUri) continue;
+      await this.rollbackCommittedMedia(committedUri, restoreTempUris?.[i]).catch(() => undefined);
+    }
+  }
+
   async deleteCommittedMedia(uri: string | null): Promise<void> {
     if (!uri || isSeedVirtualUri(uri)) return;
     this.files.delete(uri);
+  }
+
+  async deleteCommittedMediaBatch(uris: Array<string | null | undefined>): Promise<void> {
+    for (const uri of uris) {
+      if (!uri) continue;
+      await this.deleteCommittedMedia(uri).catch(() => undefined);
+    }
   }
 
   async resolveDisplayUrl(
@@ -53,7 +133,12 @@ export class MemoryFileBridge implements LocalFileBridge {
     if (!uri || isSeedVirtualUri(uri)) return null;
     const entry = this.files.get(uri);
     if (!entry) return null;
-    const mime = uri.endsWith(".png") ? "image/png" : "image/jpeg";
+    const lower = uri.toLowerCase();
+    const mime = lower.endsWith(".png")
+      ? "image/png"
+      : lower.endsWith(".pdf")
+        ? "application/pdf"
+        : "image/jpeg";
     const blob = new Blob([new Uint8Array(entry.bytes)], { type: mime });
     if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
       const url = URL.createObjectURL(blob);
@@ -88,6 +173,13 @@ export class MemoryFileBridge implements LocalFileBridge {
   async deleteIfTemp(uri: string | null): Promise<void> {
     if (!uri || !uri.startsWith("mem://tmp/")) return;
     this.files.delete(uri);
+  }
+
+  async deleteTempMediaBatch(uris: Array<string | null | undefined>): Promise<void> {
+    for (const uri of uris) {
+      if (!uri) continue;
+      await this.deleteIfTemp(uri).catch(() => undefined);
+    }
   }
 
   async sweepOrphanTempFiles(activeInterruptUris: Set<string>, maxAgeMs: number): Promise<number> {

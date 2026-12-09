@@ -1,4 +1,5 @@
 import { App as CapacitorApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DemoSeeder } from "./agent/demoSeeder";
 import type { GraphRunner, StorageMode } from "./agent/graphRunner";
@@ -18,15 +19,17 @@ import type {
   LocalAccountRecord,
   LocalFileBridge,
   MemoryCoordinator,
-  PendingCameraContext,
   PendingGate,
   QuickAction,
   RecoveredDraft,
+  RestoredCaptureEvent,
   SqliteExecutor,
+  TicketCaptureSource,
   TurnExecutionResult,
 } from "./core/contracts/types";
 import { ActasRepository } from "./core/db/repositories/actasRepo";
 import { AuthRepository } from "./core/db/repositories/authRepo";
+import { CatalogRepository } from "./core/db/repositories/catalogRepo";
 import { ChatRepository } from "./core/db/repositories/chatRepo";
 import { ClientsRepository } from "./core/db/repositories/clientsRepo";
 import { InvoicesRepository } from "./core/db/repositories/invoicesRepo";
@@ -44,8 +47,16 @@ import {
   syncTaxLocalNotifications,
 } from "./core/fiscal/taxLocalNotifications";
 import type { CameraAdapter } from "./core/hardware/cameraAdapter";
+import type { DocumentScannerService } from "./core/hardware/documentScannerService";
 import type { VoiceInputAdapter } from "./core/hardware/voiceAdapter";
-import { BACK_PRIORITY, getRouteTitle, useAppRouter, type AppRoute } from "./core/navigation/routes";
+import {
+  BACK_PRIORITY,
+  getRouteTitle,
+  parseHashToRoute,
+  routeToHash,
+  useAppRouter,
+  type AppRoute,
+} from "./core/navigation/routes";
 import type { OcrPort, PdfPort, WatermarkPort } from "./core/ports/mediaPorts";
 import { sanitizeQuoteItemDescription } from "./core/text/quoteDescriptionSanitizer";
 import { ApkUpdaterService, type AvailableUpdateInfo } from "./core/updates/apkUpdaterService";
@@ -72,6 +83,7 @@ import {
   DocumentPreviewModal,
   type DocumentPreviewRequest,
 } from "./features/pdf/DocumentPreviewModal";
+import { analyzeDocumentsForCatalog } from "./features/pricing/documentImportPipeline";
 import { PricingCatalogView } from "./features/pricing/PricingCatalogView";
 import { MaterialsCatalogView } from "./features/materials/MaterialsCatalogView";
 import { QuoteDetailView } from "./features/quotes/QuoteDetailView";
@@ -102,6 +114,7 @@ export interface AppRuntime {
   watermarkPort: WatermarkPort;
   documentOpener: DocumentOpenerService;
   cameraAdapter: CameraAdapter;
+  documentScannerService?: DocumentScannerService;
   voiceAdapter: VoiceInputAdapter;
   siteLogService: SiteLogService;
   graphRunner: GraphRunner;
@@ -109,13 +122,8 @@ export interface AppRuntime {
   storageMode: StorageMode;
   initialStorageError: string | null;
   initialRecoveredDrafts: RecoveredDraft[];
-  consumePendingCameraRestores?: () => Array<{
-    mediaUri: string;
-    context: PendingCameraContext;
-  }>;
-  onCameraRestoredSubscribe?: (
-    cb: (event: { mediaUri: string; context: PendingCameraContext }) => void
-  ) => () => void;
+  consumePendingCameraRestores?: () => RestoredCaptureEvent[];
+  onCameraRestoredSubscribe?: (cb: (event: RestoredCaptureEvent) => void) => () => void;
 }
 
 interface ToastNotification {
@@ -192,6 +200,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     pdfPort,
     documentOpener,
     cameraAdapter,
+    documentScannerService,
     voiceAdapter,
     siteLogService,
     graphRunner,
@@ -209,10 +218,11 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const lastUpdateCheckAtRef = useRef<number>(0);
 
-  const { route, navigate, goBack, registerBackHandler } = useAppRouter({ name: "home" });
+  const { route, navigate, goBack, canGoBack, registerBackHandler } = useAppRouter({ name: "home" });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [voiceOverlayOpen, setVoiceOverlayOpen] = useState(false);
-  const [pendingCameraMediaUri, setPendingCameraMediaUri] = useState<string | null>(null);
+  const [cameraChoiceOpen, setCameraChoiceOpen] = useState(false);
+  const [restoredOnboardingImportUris, setRestoredOnboardingImportUris] = useState<string[]>([]);
 
   const [threads, setThreads] = useState<ChatThreadRecord[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
@@ -424,7 +434,8 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   const handleLogout = useCallback(async () => {
     setDrawerOpen(false);
     setVoiceOverlayOpen(false);
-    setPendingCameraMediaUri(null);
+    setCameraChoiceOpen(false);
+    setRestoredOnboardingImportUris([]);
     setProtagonistOverlay(null);
     setOverlayError(null);
     setDocPreviewRequest(null);
@@ -617,8 +628,29 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     [chatRepo, graphRunner, loadThreadsAndActive, openOverlayFromTurnResult, navigate]
   );
 
-  const handleScanTicketWithUri = useCallback(
-    async (mediaUri: string, preferredThreadId?: string | null, preferredJobId?: string | null) => {
+  const handleOpenDocumentImport = useCallback(
+    (draft: DocumentImportReviewDraft, currentHourlyRateCents: number) => {
+      setOverlayError(null);
+      setProtagonistOverlay({
+        kind: "document_import",
+        badge: "Importador IA Offline",
+        title: "Revisar tarifas y partidas extraídas",
+        draft,
+        currentHourlyRateCents,
+      });
+    },
+    []
+  );
+
+  const handleScanTicketWithUris = useCallback(
+    async (
+      mediaUris: string[],
+      preferredThreadId?: string | null,
+      preferredJobId?: string | null,
+      captureSource?: TicketCaptureSource
+    ) => {
+      const cleanUris = mediaUris.filter((u) => Boolean(u));
+      if (cleanUris.length === 0) return;
       setUiError(null);
       setIsSubmitting(true);
       try {
@@ -637,7 +669,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
           client_turn_id: `turn_${crypto.randomUUID().slice(0, 10)}`,
           text: "",
           action_type: "scan_ticket",
-          raw_media_uri: mediaUri,
+          raw_media_uri: cleanUris[0],
+          raw_media_uris: cleanUris,
+          capture_source: captureSource ?? "document_scanner",
           media_kind: "ticket_photo",
           session_context: {
             active_job_id: preferredJobId ?? activeThread?.active_job_id ?? null,
@@ -656,22 +690,133 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     [chatRepo, graphRunner, activeThread, loadThreadsAndActive, openOverlayFromTurnResult]
   );
 
+  const handleScanTicketDocument = useCallback(
+    async (
+      source: "scan_ticket" | "fiscal_scan_ticket" | "chat",
+      preferredJobId?: string | null
+    ) => {
+      setUiError(null);
+      const effectiveJobId = preferredJobId ?? activeThread?.active_job_id ?? null;
+      if (documentScannerService) {
+        const res = await documentScannerService.scanDocument({
+          source,
+          threadId: activeThreadIdRef.current,
+          activeJobId: effectiveJobId,
+          returnRouteHash: routeToHash(route),
+          pageLimit: 5,
+          galleryImportAllowed: true,
+          resultFormats: "JPEG",
+          scannerMode: "FULL",
+        });
+        if (res.status === "cancelled") return;
+        if (res.status === "permission_denied") {
+          setUiError(
+            "Permiso de cámara o galería denegado. Revisa los permisos de Gestor Autónomo en Ajustes."
+          );
+          return;
+        }
+        if (res.status === "error") {
+          setUiError(res.reason);
+          return;
+        }
+        if (res.usedFallback && Capacitor.isNativePlatform()) {
+          showCleanToast({
+            message:
+              "Escáner documental no disponible ahora; captura realizada con cámara estándar.",
+          });
+        }
+        const captureSource: TicketCaptureSource =
+          res.engine === "document_scanner" ? "document_scanner" : "camera";
+        await handleScanTicketWithUris(
+          res.media_uris,
+          activeThreadIdRef.current,
+          effectiveJobId,
+          captureSource
+        );
+        return;
+      }
+
+      const capture: CameraCaptureResult = await cameraAdapter.captureOrPick(
+        source,
+        activeThreadIdRef.current,
+        effectiveJobId,
+        null,
+        routeToHash(route)
+      );
+      if (capture.status === "cancelled") return;
+      if (capture.status === "permission_denied") {
+        setUiError(
+          "Permiso de cámara o galería denegado. Revisa los permisos de Gestor Autónomo en Ajustes."
+        );
+        return;
+      }
+      if (capture.status === "error") {
+        setUiError(capture.reason);
+        return;
+      }
+      await handleScanTicketWithUris(
+        [capture.media_uri],
+        activeThreadIdRef.current,
+        effectiveJobId,
+        "camera"
+      );
+    },
+    [
+      documentScannerService,
+      cameraAdapter,
+      activeThread,
+      route,
+      showCleanToast,
+      handleScanTicketWithUris,
+    ]
+  );
+
+  const handleCaptureSiteLogPhoto = useCallback(async () => {
+    setUiError(null);
+    const effectiveJobId = activeThread?.active_job_id ?? null;
+    const capture: CameraCaptureResult = await cameraAdapter.captureOrPick(
+      "site_log",
+      activeThreadIdRef.current,
+      effectiveJobId,
+      null,
+      routeToHash(route)
+    );
+    if (capture.status === "cancelled") return;
+    if (capture.status === "permission_denied") {
+      setUiError(
+        "Permiso de cámara o galería denegado. Revisa los permisos de Gestor Autónomo en Ajustes."
+      );
+      return;
+    }
+    if (capture.status === "error") {
+      setUiError(capture.reason);
+      return;
+    }
+    openDirectSiteLogWidget(capture.media_uri, effectiveJobId);
+  }, [cameraAdapter, activeThread, route, openDirectSiteLogWidget]);
+
   const handleRestoredCameraEvent = useCallback(
-    async ({ mediaUri, context }: { mediaUri: string; context: PendingCameraContext }) => {
-      if (context.source === "global_camera") {
-        setPendingCameraMediaUri(mediaUri);
-        return;
+    async (ev: RestoredCaptureEvent) => {
+      const { mediaUri, context } = ev;
+      const allUris = (ev.mediaUris && ev.mediaUris.length > 0 ? ev.mediaUris : [mediaUri]).filter(
+        Boolean
+      );
+
+      if (context.return_route_hash) {
+        navigate(parseHashToRoute(context.return_route_hash), { replace: true });
       }
+
       if (context.source === "site_log") {
-        openDirectSiteLogWidget(mediaUri, context.active_job_id);
+        openDirectSiteLogWidget(allUris[0] ?? mediaUri, context.active_job_id);
         return;
       }
+
       if (context.source === "acta_photo" && context.acta_id) {
         try {
           const repo = new ActasRepository(executor, memoryCoordinator);
           const loaded = await repo.getById(context.acta_id);
           if (loaded && loaded.data.fotos.length < 4) {
-            const committed = await fileBridge.commitMedia(mediaUri, "actas");
+            const committed = await fileBridge.commitMedia(allUris[0] ?? mediaUri, "actas");
             if (committed) {
               const nextFotos = [
                 ...loaded.data.fotos,
@@ -688,7 +833,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
               setRefreshTick((t) => t + 1);
             }
           } else {
-            await fileBridge.deleteIfTemp(mediaUri).catch(() => undefined);
+            await fileBridge.deleteTempMediaBatch(allUris).catch(() => undefined);
           }
           navigate({ name: "acta_detail", actaId: context.acta_id });
         } catch (err) {
@@ -696,11 +841,89 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         }
         return;
       }
-      if (context.source === "scan_ticket" || context.source === "chat") {
-        await handleScanTicketWithUri(mediaUri, context.thread_id, context.active_job_id);
+
+      if (context.source === "pricing_import") {
+        try {
+          const files: File[] = [];
+          for (let idx = 0; idx < allUris.length; idx += 1) {
+            const uri = allUris[idx];
+            if (!uri) continue;
+            const isPdf = uri.toLowerCase().endsWith(".pdf");
+            const file = await fileBridge.readAsFile(
+              uri,
+              isPdf ? `documento_pag_${idx + 1}.pdf` : `documento_pag_${idx + 1}.jpg`,
+              isPdf ? "application/pdf" : "image/jpeg"
+            );
+            files.push(file);
+          }
+          if (files.length > 0) {
+            const [appSettings, catalogRes] = await Promise.all([
+              settingsRepo.getAppSettings(),
+              new CatalogRepository(executor).listPaginated({
+                includeInactive: true,
+                limit: 100,
+                offset: 0,
+              }),
+            ]);
+            const draft = await analyzeDocumentsForCatalog({
+              files,
+              ocrPort,
+              currentHourlyRateCents: appSettings.hourly_rate_cents,
+              existingCatalog: catalogRes.items,
+            });
+            navigate({ name: "pricing" });
+            handleOpenDocumentImport(draft, appSettings.hourly_rate_cents);
+          }
+        } catch (err) {
+          setUiError(err instanceof Error ? err.message : String(err));
+        } finally {
+          await fileBridge.deleteTempMediaBatch(allUris).catch(() => undefined);
+        }
+        return;
+      }
+
+      if (context.source === "onboarding_import") {
+        setRestoredOnboardingImportUris(allUris);
+        return;
+      }
+
+      if (context.source === "quote_attachment") {
+        await fileBridge.deleteTempMediaBatch(allUris).catch(() => undefined);
+        showCleanToast({
+          message:
+            "El proceso se reinició durante el escaneo y el borrador efímero del presupuesto no estaba guardado. Vuelve a escanear el anexo desde el presupuesto.",
+        });
+        return;
+      }
+
+      if (
+        context.source === "scan_ticket" ||
+        context.source === "fiscal_scan_ticket" ||
+        context.source === "chat" ||
+        context.source === "global_camera"
+      ) {
+        const captureSource: TicketCaptureSource =
+          ev.engine === "document_scanner" ? "document_scanner" : "camera";
+        await handleScanTicketWithUris(
+          allUris,
+          context.thread_id,
+          context.active_job_id,
+          captureSource
+        );
       }
     },
-    [openDirectSiteLogWidget, handleScanTicketWithUri, executor, memoryCoordinator, fileBridge, navigate]
+    [
+      navigate,
+      openDirectSiteLogWidget,
+      executor,
+      memoryCoordinator,
+      fileBridge,
+      settingsRepo,
+      ocrPort,
+      handleOpenDocumentImport,
+      showCleanToast,
+      handleScanTicketWithUris,
+    ]
   );
 
   // Consome restauraciones tempranas de Process Death y suscribe futuras
@@ -715,26 +938,10 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     });
   }, [runtime, handleRestoredCameraEvent]);
 
-  const handleGlobalCameraTrigger = useCallback(async () => {
+  const handleGlobalCameraTrigger = useCallback(() => {
     setUiError(null);
-    const capture: CameraCaptureResult = await cameraAdapter.captureOrPick(
-      "global_camera",
-      activeThreadIdRef.current,
-      activeThread?.active_job_id ?? null
-    );
-    if (capture.status === "cancelled") return;
-    if (capture.status === "permission_denied") {
-      setUiError(
-        "Permiso de cámara o galería denegado. Revisa los permisos de Gestor Autónomo en Ajustes."
-      );
-      return;
-    }
-    if (capture.status === "error") {
-      setUiError(capture.reason);
-      return;
-    }
-    setPendingCameraMediaUri(capture.media_uri);
-  }, [cameraAdapter, activeThread]);
+    setCameraChoiceOpen(true);
+  }, []);
 
   const handleSendText = async (text: string) => {
     await runTurnAndOpenOverlay({
@@ -1275,14 +1482,12 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   }, [voiceOverlayOpen, registerBackHandler, voiceAdapter]);
 
   useEffect(() => {
-    if (!pendingCameraMediaUri) return;
+    if (!cameraChoiceOpen) return;
     return registerBackHandler(BACK_PRIORITY.CAMERA_SHEET, () => {
-      const uri = pendingCameraMediaUri;
-      setPendingCameraMediaUri(null);
-      void fileBridge.deleteIfTemp(uri).catch(() => undefined);
+      setCameraChoiceOpen(false);
       return true;
     });
-  }, [pendingCameraMediaUri, registerBackHandler, fileBridge]);
+  }, [cameraChoiceOpen, registerBackHandler]);
 
   useEffect(() => {
     if (!protagonistOverlay) return;
@@ -1306,12 +1511,19 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     pdfPort,
     documentOpener,
     cameraAdapter,
+    documentScannerService,
     siteLogService,
     voiceAdapter,
     inferenceAdapter,
     registerBackHandler,
     onCapturePhoto: async (source, activeJobId) =>
-      cameraAdapter.captureOrPick(source, activeThreadIdRef.current, activeJobId),
+      cameraAdapter.captureOrPick(
+        source,
+        activeThreadIdRef.current,
+        activeJobId,
+        null,
+        routeToHash(route)
+      ),
     onOpenDocumentPreview: (req) => setDocPreviewRequest(req),
     onDataMutated: async () => {
       setRefreshTick((t) => t + 1);
@@ -1364,20 +1576,6 @@ export function App({ runtime }: { runtime: AppRuntime }) {
 
   const headerTitle =
     route.name === "chat" && activeThread ? activeDisplayTitle : getRouteTitle(route);
-
-  const handleOpenDocumentImport = (
-    draft: DocumentImportReviewDraft,
-    currentHourlyRateCents: number
-  ) => {
-    setOverlayError(null);
-    setProtagonistOverlay({
-      kind: "document_import",
-      badge: "Importador IA Offline",
-      title: "Revisar tarifas y partidas extraídas",
-      draft,
-      currentHourlyRateCents,
-    });
-  };
 
   const handleConfirmDeleteThread = useCallback(async () => {
     if (!threadPendingDelete) return;
@@ -1471,6 +1669,10 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             account={activeAccount}
             executor={executor}
             ocrPort={ocrPort}
+            documentScannerService={documentScannerService}
+            fileBridge={fileBridge}
+            restoredScanUris={restoredOnboardingImportUris}
+            onConsumeRestoredScanUris={() => setRestoredOnboardingImportUris([])}
             onFinished={async () => {
               const fresh = await authRepo.getActiveAccount();
               setActiveAccount(fresh);
@@ -1488,10 +1690,12 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         currentRoute={route}
         headerTitle={headerTitle}
         isSubmitting={isSubmitting}
+        canGoBack={canGoBack}
         onOpenDrawer={() => setDrawerOpen(true)}
         onNavigateHome={() => navigate({ name: "home" })}
         onOpenVoice={() => setVoiceOverlayOpen(true)}
-        onTriggerCamera={() => void handleGlobalCameraTrigger()}
+        onTriggerCamera={handleGlobalCameraTrigger}
+        onNavigateBack={() => void goBack()}
         banners={
           <>
             {visibleUpdateBanner && <div className="bg-surface px-4 pt-2">{visibleUpdateBanner}</div>}
@@ -1902,6 +2106,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
               })
             }
             onQuickManualTicket={handleQuickManualTicket}
+            onScanTicket={() => handleScanTicketDocument("fiscal_scan_ticket")}
             onOpenInvoice={(iid) => navigate({ name: "invoice_detail", invoiceId: iid })}
             onPreviewInvoice={(iid) => void openInvoicePreview(iid)}
             onOpenTicket={(tid) => navigate({ name: "ticket_detail", ticketId: tid })}
@@ -1923,6 +2128,8 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             refreshTick={refreshTick}
             voiceAdapter={voiceAdapter}
             inferenceAdapter={inferenceAdapter}
+            documentScannerService={documentScannerService}
+            fileBridge={fileBridge}
             registerBackHandler={registerBackHandler}
             onOpenDocumentImport={handleOpenDocumentImport}
             onDataChanged={async () => {
@@ -1969,6 +2176,8 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             onReopenOnboarding={handleReopenOnboarding}
             onLogout={handleLogout}
             apkUpdaterService={apkUpdaterService}
+            documentScannerService={documentScannerService}
+            fileBridge={fileBridge}
             onUpdateFound={(upd) => {
               setAvailableUpdate(upd);
               setUpdateDismissed(false);
@@ -2034,21 +2243,17 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       />
 
       <GlobalCameraChoiceSheet
-        mediaUri={pendingCameraMediaUri}
-        fileBridge={fileBridge}
+        open={cameraChoiceOpen}
         isSubmitting={isSubmitting}
-        onChooseTicket={async (mediaUri) => {
-          setPendingCameraMediaUri(null);
-          await handleScanTicketWithUri(mediaUri);
+        onChooseScanDocument={async () => {
+          setCameraChoiceOpen(false);
+          await handleScanTicketDocument("scan_ticket");
         }}
-        onChooseSiteLog={(mediaUri) => {
-          setPendingCameraMediaUri(null);
-          openDirectSiteLogWidget(mediaUri, activeThread?.active_job_id ?? null);
+        onChooseSitePhoto={async () => {
+          setCameraChoiceOpen(false);
+          await handleCaptureSiteLogPhoto();
         }}
-        onCancel={async (mediaUri) => {
-          setPendingCameraMediaUri(null);
-          await fileBridge.deleteIfTemp(mediaUri).catch(() => undefined);
-        }}
+        onClose={() => setCameraChoiceOpen(false)}
       />
 
       <GenerativeWidgetOverlay

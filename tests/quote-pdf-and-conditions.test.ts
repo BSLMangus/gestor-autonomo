@@ -370,6 +370,7 @@ describe("Diseño PDF de Presupuesto (buildQuoteDocDefinition)", () => {
     const docDef = buildQuoteDocDefinition(makeBasePdfInput()) as {
       pageSize: string;
       pageMargins: [number, number, number, number];
+      footer: (currentPage: number, pageCount: number) => Record<string, unknown>;
       content: Array<Record<string, unknown>>;
     };
 
@@ -479,14 +480,14 @@ describe("Diseño PDF de Presupuesto (buildQuoteDocDefinition)", () => {
       expect(sCell.color).toBe("#000000");
     }
 
-    // 5: Bloque de cierre indivisible (unbreakable: true) con orden estricto de los 5 sub-bloques
+    // 5: Bloque de cierre indivisible (unbreakable: true) con orden estricto de los 4 sub-bloques
     expect(content).toHaveLength(6);
     const closingBlock = content[5] as {
       stack: Array<Record<string, unknown>>;
       unbreakable?: boolean;
     };
     expect(closingBlock.unbreakable).toBe(true);
-    expect(closingBlock.stack).toHaveLength(5);
+    expect(closingBlock.stack).toHaveLength(4);
 
     // (1) Notas técnicas y certificaciones (9pt, #374151)
     const notesBlock = closingBlock.stack[0] as { stack: Array<Record<string, unknown>> };
@@ -544,9 +545,9 @@ describe("Diseño PDF de Presupuesto (buildQuoteDocDefinition)", () => {
     expect(ibanText).toContain("ES91 2100 0418 4502 0005 1332");
     expect(ibanText).toContain("CaixaBank");
 
-    // (5) Pie de página (8pt, #94A3B8, centrado, "Documento generado con Gestor Autónomo")
-    const footerBlock = closingBlock.stack[4] as Record<string, unknown>;
-    expect(footerBlock.text).toBe("Documento generado con Gestor Autónomo");
+    // (5) Pie de página nativo (8pt, #94A3B8, centrado, "Generado con Gestor Autónomo")
+    const footerBlock = docDef.footer(1, 1);
+    expect(footerBlock.text).toBe("Generado con Gestor Autónomo");
     expect(footerBlock.fontSize).toBe(8);
     expect(footerBlock.color).toBe("#94A3B8");
     expect(footerBlock.alignment).toBe("center");
@@ -585,7 +586,10 @@ describe("Diseño PDF de Presupuesto (buildQuoteDocDefinition)", () => {
         notes: "",
         attachments: [],
       })
-    ) as { content: Array<Record<string, unknown>> };
+    ) as {
+      footer: (currentPage: number, pageCount: number) => Record<string, unknown>;
+      content: Array<Record<string, unknown>>;
+    };
 
     const allText = collectStrings(docDef.content).join(" ");
     // Sin logo -> bloque izquierdo de cabecera tiene text vacío y sin image
@@ -610,14 +614,14 @@ describe("Diseño PDF de Presupuesto (buildQuoteDocDefinition)", () => {
     expect(allText).toContain("Presupuesto válido durante 15 días.");
     // IBAN omitido
     expect(allText).not.toContain("Cuenta corriente / IBAN:");
-    // Bloque de cierre sigue siendo unbreakable con el footer actualizado al final
+    // Bloque de cierre sigue siendo unbreakable y el pie nativo aparece en docDef.footer
     const closingBlock = docDef.content[docDef.content.length - 1] as {
       stack: Array<Record<string, unknown>>;
       unbreakable?: boolean;
     };
     expect(closingBlock.unbreakable).toBe(true);
-    const footerBlock = closingBlock.stack[closingBlock.stack.length - 1]!;
-    expect(footerBlock.text).toBe("Documento generado con Gestor Autónomo");
+    const footerBlock = docDef.footer(1, 1);
+    expect(footerBlock.text).toBe("Generado con Gestor Autónomo");
   });
 
   it("omite franja IBAN cuando showIban es false aunque exista IBAN", () => {

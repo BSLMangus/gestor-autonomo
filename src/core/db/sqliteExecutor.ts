@@ -462,6 +462,11 @@ export async function initializeSchema(executor: SqliteExecutor): Promise<void> 
         `ALTER TABLE app_settings ADD COLUMN default_include_materials INTEGER NOT NULL DEFAULT 1 CHECK (default_include_materials IN (0, 1));`
       );
     }
+    if (!cols.some((c) => c.name === "pdf_color_palette")) {
+      await executor.run(
+        `ALTER TABLE app_settings ADD COLUMN pdf_color_palette TEXT NOT NULL DEFAULT 'pastel' CHECK (pdf_color_palette IN ('pastel', 'classic_navy', 'terracotta', 'forest', 'amber_slate', 'graphite'));`
+      );
+    }
   }
 
   const catalogCols = await executor.query<{ name: string }>(`PRAGMA table_info(catalog_items)`);
@@ -586,6 +591,20 @@ export async function initializeSchema(executor: SqliteExecutor): Promise<void> 
     if (!quoteItemCols.some((c) => c.name === "item_type")) {
       await executor.run(
         `ALTER TABLE quote_items ADD COLUMN item_type TEXT NOT NULL DEFAULT 'service' CHECK (item_type IN ('service', 'material'));`
+      );
+    }
+  }
+
+  const ticketCols = await executor.query<{ name: string }>(`PRAGMA table_info(expense_tickets)`);
+  if (ticketCols.length > 0) {
+    if (!ticketCols.some((c) => c.name === "attachment_pages_json")) {
+      await executor.run(
+        `ALTER TABLE expense_tickets ADD COLUMN attachment_pages_json TEXT NOT NULL DEFAULT '[]';`
+      );
+    }
+    if (!ticketCols.some((c) => c.name === "capture_source")) {
+      await executor.run(
+        `ALTER TABLE expense_tickets ADD COLUMN capture_source TEXT NOT NULL DEFAULT 'camera' CHECK (capture_source IN ('camera', 'document_scanner', 'manual'));`
       );
     }
   }

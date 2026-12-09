@@ -13,7 +13,12 @@ import { DemoSeeder } from "./agent/demoSeeder";
 import { GraphRunner, type StorageMode } from "./agent/graphRunner";
 import { LocalInferenceAdapterImpl } from "./agent/inference/localInferenceAdapter";
 import App, { type AppRuntime } from "./App";
-import type { LocalFileBridge, PendingCameraContext, SqliteExecutor } from "./core/contracts/types";
+import type {
+  LocalFileBridge,
+  PendingCameraContext,
+  RestoredCaptureEvent,
+  SqliteExecutor,
+} from "./core/contracts/types";
 import { InMemorySqliteExecutor } from "./core/db/memorySqliteExecutor";
 import { NativeCapacitorSqliteExecutor } from "./core/db/nativeCapacitorExecutor";
 import { SettingsRepository } from "./core/db/repositories/settingsRepo";
@@ -25,6 +30,10 @@ import { MemoryFileBridge } from "./core/files/memoryFileBridge";
 import { NativeFileBridge } from "./core/files/nativeFileBridge";
 import { WebOpfsFileBridge } from "./core/files/webOpfsFileBridge";
 import { CameraAdapter } from "./core/hardware/cameraAdapter";
+import {
+  DocumentScannerService,
+  type NativeRestoredScanPayload,
+} from "./core/hardware/documentScannerService";
 import {
   CapacitorVoiceInputAdapter,
   WebVoiceInputAdapter,
@@ -48,9 +57,41 @@ async function collectProtectedMediaUris(executor: SqliteExecutor): Promise<Set<
     );
     for (const r of draftRows) {
       try {
-        const parsed = JSON.parse(r.widget_json) as { widget_payload?: { media_uri?: string | null } };
-        if (parsed.widget_payload?.media_uri) {
-          uris.add(parsed.widget_payload.media_uri);
+        const parsed = JSON.parse(r.widget_json) as {
+          widget_payload?: {
+            media_uri?: string | null;
+            media_uris?: unknown;
+            attachment_pages?: unknown;
+            pdf_uri?: string | null;
+          };
+        };
+        const wp = parsed.widget_payload;
+        if (wp) {
+          if (typeof wp.media_uri === "string" && wp.media_uri) {
+            uris.add(wp.media_uri);
+          }
+          if (typeof wp.pdf_uri === "string" && wp.pdf_uri) {
+            uris.add(wp.pdf_uri);
+          }
+          if (Array.isArray(wp.media_uris)) {
+            for (const item of wp.media_uris) {
+              if (typeof item === "string" && item) uris.add(item);
+            }
+          }
+          if (Array.isArray(wp.attachment_pages)) {
+            for (const item of wp.attachment_pages) {
+              if (typeof item === "string" && item) {
+                uris.add(item);
+              } else if (
+                item &&
+                typeof item === "object" &&
+                typeof (item as { uri?: unknown }).uri === "string"
+              ) {
+                const pageUri = (item as { uri: string }).uri;
+                if (pageUri) uris.add(pageUri);
+              }
+            }
+          }
         }
       } catch {
         // ignore invalid draft json
@@ -141,6 +182,12 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
   const actasRepo = new ActasRepository(executor, memoryCoordinator);
   const documentOpener = new DocumentOpenerService(fileBridge, quotesRepo, invoicesRepo, actasRepo);
   const cameraAdapter = new CameraAdapter(fileBridge, settingsRepo);
+  const documentScannerService = new DocumentScannerService(
+    fileBridge,
+    settingsRepo,
+    cameraAdapter,
+    memoryCoordinator
+  );
   const voiceAdapter = isNative ? new CapacitorVoiceInputAdapter() : new WebVoiceInputAdapter();
 
   const bootResult = await graphRunner.bootstrapStorage();
@@ -152,6 +199,7 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
 
   // Carga silenciosa en segundo plano del LLM local nativo (Apple Intelligence en iOS / descarga única por RAM en Android)
   if (isNative) {
+    void documentScannerService.warmupScannerModuleInBackground();
     capacitorLlmAdapter
       .initializeFromConfig(settingsRepo)
       .then((ready) => {
@@ -180,31 +228,103 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
       });
   }
 
-  // Escucha Android Process Death (appRestoredResult tras Camera.getPhoto)
-  const pendingCameraRestores: Array<{ mediaUri: string; context: PendingCameraContext }> = [];
-  const restoredListeners = new Set<
-    (ev: { mediaUri: string; context: PendingCameraContext }) => void
-  >();
+  // Escucha Android Process Death (appRestoredResult tras Camera.getPhoto y DocumentScanner ML Kit)
+  const PENDING_CAMERA_CONTEXT_MAX_AGE_MS = 30 * 60 * 1000;
+  const pendingCameraRestores: RestoredCaptureEvent[] = [];
+  const restoredListeners = new Set<(ev: RestoredCaptureEvent) => void>();
+  const handledScanRestoreTimestamps = new Set<number>();
+
+  const dispatchRestoredCapture = (restoredEvent: RestoredCaptureEvent) => {
+    if (restoredListeners.size === 0) {
+      pendingCameraRestores.push(restoredEvent);
+      return;
+    }
+    for (const cb of restoredListeners) {
+      cb(restoredEvent);
+    }
+  };
+
+  const consumeValidPendingCameraContext = async (): Promise<PendingCameraContext | null> => {
+    const pendingCtx = (await settingsRepo.getAppSettings()).pending_camera_context;
+    await settingsRepo.setPendingCameraContext(null);
+    if (!pendingCtx) return null;
+    if (Date.now() - pendingCtx.started_at_ms > PENDING_CAMERA_CONTEXT_MAX_AGE_MS) {
+      return null;
+    }
+    return pendingCtx;
+  };
+
+  const handleRestoredDocumentScan = async (payload: NativeRestoredScanPayload) => {
+    if (handledScanRestoreTimestamps.has(payload.restoredAtMs)) {
+      return;
+    }
+    handledScanRestoreTimestamps.add(payload.restoredAtMs);
+
+    if (payload.status !== "ok") {
+      await settingsRepo.setPendingCameraContext(null).catch(() => undefined);
+      return;
+    }
+
+    const pendingCtx = await consumeValidPendingCameraContext();
+    if (!pendingCtx) {
+      return;
+    }
+
+    try {
+      const ingested = await documentScannerService.ingestRestoredScanPayload(payload);
+      if (ingested.status !== "ok") {
+        return;
+      }
+      const firstMediaUri = ingested.mediaUris[0];
+      if (!firstMediaUri) {
+        return;
+      }
+      dispatchRestoredCapture({
+        mediaUri: firstMediaUri,
+        mediaUris: ingested.mediaUris,
+        pdfUri: ingested.pdfUri,
+        engine: "document_scanner",
+        context: pendingCtx,
+      });
+    } catch {
+      // ignore broken restore payload
+    }
+  };
+
   if (isNative) {
     void CapacitorApp.addListener("appRestoredResult", async (event) => {
       if (event.pluginId !== "Camera" || !event.success || !event.data) return;
-      const pendingCtx = (await settingsRepo.getAppSettings()).pending_camera_context;
-      await settingsRepo.setPendingCameraContext(null);
+      const pendingCtx = await consumeValidPendingCameraContext();
       if (!pendingCtx) return;
       try {
         const mediaUri = await cameraAdapter.ingestRestoredPhoto(event.data as Photo);
-        const restoredEvent = { mediaUri, context: pendingCtx };
-        if (restoredListeners.size === 0) {
-          pendingCameraRestores.push(restoredEvent);
-          return;
-        }
-        for (const cb of restoredListeners) {
-          cb(restoredEvent);
-        }
+        dispatchRestoredCapture({
+          mediaUri,
+          mediaUris: [mediaUri],
+          engine: "camera",
+          context: pendingCtx,
+        });
       } catch {
         // ignore broken restore payload
       }
     });
+
+    documentScannerService.addRestoredScanListener((payload) => {
+      void handleRestoredDocumentScan(payload);
+    });
+
+    const pendingScan = await documentScannerService.consumePendingScanResult();
+    if (pendingScan) {
+      await handleRestoredDocumentScan(pendingScan);
+    } else {
+      const existingPendingCtx = (await settingsRepo.getAppSettings()).pending_camera_context;
+      if (
+        existingPendingCtx &&
+        Date.now() - existingPendingCtx.started_at_ms > PENDING_CAMERA_CONTEXT_MAX_AGE_MS
+      ) {
+        await settingsRepo.setPendingCameraContext(null).catch(() => undefined);
+      }
+    }
   }
 
   return {
@@ -219,6 +339,7 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
     watermarkPort,
     documentOpener,
     cameraAdapter,
+    documentScannerService,
     voiceAdapter,
     siteLogService,
     graphRunner,

@@ -13,6 +13,14 @@ interface FileWorkerResponse {
   message?: string;
 }
 
+function inferMediaExt(uri: string, explicitExt?: "jpg" | "png" | "pdf"): "jpg" | "png" | "pdf" {
+  if (explicitExt) return explicitExt;
+  const clean = uri.toLowerCase().split("?")[0]?.split("#")[0] ?? "";
+  if (clean.endsWith(".pdf")) return "pdf";
+  if (clean.endsWith(".png")) return "png";
+  return "jpg";
+}
+
 export class WebOpfsFileBridge implements LocalFileBridge {
   private readonly worker: Worker;
   private nextId = 1;
@@ -65,6 +73,41 @@ export class WebOpfsFileBridge implements LocalFileBridge {
     }
   }
 
+  async importExternalTempFile(
+    externalUri: string,
+    ext?: "jpg" | "png" | "pdf"
+  ): Promise<string> {
+    if (externalUri.startsWith("opfs://tmp/")) {
+      try {
+        await this.call({ op: "read", relPath: externalUri });
+        return externalUri;
+      } catch {
+        // Si no existe en OPFS temporal, continuamos importándolo
+      }
+    }
+    const resolvedExt = inferMediaExt(externalUri, ext);
+    const name = `tmp_${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${resolvedExt}`;
+    const relPath = `tmp/${name}`;
+    try {
+      if (externalUri.startsWith("opfs://")) {
+        await this.call({ op: "copy", srcPath: externalUri, destPath: relPath });
+        return `opfs://${relPath}`;
+      }
+      const response = await fetch(externalUri);
+      if (!response.ok) {
+        throw new Error(`No se pudo leer el archivo externo (${response.status})`);
+      }
+      const buf = await response.arrayBuffer();
+      await this.call({ op: "write", relPath, bytes: buf }, [buf]);
+      return `opfs://${relPath}`;
+    } catch (err) {
+      if (isQuotaExceededError(err)) {
+        throw new Error("STORAGE_QUOTA_EXCEEDED: Almacenamiento OPFS lleno");
+      }
+      throw err;
+    }
+  }
+
   async commitMedia(
     tempUri: string,
     folder: "tickets" | "sitelogs" | "actas"
@@ -72,7 +115,7 @@ export class WebOpfsFileBridge implements LocalFileBridge {
     if (isSeedVirtualUri(tempUri)) {
       return null;
     }
-    const ext = tempUri.toLowerCase().endsWith(".png") ? "png" : "jpg";
+    const ext = inferMediaExt(tempUri);
     const destPath = `${folder}/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
     try {
       await this.call({ op: "copy", srcPath: tempUri, destPath });
@@ -81,6 +124,35 @@ export class WebOpfsFileBridge implements LocalFileBridge {
     } catch (err) {
       if (isQuotaExceededError(err)) {
         throw new Error("STORAGE_QUOTA_EXCEEDED: Almacenamiento OPFS lleno");
+      }
+      throw err;
+    }
+  }
+
+  async commitMediaBatch(
+    tempUris: string[],
+    folder: "tickets" | "sitelogs" | "actas"
+  ): Promise<string[]> {
+    const committed: Array<{ committedUri: string; originalTempUri: string }> = [];
+    try {
+      for (const tempUri of tempUris) {
+        const committedUri = await this.commitMedia(tempUri, folder);
+        if (committedUri === null) {
+          if (!isSeedVirtualUri(tempUri)) {
+            throw new Error(`No se pudo confirmar el archivo temporal: ${tempUri}`);
+          }
+          continue;
+        }
+        committed.push({ committedUri, originalTempUri: tempUri });
+      }
+      return committed.map((item) => item.committedUri);
+    } catch (err) {
+      for (let i = committed.length - 1; i >= 0; i -= 1) {
+        const item = committed[i];
+        if (!item) continue;
+        await this.rollbackCommittedMedia(item.committedUri, item.originalTempUri).catch(
+          () => undefined
+        );
       }
       throw err;
     }
@@ -97,9 +169,27 @@ export class WebOpfsFileBridge implements LocalFileBridge {
     await this.deleteCommittedMedia(committedUri);
   }
 
+  async rollbackCommittedMediaBatch(
+    committedUris: string[],
+    restoreTempUris?: Array<string | undefined>
+  ): Promise<void> {
+    for (let i = 0; i < committedUris.length; i += 1) {
+      const committedUri = committedUris[i];
+      if (!committedUri) continue;
+      await this.rollbackCommittedMedia(committedUri, restoreTempUris?.[i]).catch(() => undefined);
+    }
+  }
+
   async deleteCommittedMedia(uri: string | null): Promise<void> {
     if (!uri || isSeedVirtualUri(uri)) return;
     await this.call({ op: "delete", relPath: uri });
+  }
+
+  async deleteCommittedMediaBatch(uris: Array<string | null | undefined>): Promise<void> {
+    for (const uri of uris) {
+      if (!uri) continue;
+      await this.deleteCommittedMedia(uri).catch(() => undefined);
+    }
   }
 
   async resolveDisplayUrl(
@@ -108,7 +198,12 @@ export class WebOpfsFileBridge implements LocalFileBridge {
     if (!uri || isSeedVirtualUri(uri)) return null;
     try {
       const buf = (await this.call({ op: "read", relPath: uri })) as ArrayBuffer;
-      const mime = uri.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+      const lower = uri.toLowerCase();
+      const mime = lower.endsWith(".png")
+        ? "image/png"
+        : lower.endsWith(".pdf")
+          ? "application/pdf"
+          : "image/jpeg";
       const blob = new Blob([buf], { type: mime });
       const url = URL.createObjectURL(blob);
       return {
@@ -152,6 +247,13 @@ export class WebOpfsFileBridge implements LocalFileBridge {
   async deleteIfTemp(uri: string | null): Promise<void> {
     if (!uri || !uri.startsWith("opfs://tmp/")) return;
     await this.call({ op: "delete", relPath: uri });
+  }
+
+  async deleteTempMediaBatch(uris: Array<string | null | undefined>): Promise<void> {
+    for (const uri of uris) {
+      if (!uri) continue;
+      await this.deleteIfTemp(uri).catch(() => undefined);
+    }
   }
 
   async sweepOrphanTempFiles(activeInterruptUris: Set<string>, maxAgeMs: number): Promise<number> {

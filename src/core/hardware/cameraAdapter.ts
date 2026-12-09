@@ -83,13 +83,17 @@ export class CameraAdapter {
     source: PendingCameraContext["source"],
     threadId: string | null = null,
     activeJobId: string | null = null,
-    actaId: string | null = null
+    actaId: string | null = null,
+    returnRouteHash: string | null = null
   ): Promise<CameraCaptureResult> {
     const context: PendingCameraContext = {
       source,
+      engine: "camera",
       thread_id: threadId,
       active_job_id: activeJobId,
       ...(actaId ? { acta_id: actaId } : {}),
+      return_route_hash:
+        returnRouteHash ?? (typeof window !== "undefined" ? window.location.hash || null : null),
       started_at_ms: Date.now(),
     };
 

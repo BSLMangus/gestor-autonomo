@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   FileUp,
   ImagePlus,
   Landmark,
+  ScanLine,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -21,9 +23,12 @@ import type {
   CatalogItemRow,
   DocumentImportReviewDraft,
   LocalAccountRecord,
+  LocalFileBridge,
+  PdfColorPaletteId,
   SqliteExecutor,
   WorkScheduleDefaults,
 } from "../../core/contracts/types";
+import type { DocumentScannerService } from "../../core/hardware/documentScannerService";
 import { AuthRepository } from "../../core/db/repositories/authRepo";
 import { ZoomableTextField } from "../../ui/ZoomableTextField";
 import { CatalogRepository } from "../../core/db/repositories/catalogRepo";
@@ -43,12 +48,17 @@ import {
 } from "../../core/pricing/predefinedCatalog";
 import { formatPricingBreakdown } from "../../core/pricing/pricingEngine";
 import { DocumentImportReviewWidget } from "../chat/widgets/DocumentImportReviewWidget";
+import { PdfPalettePicker } from "../pdf/PdfPalettePicker";
 import { analyzeDocumentsForCatalog } from "../pricing/documentImportPipeline";
 
 interface OnboardingWizardProps {
   account: LocalAccountRecord;
   executor: SqliteExecutor;
   ocrPort: OcrPort;
+  documentScannerService?: DocumentScannerService;
+  fileBridge?: LocalFileBridge;
+  restoredScanUris?: string[];
+  onConsumeRestoredScanUris?: () => void;
   onFinished: () => Promise<void>;
 }
 
@@ -92,6 +102,10 @@ export function OnboardingWizard({
   account,
   executor,
   ocrPort,
+  documentScannerService,
+  fileBridge,
+  restoredScanUris,
+  onConsumeRestoredScanUris,
   onFinished,
 }: OnboardingWizardProps) {
   const [step, setStep] = useState<1 | 2>(1);
@@ -103,6 +117,7 @@ export function OnboardingWizard({
   const [emitterAddress, setEmitterAddress] = useState("");
   const [emitterIban, setEmitterIban] = useState("");
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
+  const [pdfColorPalette, setPdfColorPalette] = useState<PdfColorPaletteId>("pastel");
 
   // Panel 2: Tarifa, impuestos, horario, tarifario y copia de seguridad
   const [hourlyRateInput, setHourlyRateInput] = useState("38.00");
@@ -119,6 +134,7 @@ export function OnboardingWizard({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const editedFieldsRef = useRef<Set<string>>(new Set());
+  const handledRestoredScanKeyRef = useRef<string | null>(null);
 
   const loadAllOnboardingData = async (forceOverwrite = false) => {
     if (forceOverwrite) {
@@ -152,6 +168,9 @@ export function OnboardingWizard({
     }
     if (forceOverwrite || !dirty.has("logoDataUrl")) {
       setLogoDataUrl(settings.emitter_logo_data_url);
+    }
+    if (forceOverwrite || !dirty.has("pdfColorPalette")) {
+      setPdfColorPalette(settings.pdf_color_palette);
     }
 
     if (forceOverwrite || !dirty.has("hourlyRate")) {
@@ -204,7 +223,8 @@ export function OnboardingWizard({
     setStatusMsg(null);
     setBusy(true);
     try {
-      await new SettingsRepository(executor).updateEmitterProfile({
+      const settingsRepo = new SettingsRepository(executor);
+      await settingsRepo.updateEmitterProfile({
         emitter_name: emitterName,
         emitter_nif: emitterNif,
         emitter_fiscal_address: emitterAddress,
@@ -212,6 +232,7 @@ export function OnboardingWizard({
         emitter_iban: emitterIban,
         emitter_logo_data_url: logoDataUrl,
       });
+      await settingsRepo.updatePdfColorPalette(pdfColorPalette);
       setStep(2);
     } catch (err) {
       setErrorMsg(formatError(err));
@@ -245,7 +266,7 @@ export function OnboardingWizard({
     }
   };
 
-  const handleFilesSelected = async (fileList: FileList | null) => {
+  const handleFilesSelected = async (fileList: FileList | File[] | null) => {
     if (!fileList || fileList.length === 0) return;
     setErrorMsg(null);
     setStatusMsg(null);
@@ -253,7 +274,7 @@ export function OnboardingWizard({
     try {
       const currentRateCents = Math.max(100, eurToCents(hourlyRateInput) || 3800);
       const draft = await analyzeDocumentsForCatalog({
-        files: Array.from(fileList),
+        files: Array.isArray(fileList) ? fileList : Array.from(fileList),
         ocrPort,
         currentHourlyRateCents: currentRateCents,
         existingCatalog: catalogRows,
@@ -265,6 +286,96 @@ export function OnboardingWizard({
       setImportingDocs(false);
     }
   };
+
+  const handleScanDocument = async () => {
+    if (!documentScannerService || !fileBridge) return;
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setImportingDocs(true);
+    let tempUris: string[] = [];
+    try {
+      const res = await documentScannerService.scanDocument({
+        source: "onboarding_import",
+        pageLimit: 8,
+        galleryImportAllowed: true,
+        resultFormats: "JPEG",
+        scannerMode: "FULL",
+      });
+      if (res.status !== "ok") {
+        if (res.status === "permission_denied") {
+          setErrorMsg("Permiso de cámara denegado para escanear documentos.");
+        } else if (res.status === "error") {
+          setErrorMsg(res.reason);
+        }
+        return;
+      }
+      tempUris = res.media_uris;
+      if (tempUris.length === 0) return;
+      const files = await Promise.all(
+        tempUris.map((uri, idx) =>
+          fileBridge.readAsFile(uri, `documento_pag_${idx + 1}.jpg`, "image/jpeg")
+        )
+      );
+      await handleFilesSelected(files);
+    } catch (err) {
+      setErrorMsg(formatError(err));
+    } finally {
+      if (tempUris.length > 0) {
+        await fileBridge.deleteTempMediaBatch(tempUris).catch(() => undefined);
+      }
+      setImportingDocs(false);
+    }
+  };
+
+  const restoredScanUrisKey = (restoredScanUris ?? []).join("\0");
+
+  useEffect(() => {
+    if (!restoredScanUris || restoredScanUris.length === 0) {
+      handledRestoredScanKeyRef.current = null;
+      return;
+    }
+    if (handledRestoredScanKeyRef.current === restoredScanUrisKey) return;
+    handledRestoredScanKeyRef.current = restoredScanUrisKey;
+    setStep(2);
+
+    if (!fileBridge) {
+      onConsumeRestoredScanUris?.();
+      return;
+    }
+
+    const urisSnapshot = [...restoredScanUris];
+    let active = true;
+    const processRestored = async () => {
+      setErrorMsg(null);
+      setStatusMsg(null);
+      setImportingDocs(true);
+      try {
+        const files = await Promise.all(
+          urisSnapshot.map((uri, idx) =>
+            fileBridge.readAsFile(uri, `documento_pag_${idx + 1}.jpg`, "image/jpeg")
+          )
+        );
+        if (active) {
+          await handleFilesSelected(files);
+        }
+      } catch (err) {
+        if (active) {
+          setErrorMsg(formatError(err));
+        }
+      } finally {
+        await fileBridge.deleteTempMediaBatch(urisSnapshot).catch(() => undefined);
+        if (active) {
+          setImportingDocs(false);
+          onConsumeRestoredScanUris?.();
+        }
+      }
+    };
+    void processRestored();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restoredScanUrisKey, fileBridge]);
 
   const handleRestoreBackup = async (file: File | undefined) => {
     if (!file) return;
@@ -337,7 +448,23 @@ export function OnboardingWizard({
     >
       {/* Cabecera fija con progreso */}
       <header className="sticky top-0 z-20 border-b border-[#E5DFD2] bg-[#FFFDF7] px-4 py-3">
-        <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-2">
+          <div className="flex items-start justify-between gap-2">
+            <img
+              src="/icons/brand-logo-main.png"
+              alt="Gestor Autónomo"
+              className="h-24 w-auto object-contain"
+            />
+            <button
+              type="button"
+              data-testid="onboarding-skip-btn"
+              disabled={busy}
+              onClick={() => void handleSkip()}
+              className="min-h-[38px] shrink-0 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[11px] font-semibold text-[#6B6860] hover:text-[#2C2621] cursor-pointer"
+            >
+              Más tarde
+            </button>
+          </div>
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wide text-[#D04B00]">
               Configuración inicial · Paso {step} de 2
@@ -346,15 +473,6 @@ export function OnboardingWizard({
               {step === 1 ? "Tus datos y logotipo" : "Tarifa, horarios y tarifario"}
             </h1>
           </div>
-          <button
-            type="button"
-            data-testid="onboarding-skip-btn"
-            disabled={busy}
-            onClick={() => void handleSkip()}
-            className="min-h-[38px] rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[11px] font-semibold text-[#6B6860] hover:text-[#2C2621] cursor-pointer"
-          >
-            Más tarde
-          </button>
         </div>
 
         {/* Barra de progreso */}
@@ -549,6 +667,26 @@ export function OnboardingWizard({
                     />
                   </label>
                 )}
+              </div>
+
+              <div className="space-y-2 border-t border-[#E5DFD2] pt-3">
+                <div>
+                  <div className="text-[12px] font-bold text-[#2C2621]">
+                    Paleta de colores para tus documentos PDF
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[#6B6860]">
+                    Se aplicará a presupuestos, facturas, actas y partes de trabajo.
+                  </p>
+                </div>
+                <PdfPalettePicker
+                  value={pdfColorPalette}
+                  onChange={(next) => {
+                    editedFieldsRef.current.add("pdfColorPalette");
+                    setPdfColorPalette(next);
+                  }}
+                  disabled={busy}
+                  testIdPrefix="onboarding-pdf-palette"
+                />
               </div>
             </div>
 
@@ -778,26 +916,40 @@ export function OnboardingWizard({
                 </div>
               </div>
 
-              <label className="status-cobalt flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-2 text-xs font-bold">
-                <FileUp className="h-4 w-4 shrink-0" />
-                <span>
-                  {importingDocs
-                    ? "Analizando documentos offline..."
-                    : "Importar tarifario o presupuesto anterior"}
-                </span>
-                <input
-                  type="file"
-                  data-testid="onboarding-import-file-input"
-                  accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.tsv,application/pdf,image/*,text/plain,text/csv"
-                  multiple
-                  disabled={importingDocs || busy}
-                  onChange={(e) => {
-                    void handleFilesSelected(e.target.files);
-                    e.target.value = "";
-                  }}
-                  className="hidden"
-                />
-              </label>
+              <div className="flex flex-col gap-2">
+                <label className="status-cobalt flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-2 text-xs font-bold">
+                  <FileUp className="h-4 w-4 shrink-0" />
+                  <span>
+                    {importingDocs
+                      ? "Analizando documentos offline..."
+                      : "Importar tarifario o presupuesto anterior"}
+                  </span>
+                  <input
+                    type="file"
+                    data-testid="onboarding-import-file-input"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.tsv,application/pdf,image/*,text/plain,text/csv"
+                    multiple
+                    disabled={importingDocs || busy}
+                    onChange={(e) => {
+                      void handleFilesSelected(e.target.files);
+                      e.target.value = "";
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                {Capacitor.isNativePlatform() && documentScannerService && fileBridge && (
+                  <button
+                    type="button"
+                    data-testid="onboarding-scan-document-btn"
+                    disabled={importingDocs || busy}
+                    onClick={() => void handleScanDocument()}
+                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#EA580C]/40 bg-[#FFD6B0]/70 px-3 py-2 text-xs font-bold text-[#4A2500] hover:bg-[#FFD6B0] cursor-pointer disabled:opacity-50 transition-colors"
+                  >
+                    <ScanLine className="h-4 w-4 shrink-0" />
+                    <span>Escanear documento en papel</span>
+                  </button>
+                )}
+              </div>
 
               <div className="flex items-center justify-between pt-1">
                 <span className="font-semibold text-[#2C2621]">Catálogo predefinido de oficios</span>

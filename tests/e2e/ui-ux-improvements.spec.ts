@@ -54,37 +54,62 @@ test.describe("Mejoras UI/UX móvil 360x800 — Horario, Modal de Activación, C
     expect(onboardingMetrics.scrollWidth).toBeLessThanOrEqual(onboardingMetrics.innerWidth);
     await page.getByTestId("onboarding-finish-btn").click();
 
-    // 1. Bottom nav Camera button (soft-blue balanced with Home and Voice)
+    // 1. Header capture button (soft-blue + sheet) & Bottom nav Back button (balanced with Home and Voice)
     await expect(page.getByTestId("home-hub-view")).toBeVisible({ timeout: 15_000 });
+    const captureBtn = page.getByTestId("global-header-capture-btn");
+    await expect(captureBtn).toBeVisible();
+    await expect(captureBtn.locator("svg")).toBeVisible();
+
+    const captureBg = await captureBtn.evaluate(
+      (el) => window.getComputedStyle(el).backgroundColor
+    );
+    expect(captureBg).toMatch(/^rgba?\(203,\s*228,\s*249/);
+
+    const captureBox = await captureBtn.boundingBox();
+    expect(captureBox).not.toBeNull();
+    expect(captureBox!.x).toBeGreaterThanOrEqual(0);
+    expect(captureBox!.x + captureBox!.width).toBeLessThanOrEqual(360.5);
+
+    await captureBtn.click();
+    const cameraSheet = page.getByTestId("global-camera-choice-sheet");
+    await expect(cameraSheet).toBeVisible();
+    await expect(page.getByTestId("camera-choice-ticket-btn")).toBeVisible();
+    await expect(page.getByTestId("camera-choice-ticket-btn")).toContainText(
+      "Escanear ticket o factura"
+    );
+    await expect(page.getByTestId("camera-choice-sitelog-btn")).toBeVisible();
+    await expect(page.getByTestId("camera-choice-sitelog-btn")).toContainText(
+      "Foto para Diario de Obra"
+    );
+    await page.getByTestId("camera-choice-cancel-btn").click();
+    await expect(cameraSheet).toBeHidden();
+
     const bottomNav = page.getByTestId("global-bottom-nav");
     const homeBtn = page.getByTestId("global-nav-home-btn");
     const voiceBtn = page.getByTestId("global-nav-voice-btn");
-    const cameraBtn = page.getByTestId("global-nav-camera-btn");
+    const backBtn = page.getByTestId("global-nav-back-btn");
 
     await expect(bottomNav).toBeVisible();
     await expect(homeBtn).toBeVisible();
     await expect(voiceBtn).toBeVisible();
-    await expect(cameraBtn).toBeVisible();
-
-    const cameraBg = await cameraBtn.evaluate(
-      (el) => window.getComputedStyle(el).backgroundColor
-    );
-    expect(cameraBg).toMatch(/^rgba?\(203,\s*228,\s*249/);
+    await expect(backBtn).toBeVisible();
+    await expect(backBtn).toContainText("Volver");
+    await expect(backBtn).toBeDisabled();
 
     const homeBox = await homeBtn.boundingBox();
     const voiceBox = await voiceBtn.boundingBox();
-    const cameraBox = await cameraBtn.boundingBox();
+    const backBox = await backBtn.boundingBox();
     expect(homeBox).not.toBeNull();
     expect(voiceBox).not.toBeNull();
-    expect(cameraBox).not.toBeNull();
+    expect(backBox).not.toBeNull();
     expect(homeBox!.x).toBeGreaterThanOrEqual(0);
-    expect(cameraBox!.x + cameraBox!.width).toBeLessThanOrEqual(360.5);
+    expect(backBox!.x + backBox!.width).toBeLessThanOrEqual(360.5);
     expect(homeBox!.x).toBeLessThan(voiceBox!.x);
-    expect(voiceBox!.x).toBeLessThan(cameraBox!.x);
+    expect(voiceBox!.x).toBeLessThan(backBox!.x);
     expect(homeBox!.width).toBeGreaterThanOrEqual(64);
-    expect(cameraBox!.width).toBeGreaterThanOrEqual(64);
-    expect(Math.abs(homeBox!.width - cameraBox!.width)).toBeLessThanOrEqual(8);
-    expect(Math.abs(homeBox!.height - cameraBox!.height)).toBeLessThanOrEqual(4);
+    expect(backBox!.width).toBeGreaterThanOrEqual(64);
+    expect(Math.abs(homeBox!.width - backBox!.width)).toBeLessThanOrEqual(8);
+    expect(Math.abs(homeBox!.height - backBox!.height)).toBeLessThanOrEqual(4);
 
     await page.screenshot({
       path: testInfo.outputPath("e2e-bottom-nav-camera.png"),
@@ -96,6 +121,7 @@ test.describe("Mejoras UI/UX móvil 360x800 — Horario, Modal de Activación, C
     await expect(page.getByTestId("app-navigation-drawer")).toBeVisible();
     await page.getByTestId("drawer-nav-pricing").click();
     await expect(page.getByTestId("pricing-catalog-panel")).toBeVisible();
+    await expect(backBtn).toBeEnabled();
 
     const scheduleSection = page.getByTestId("pricing-work-schedule-section");
     await scheduleSection.scrollIntoViewIfNeeded();
@@ -182,6 +208,12 @@ test.describe("Mejoras UI/UX móvil 360x800 — Horario, Modal de Activación, C
     await page.getByTestId("deactivate-tpl-tpl_cambio_grifo").click();
     await expect(page.getByTestId("activate-catalog-item-modal")).toHaveCount(0);
     await expect(page.getByTestId("activate-tpl-tpl_cambio_grifo")).toBeVisible();
+
+    // Volver a Home con el botón global Volver
+    await expect(backBtn).toBeEnabled();
+    await backBtn.click();
+    await expect(page.getByTestId("home-hub-view")).toBeVisible();
+    await expect(backBtn).toBeDisabled();
 
     // 4. Borrado individual de conversaciones (drawer + interrupted warning + header de chat abierto)
     // 4a. Crear conversación en pausa HITL (interrupted) mediante Voz

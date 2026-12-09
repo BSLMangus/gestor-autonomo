@@ -1,4 +1,4 @@
-import { Landmark, Plus, Trash2, Wallet } from "lucide-react";
+import { ChevronDown, Landmark, Plus, ScanLine, Trash2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   ExpenseTicketRow,
@@ -29,6 +29,7 @@ interface FiscalDashboardViewProps {
   todayIso?: string;
   onOpenTaxCalendar?: (focusDateIso?: string) => void;
   onQuickManualTicket: () => Promise<void>;
+  onScanTicket?: () => Promise<void>;
   onOpenInvoice?: (invoiceId: string) => void;
   onPreviewInvoice?: (invoiceId: string) => void;
   onOpenTicket?: (ticketId: string) => void;
@@ -43,6 +44,7 @@ export function FiscalDashboardView({
   todayIso,
   onOpenTaxCalendar,
   onQuickManualTicket,
+  onScanTicket,
   onOpenInvoice,
   onPreviewInvoice,
   onOpenTicket,
@@ -207,13 +209,20 @@ export function FiscalDashboardView({
           </p>
         </div>
 
-        <div className="rounded-full bg-[#FFFDF7] border border-[#E5DFD2] p-1 shadow-xs">
+        <div className="relative inline-flex shrink-0 items-center rounded-full bg-[#FFFDF7] border border-[#E5DFD2] p-1 shadow-xs focus-within:ring-2 focus-within:ring-[#4B7094]/35">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#4B7094] px-3.5 font-mono text-[12px] leading-none font-semibold text-[#FFFDF9] tabular-nums"
+          >
+            <span>{quarter}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#FFFDF9]" />
+          </span>
           <select
             aria-label="Trimestre fiscal"
             data-testid="fiscal-quarter-select"
             value={quarter}
             onChange={(e) => setQuarter(e.target.value)}
-            className="min-h-[38px] rounded-full bg-[#4B7094] px-3.5 font-mono text-[12px] font-semibold text-[#FFFDF9] tabular-nums cursor-pointer focus:outline-none"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           >
             {availableQuarters.map((q) => (
               <option key={q} value={q} className="bg-[#FFFDF7] text-[#2C2621]">
@@ -658,7 +667,7 @@ export function FiscalDashboardView({
 
           {/* Lista de tickets deducibles estilo recibo de papel dentado */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 data-testid="open-tickets-detail-btn"
@@ -670,14 +679,37 @@ export function FiscalDashboardView({
               >
                 Tickets deducibles ({quarterTickets.length}) · Ver todos →
               </button>
-              <button
-                type="button"
-                onClick={() => void onQuickManualTicket()}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#4B7094] hover:bg-[#3F5F7E] px-3 text-[12px] font-semibold text-[#FFFDF9] cursor-pointer transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Añadir ticket</span>
-              </button>
+              {onScanTicket ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="fiscal-scan-ticket-btn"
+                    onClick={() => void onScanTicket()}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#EA580C] hover:bg-[#D04B00] px-3 text-[12px] font-semibold text-[#FFFDF9] cursor-pointer transition-colors"
+                  >
+                    <ScanLine className="w-4 h-4 shrink-0" />
+                    <span>Escanear ticket</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="fiscal-manual-ticket-btn"
+                    onClick={() => void onQuickManualTicket()}
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] hover:bg-[#F5F1E6] px-2.5 text-[11px] font-semibold text-[#2C2621] cursor-pointer transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
+                    <span>Manual</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void onQuickManualTicket()}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#4B7094] hover:bg-[#3F5F7E] px-3 text-[12px] font-semibold text-[#FFFDF9] cursor-pointer transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Añadir ticket</span>
+                </button>
+              )}
             </div>
 
             {quarterTickets.length === 0 ? (
@@ -759,6 +791,7 @@ export function FiscalDashboardView({
         onClose={() => setTicketsModalOpen(false)}
         onOpenTicket={onOpenTicket}
         onQuickManualTicket={onQuickManualTicket}
+        onScanTicket={onScanTicket}
       />
 
       <ProfitabilityAnalysisModal
