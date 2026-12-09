@@ -113,8 +113,12 @@ export function AuthScreen({
               password: parsed.password,
             });
           } catch (fbErr) {
-            // Si el dispositivo está sin cobertura (obra/sótano), permitir login con la caché local cifrada
+            // Si el dispositivo está sin cobertura (obra/sótano), permitir login con la caché local cifrada solo si ya existe cuenta local
             if (isFirebaseNetworkError(fbErr)) {
+              const hasLocal = await authRepo.hasAnyAccount();
+              if (!hasLocal) {
+                throw fbErr;
+              }
               account = await authRepo.loginAccount({
                 email: parsed.email,
                 password: parsed.password,
