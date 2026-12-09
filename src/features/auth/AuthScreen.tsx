@@ -1,6 +1,17 @@
 import { Eye, EyeOff, Lock, Mail, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";
 import { ZodError } from "zod";
+import {
+  isFirebaseAuthConfigured,
+  isFirebaseNetworkError,
+  loginWithFirebase,
+  registerWithFirebase,
+  sendFirebasePasswordReset,
+} from "../../core/auth/firebaseAuthService";
+import {
+  LoginAccountInputSchema,
+  RegisterAccountInputSchema,
+} from "../../core/contracts/schemas";
 import type { LocalAccountRecord, SqliteExecutor } from "../../core/contracts/types";
 import { AuthRepository } from "../../core/db/repositories/authRepo";
 
@@ -33,10 +44,32 @@ export function AuthScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const firebaseEnabled = isFirebaseAuthConfigured();
+
+  const handlePasswordReset = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+      setErrorMsg("Escribe tu correo electrónico arriba para enviarte el enlace de recuperación.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await sendFirebasePasswordReset(trimmedEmail);
+      setInfoMsg("Hemos enviado un correo para restablecer tu contraseña. Revisa tu bandeja o spam.");
+    } catch (err) {
+      setErrorMsg(formatAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setInfoMsg(null);
 
     if (mode === "register" && password !== confirmPassword) {
       setErrorMsg("Las contraseñas no coinciden.");
@@ -46,17 +79,64 @@ export function AuthScreen({
     setBusy(true);
     try {
       const authRepo = new AuthRepository(executor);
-      const account =
-        mode === "register"
-          ? await authRepo.registerAccount({
-              display_name: displayName,
-              email,
-              password,
-            })
-          : await authRepo.loginAccount({
-              email,
-              password,
+      let account: LocalAccountRecord;
+
+      if (firebaseEnabled) {
+        if (mode === "register") {
+          const parsed = RegisterAccountInputSchema.parse({
+            display_name: displayName,
+            email,
+            password,
+          });
+          const fbUser = await registerWithFirebase({
+            displayName: parsed.display_name,
+            email: parsed.email,
+            password: parsed.password,
+          });
+          account = await authRepo.syncExternalAccount({
+            firebase_uid: fbUser.uid,
+            email: fbUser.email,
+            display_name: fbUser.displayName,
+            password: parsed.password,
+          });
+        } else {
+          const parsed = LoginAccountInputSchema.parse({ email, password });
+          try {
+            const fbUser = await loginWithFirebase({
+              email: parsed.email,
+              password: parsed.password,
             });
+            account = await authRepo.syncExternalAccount({
+              firebase_uid: fbUser.uid,
+              email: fbUser.email,
+              display_name: fbUser.displayName,
+              password: parsed.password,
+            });
+          } catch (fbErr) {
+            // Si el dispositivo está sin cobertura (obra/sótano), permitir login con la caché local cifrada
+            if (isFirebaseNetworkError(fbErr)) {
+              account = await authRepo.loginAccount({
+                email: parsed.email,
+                password: parsed.password,
+              });
+            } else {
+              throw fbErr;
+            }
+          }
+        }
+      } else {
+        account =
+          mode === "register"
+            ? await authRepo.registerAccount({
+                display_name: displayName,
+                email,
+                password,
+              })
+            : await authRepo.loginAccount({
+                email,
+                password,
+              });
+      }
       await onAuthenticated(account);
     } catch (err) {
       setErrorMsg(formatAuthError(err));
@@ -131,6 +211,16 @@ export function AuthScreen({
             className="rounded-2xl border border-[#DC2626]/30 bg-[#FAD2D8] p-3 text-xs font-medium text-[#5A121C] break-words"
           >
             {errorMsg}
+          </div>
+        )}
+
+        {infoMsg && (
+          <div
+            role="status"
+            data-testid="auth-info-banner"
+            className="rounded-2xl border border-[#10B981]/30 bg-[#E6F7F0] p-3 text-xs font-medium text-[#065F46] break-words"
+          >
+            {infoMsg}
           </div>
         )}
 
@@ -251,10 +341,24 @@ export function AuthScreen({
                 ? "Crear cuenta y configurar"
                 : "Iniciar sesión"}
           </button>
+
+          {firebaseEnabled && mode === "login" && (
+            <button
+              type="button"
+              data-testid="auth-reset-password-btn"
+              disabled={busy}
+              onClick={() => void handlePasswordReset()}
+              className="w-full py-1.5 text-center text-xs font-semibold text-[#4B7094] hover:underline cursor-pointer disabled:opacity-50"
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
+          )}
         </form>
 
         <p className="text-center text-[11px] leading-relaxed text-[#6B6860]">
-          Tu cuenta y todos tus presupuestos, clientes y facturas se guardan cifrados y en local dentro de este dispositivo.
+          {firebaseEnabled
+            ? "Tu acceso se valida de forma segura y todos tus presupuestos, clientes, facturas y actas se guardan en local dentro de tu dispositivo."
+            : "Tu cuenta y todos tus presupuestos, clientes y facturas se guardan cifrados y en local dentro de este dispositivo."}
         </p>
       </div>
     </div>

@@ -5,10 +5,18 @@ import type { DemoSeeder } from "./agent/demoSeeder";
 import type { GraphRunner, StorageMode } from "./agent/graphRunner";
 import type { LocalInferenceAdapterImpl } from "./agent/inference/localInferenceAdapter";
 import type { SeedOverrides } from "./agent/ports";
+import { deleteFirebaseAccount, isFirebaseAuthConfigured, logoutFirebase } from "./core/auth/firebaseAuthService";
+import {
+  clearCachedSubscriptionStatus,
+  isSubscriptionEnforcementActive,
+  SubscriptionService,
+  type SubscriptionStatus,
+} from "./core/billing/subscriptionService";
 import { parseQuoteAttachmentsJson } from "./core/contracts/schemas";
 import { TEXT_LIMITS } from "./core/contracts/textLimits";
 import type {
   ActiveWidgetEnvelope,
+  AiContentReportReason,
   CameraCaptureResult,
   ChatMessageRecord,
   ChatThreadRecord,
@@ -28,6 +36,7 @@ import type {
   TurnExecutionResult,
 } from "./core/contracts/types";
 import { ActasRepository } from "./core/db/repositories/actasRepo";
+import { AiReportsRepository } from "./core/db/repositories/aiReportsRepo";
 import { AuthRepository } from "./core/db/repositories/authRepo";
 import { CatalogRepository } from "./core/db/repositories/catalogRepo";
 import { ChatRepository } from "./core/db/repositories/chatRepo";
@@ -61,6 +70,7 @@ import type { OcrPort, PdfPort, WatermarkPort } from "./core/ports/mediaPorts";
 import { sanitizeQuoteItemDescription } from "./core/text/quoteDescriptionSanitizer";
 import { ApkUpdaterService, type AvailableUpdateInfo } from "./core/updates/apkUpdaterService";
 import { AuthScreen } from "./features/auth/AuthScreen";
+import { PaywallScreen } from "./features/billing/PaywallScreen";
 import { ChatTimelineView } from "./features/chat/ChatTimelineView";
 import {
   GenerativeWidgetOverlay,
@@ -207,13 +217,18 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   } = runtime;
 
   const authRepo = useMemo(() => new AuthRepository(executor), [executor]);
+  const aiReportsRepo = useMemo(() => new AiReportsRepository(executor), [executor]);
   const chatRepo = useMemo(() => new ChatRepository(executor), [executor]);
   const settingsRepo = useMemo(() => new SettingsRepository(executor), [executor]);
   const apkUpdaterService = useMemo(() => new ApkUpdaterService(), []);
+  const subscriptionService = useMemo(() => new SubscriptionService(), []);
 
   const [authLoading, setAuthLoading] = useState(true);
   const [hasExistingAccounts, setHasExistingAccounts] = useState(false);
   const [activeAccount, setActiveAccount] = useState<LocalAccountRecord | null>(null);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [reportedMessageIds, setReportedMessageIds] = useState<Set<string>>(() => new Set());
   const [availableUpdate, setAvailableUpdate] = useState<AvailableUpdateInfo | null>(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const lastUpdateCheckAtRef = useRef<number>(0);
@@ -351,11 +366,16 @@ export function App({ runtime }: { runtime: AppRuntime }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([authRepo.hasAnyAccount(), authRepo.getActiveAccount()])
-      .then(([hasAny, acc]) => {
+    Promise.all([
+      authRepo.hasAnyAccount(),
+      authRepo.getActiveAccount(),
+      aiReportsRepo.listReportedMessageIds(),
+    ])
+      .then(([hasAny, acc, reportedIds]) => {
         if (!active) return;
         setHasExistingAccounts(hasAny);
         setActiveAccount(acc);
+        setReportedMessageIds(new Set(reportedIds));
       })
       .finally(() => {
         if (active) setAuthLoading(false);
@@ -363,7 +383,54 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     return () => {
       active = false;
     };
-  }, [authRepo]);
+  }, [authRepo, aiReportsRepo]);
+
+  useEffect(() => {
+    if (!activeAccount) {
+      setSubscriptionStatus(null);
+      setSubscriptionLoading(false);
+      return;
+    }
+
+    const appUserId = activeAccount.firebase_uid || activeAccount.id;
+    let active = true;
+
+    const syncSub = async (showLoader: boolean) => {
+      if (showLoader && isSubscriptionEnforcementActive()) {
+        setSubscriptionLoading(true);
+      }
+      try {
+        const status = await subscriptionService.syncForUser(appUserId);
+        if (active) setSubscriptionStatus(status);
+      } finally {
+        if (active) setSubscriptionLoading(false);
+      }
+    };
+
+    void syncSub(true);
+
+    let listenerHandle: { remove: () => Promise<void> } | null = null;
+    if (isSubscriptionEnforcementActive()) {
+      void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
+        if (isActive && active) {
+          void syncSub(false);
+        }
+      })
+        .then((h) => {
+          if (!active) {
+            void h.remove();
+          } else {
+            listenerHandle = h;
+          }
+        })
+        .catch(() => undefined);
+    }
+
+    return () => {
+      active = false;
+      void listenerHandle?.remove();
+    };
+  }, [activeAccount, subscriptionService]);
 
   useEffect(() => {
     let active = true;
@@ -439,13 +506,80 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     setProtagonistOverlay(null);
     setOverlayError(null);
     setDocPreviewRequest(null);
+    await logoutFirebase();
+    await subscriptionService.logoutUser();
     await authRepo.logout();
     selectAndSetActiveThreadId(null);
     await loadThreadsAndActive(null);
+    setSubscriptionStatus(null);
     setActiveAccount(null);
-    setHasExistingAccounts(true);
+    setHasExistingAccounts(await authRepo.hasAnyAccount());
     navigate({ name: "home" }, { replace: true });
-  }, [authRepo, selectAndSetActiveThreadId, loadThreadsAndActive, navigate]);
+  }, [authRepo, subscriptionService, selectAndSetActiveThreadId, loadThreadsAndActive, navigate]);
+
+  const handleDeleteAccount = useCallback(
+    async (input: { password?: string; wipeLocalBusinessData: boolean }) => {
+      if (!activeAccount) return;
+      if (isFirebaseAuthConfigured()) {
+        await deleteFirebaseAccount(input.password);
+      }
+      const appUserId = activeAccount.firebase_uid || activeAccount.id;
+      clearCachedSubscriptionStatus(appUserId);
+      await subscriptionService.logoutUser();
+      await authRepo.deleteAccount(activeAccount.id, {
+        wipeLocalBusinessData: input.wipeLocalBusinessData,
+      });
+
+      setDrawerOpen(false);
+      setVoiceOverlayOpen(false);
+      setCameraChoiceOpen(false);
+      setRestoredOnboardingImportUris([]);
+      setProtagonistOverlay(null);
+      setOverlayError(null);
+      setDocPreviewRequest(null);
+      selectAndSetActiveThreadId(null);
+      await loadThreadsAndActive(null);
+      setSubscriptionStatus(null);
+      setActiveAccount(null);
+      setHasExistingAccounts(await authRepo.hasAnyAccount());
+      navigate({ name: "home" }, { replace: true });
+    },
+    [
+      activeAccount,
+      authRepo,
+      subscriptionService,
+      selectAndSetActiveThreadId,
+      loadThreadsAndActive,
+      navigate,
+    ]
+  );
+
+  const handleReportAiMessage = useCallback(
+    async (input: {
+      threadId: string;
+      messageId: string;
+      reason: AiContentReportReason;
+      details: string;
+      messageExcerpt: string;
+    }) => {
+      await aiReportsRepo.createReport({
+        thread_id: input.threadId,
+        message_id: input.messageId,
+        reason: input.reason,
+        details: input.details,
+        message_excerpt: input.messageExcerpt,
+      });
+      setReportedMessageIds((prev) => {
+        const next = new Set(prev);
+        next.add(input.messageId);
+        return next;
+      });
+      showCleanToast({
+        message: "Respuesta reportada. Gracias por ayudarnos a mejorar la seguridad de la IA.",
+      });
+    },
+    [aiReportsRepo, showCleanToast]
+  );
 
   const handleReopenOnboarding = useCallback(async () => {
     if (!activeAccount) return;
@@ -1661,6 +1795,28 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       );
     }
 
+    if (isSubscriptionEnforcementActive()) {
+      if (subscriptionLoading || !subscriptionStatus) {
+        return (
+          <div className="flex h-dvh items-center justify-center bg-surface text-xs font-semibold text-on-surface-variant">
+            Verificando suscripción...
+          </div>
+        );
+      }
+      if (!subscriptionStatus.isActive) {
+        return (
+          <PaywallScreen
+            account={activeAccount}
+            subscriptionService={subscriptionService}
+            onSubscribed={(nextStatus) => {
+              setSubscriptionStatus(nextStatus);
+            }}
+            onLogout={handleLogout}
+          />
+        );
+      }
+    }
+
     if (!activeAccount.onboarding_completed) {
       return (
         <div className="min-h-dvh bg-surface">
@@ -1819,6 +1975,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             activeInterrupt={activeInterrupt}
             isSubmitting={isSubmitting}
             canDeleteThread={Boolean(activeThread)}
+            reportedMessageIds={reportedMessageIds}
             onRequestDeleteThread={
               activeThread
                 ? () => {
@@ -1827,6 +1984,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
                   }
                 : undefined
             }
+            onReportMessage={handleReportAiMessage}
             onQuickAction={handleQuickAction}
             onOpenWidget={(params) => openWidgetInOverlay({ ...params, source: "thread" })}
           />
@@ -2175,6 +2333,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             }}
             onReopenOnboarding={handleReopenOnboarding}
             onLogout={handleLogout}
+            subscriptionStatus={subscriptionStatus}
+            onManageSubscription={() => subscriptionService.openManageSubscription(subscriptionStatus)}
+            onDeleteAccount={handleDeleteAccount}
             apkUpdaterService={apkUpdaterService}
             documentScannerService={documentScannerService}
             fileBridge={fileBridge}

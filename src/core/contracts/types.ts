@@ -181,11 +181,28 @@ export type SiteLogInput = z.infer<typeof SiteLogInputSchema>;
 
 export interface LocalAccountRecord {
   id: string;
+  firebase_uid: string | null;
   email: string;
   display_name: string;
   onboarding_completed: boolean;
   created_at_ms: number;
   updated_at_ms: number;
+}
+
+export type AiContentReportReason =
+  | "offensive_or_inappropriate"
+  | "incorrect_or_fabricated"
+  | "privacy_or_legal"
+  | "other";
+
+export interface AiContentReportRecord {
+  id: string;
+  thread_id: string;
+  message_id: string;
+  reason: AiContentReportReason;
+  details: string;
+  message_excerpt: string;
+  created_at_ms: number;
 }
 
 export type SequenceRow = z.infer<typeof SequenceRowSchema>;

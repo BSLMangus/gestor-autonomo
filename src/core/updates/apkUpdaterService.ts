@@ -122,7 +122,12 @@ export class ApkUpdaterService {
 
   isSupported(): boolean {
     if (this.nativeBridge) return true;
-    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+    const enabledForDirectApk = import.meta.env.VITE_ENABLE_APK_UPDATER === "true";
+    return (
+      enabledForDirectApk &&
+      Capacitor.isNativePlatform() &&
+      Capacitor.getPlatform() === "android"
+    );
   }
 
   private get bridge(): ApkUpdaterNativePlugin {
@@ -130,7 +135,10 @@ export class ApkUpdaterService {
   }
 
   async getInstalledVersion(): Promise<InstalledAppVersion | null> {
-    if (!this.isSupported()) return null;
+    const canReadNativeVersion =
+      Boolean(this.nativeBridge) ||
+      (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android");
+    if (!canReadNativeVersion) return null;
     try {
       return await this.bridge.getInstalledVersion();
     } catch {

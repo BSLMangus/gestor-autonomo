@@ -17,6 +17,7 @@ dependencies {
     implementation project(':capacitor-share')
     implementation project(':capgo-capacitor-llm')
     implementation project(':capgo-capacitor-speech-recognition')
+    implementation project(':revenuecat-purchases-capacitor')
 
 }
 

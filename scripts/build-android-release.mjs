@@ -14,11 +14,14 @@ function parseArgs(argv) {
   let bump = null;
   let notes = "";
   let mandatory = false;
+  let playStore = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--mandatory") {
       mandatory = true;
+    } else if (arg === "--play-store") {
+      playStore = true;
     } else if (arg.startsWith("--bump=")) {
       bump = arg.slice("--bump=".length).trim();
     } else if (arg === "--bump" && argv[i + 1]) {
@@ -34,7 +37,7 @@ function parseArgs(argv) {
     throw new Error(`Valor inválido para --bump: "${bump}". Usa patch, minor o major.`);
   }
 
-  return { bump, notes: notes.trim(), mandatory };
+  return { bump, notes: notes.trim(), mandatory, playStore };
 }
 
 function bumpSemver(version, kind) {
@@ -78,7 +81,7 @@ function runOrThrow(cmd, args, cwd, extraEnv = {}) {
 }
 
 function main() {
-  const { bump, notes, mandatory } = parseArgs(process.argv.slice(2));
+  const { bump, notes, mandatory, playStore } = parseArgs(process.argv.slice(2));
 
   const pkgPath = path.join(rootDir, "package.json");
   const gradlePath = path.join(rootDir, "android", "app", "build.gradle");
@@ -129,7 +132,9 @@ function main() {
     console.log(`[release:android] Compilando versión actual v${versionName} (versionCode ${versionCode}).`);
   }
 
-  runOrThrow("npm", ["run", "build:capacitor"], rootDir);
+  runOrThrow("npm", ["run", "build:capacitor"], rootDir, {
+    VITE_ENABLE_APK_UPDATER: playStore ? "false" : "true",
+  });
 
   const javaHome =
     process.env.JAVA_HOME && fs.existsSync(process.env.JAVA_HOME)
@@ -144,7 +149,39 @@ function main() {
 
   const androidDir = path.join(rootDir, "android");
   const gradlewCmd = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
-  runOrThrow(gradlewCmd, ["assembleRelease"], androidDir, { JAVA_HOME: javaHome });
+  const releasesDir = path.join(rootDir, "releases");
+  fs.mkdirSync(releasesDir, { recursive: true });
+
+  if (playStore) {
+    runOrThrow(gradlewCmd, ["bundlePlayStoreRelease", "--no-daemon"], androidDir, {
+      JAVA_HOME: javaHome,
+    });
+    const builtAabPath = path.join(
+      androidDir,
+      "app",
+      "build",
+      "outputs",
+      "bundle",
+      "playStoreRelease",
+      "app-playStore-release.aab"
+    );
+    if (!fs.existsSync(builtAabPath)) {
+      throw new Error(`No se generó el AAB esperado en ${builtAabPath}.`);
+    }
+    const aabFileName = `GestorAutonomo-v${versionName}-playStore.aab`;
+    const outAabPath = path.join(releasesDir, aabFileName);
+    fs.copyFileSync(builtAabPath, outAabPath);
+    console.log("");
+    console.log("========================================");
+    console.log("Bundle Google Play Store (.aab) listo:");
+    console.log(`- AAB: ${outAabPath}`);
+    console.log("========================================");
+    return;
+  }
+
+  runOrThrow(gradlewCmd, ["assembleDirectRelease", "--no-daemon"], androidDir, {
+    JAVA_HOME: javaHome,
+  });
 
   const builtApkPath = path.join(
     androidDir,
@@ -152,8 +189,9 @@ function main() {
     "build",
     "outputs",
     "apk",
+    "direct",
     "release",
-    "app-release.apk"
+    "app-direct-release.apk"
   );
   if (!fs.existsSync(builtApkPath)) {
     throw new Error(`No se generó el APK esperado en ${builtApkPath}.`);
@@ -163,8 +201,6 @@ function main() {
   const sha256 = createHash("sha256").update(apkBuffer).digest("hex").toLowerCase();
 
   const apkFileName = `GestorAutonomo-v${versionName}.apk`;
-  const releasesDir = path.join(rootDir, "releases");
-  fs.mkdirSync(releasesDir, { recursive: true });
 
   const outApkPath = path.join(releasesDir, apkFileName);
   fs.copyFileSync(builtApkPath, outApkPath);
@@ -183,16 +219,10 @@ function main() {
 
   console.log("");
   console.log("========================================");
-  console.log("Release Android firmada lista:");
+  console.log("Release Android (direct APK) firmada lista:");
   console.log(`- APK: ${outApkPath}`);
   console.log(`- Manifiesto: ${outManifestPath}`);
   console.log(`- SHA-256: ${sha256}`);
-  console.log("");
-  console.log("Cómo publicarla para que se actualice en el móvil de tu madre:");
-  console.log(`1. Abre https://github.com/${GITHUB_REPO}/releases/new (crea el repo si aún no existe).`);
-  console.log(`2. Usa como Tag: v${versionName}`);
-  console.log(`3. Adjunta estos dos archivos exactos: ${apkFileName} y version.json`);
-  console.log("4. Publica la Release como Latest release.");
   console.log("========================================");
 }
 

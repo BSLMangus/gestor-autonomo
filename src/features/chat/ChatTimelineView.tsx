@@ -1,6 +1,8 @@
-import { Trash2 } from "lucide-react";
+import { Flag, Trash2 } from "lucide-react";
+import { useState } from "react";
 import type {
   ActiveWidgetEnvelope,
+  AiContentReportReason,
   ChatMessageRecord,
   InterruptPayload,
   PendingGate,
@@ -15,7 +17,15 @@ interface ChatTimelineViewProps {
   activeInterrupt: InterruptPayload | null;
   isSubmitting: boolean;
   canDeleteThread?: boolean;
+  reportedMessageIds?: Set<string>;
   onRequestDeleteThread?: () => void;
+  onReportMessage?: (input: {
+    threadId: string;
+    messageId: string;
+    reason: AiContentReportReason;
+    details: string;
+    messageExcerpt: string;
+  }) => Promise<void>;
   onQuickAction: (action: QuickAction) => Promise<void>;
   onOpenWidget: (params: {
     widget: ActiveWidgetEnvelope;
@@ -31,10 +41,36 @@ export function ChatTimelineView({
   activeInterrupt,
   isSubmitting,
   canDeleteThread = false,
+  reportedMessageIds,
   onRequestDeleteThread,
+  onReportMessage,
   onQuickAction,
   onOpenWidget,
 }: ChatTimelineViewProps) {
+  const [reportTarget, setReportTarget] = useState<ChatMessageRecord | null>(null);
+  const [reportReason, setReportReason] = useState<AiContentReportReason>("offensive_or_inappropriate");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportingBusy, setReportingBusy] = useState(false);
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportTarget || !onReportMessage || reportingBusy) return;
+    setReportingBusy(true);
+    try {
+      await onReportMessage({
+        threadId: reportTarget.thread_id,
+        messageId: reportTarget.id,
+        reason: reportReason,
+        details: reportDetails,
+        messageExcerpt: reportTarget.content,
+      });
+      setReportTarget(null);
+      setReportDetails("");
+      setReportReason("offensive_or_inappropriate");
+    } finally {
+      setReportingBusy(false);
+    }
+  };
   const activeGateId: PendingGate | null =
     checkpointStatus === "interrupted" && activeInterrupt ? activeInterrupt.gate_id : null;
 
@@ -180,10 +216,106 @@ export function ChatTimelineView({
                     ))}
                   </div>
                 )}
+
+                {!isUser && onReportMessage && (
+                  <div className="mt-2.5 flex items-center justify-end border-t border-[#E5DFD2]/70 pt-2">
+                    {reportedMessageIds?.has(msg.id) ? (
+                      <span
+                        data-testid={`reported-ai-badge-${msg.id}`}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B6860]"
+                      >
+                        <Flag className="h-3 w-3 text-[#D04B00]" aria-hidden="true" />
+                        Respuesta reportada
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid={`report-ai-msg-${msg.id}`}
+                        onClick={() => {
+                          setReportTarget(msg);
+                          setReportReason("offensive_or_inappropriate");
+                          setReportDetails("");
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#6B6860] hover:bg-[#F5F1E6] hover:text-[#2C2621] cursor-pointer transition-colors"
+                      >
+                        <Flag className="h-3 w-3" aria-hidden="true" />
+                        Reportar respuesta
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </article>
           );
         })
+      )}
+
+      {reportTarget && (
+        <div
+          data-testid="ai-report-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ai-report-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C2621]/55 p-4"
+        >
+          <form
+            onSubmit={(e) => void handleSubmitReport(e)}
+            className="clipboard-panel w-full max-w-sm rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-3"
+          >
+            <h3 id="ai-report-title" className="text-sm font-bold text-[#2C2621]">
+              Reportar respuesta del asistente
+            </h3>
+            <p className="text-xs text-[#6B6860]">
+              Ayúdanos a mejorar la seguridad y precisión de la IA local marcando esta respuesta.
+            </p>
+            <div className="space-y-1.5">
+              {[
+                { id: "offensive_or_inappropriate" as const, label: "Contenido ofensivo o inadecuado" },
+                { id: "incorrect_or_fabricated" as const, label: "Información incorrecta o inventada" },
+                { id: "privacy_or_legal" as const, label: "Contenido ilegal o de riesgo" },
+                { id: "other" as const, label: "Otro motivo" },
+              ].map((opt) => (
+                <label
+                  key={opt.id}
+                  className="flex items-center gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-2 text-xs font-medium text-[#2C2621] cursor-pointer"
+                >
+                  <input
+                    type="radio"
+                    name="ai-report-reason"
+                    checked={reportReason === opt.id}
+                    onChange={() => setReportReason(opt.id)}
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              ))}
+            </div>
+            <textarea
+              rows={2}
+              value={reportDetails}
+              onChange={(e) => setReportDetails(e.target.value)}
+              placeholder="Detalles adicionales (opcional)..."
+              className="w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={reportingBusy}
+                onClick={() => setReportTarget(null)}
+                className="min-h-[42px] flex-1 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] text-xs font-bold text-[#2C2621] cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                data-testid="ai-report-submit-btn"
+                disabled={reportingBusy}
+                className="min-h-[42px] flex-1 rounded-xl bg-[#D04B00] hover:bg-[#EA580C] text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+              >
+                {reportingBusy ? "Enviando..." : "Enviar reporte"}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

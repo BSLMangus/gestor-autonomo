@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
+import { isFirebaseAuthConfigured } from "../../core/auth/firebaseAuthService";
 import { BackupService } from "../../core/backup/backupService";
 import { ResetService } from "../../core/backup/resetService";
+import {
+  getRevenueCatConfig,
+  type SubscriptionStatus,
+} from "../../core/billing/subscriptionService";
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
   AppSettingsRecord,
@@ -56,6 +61,12 @@ interface SettingsSheetProps {
   onDataRebuilt: (options?: { resetRoute?: boolean }) => Promise<void>;
   onReopenOnboarding: () => Promise<void>;
   onLogout: () => Promise<void>;
+  subscriptionStatus?: SubscriptionStatus | null;
+  onManageSubscription?: () => void;
+  onDeleteAccount?: (input: {
+    password?: string;
+    wipeLocalBusinessData: boolean;
+  }) => Promise<void>;
   apkUpdaterService?: ApkUpdaterService;
   documentScannerService?: DocumentScannerService;
   fileBridge?: LocalFileBridge;
@@ -81,6 +92,9 @@ export function SettingsSheet({
   onDataRebuilt,
   onReopenOnboarding,
   onLogout,
+  subscriptionStatus,
+  onManageSubscription,
+  onDeleteAccount,
   apkUpdaterService,
   documentScannerService,
   fileBridge,
@@ -129,6 +143,15 @@ export function SettingsSheet({
   const [foundUpdateInSettings, setFoundUpdateInSettings] = useState<AvailableUpdateInfo | null>(
     null
   );
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [deleteAccountPassword, setDeleteAccountPassword] = useState("");
+  const [requireReauthPassword, setRequireReauthPassword] = useState(false);
+  const [wipeLocalOnAccountDelete, setWipeLocalOnAccountDelete] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const revenueCatCfg = getRevenueCatConfig();
+  const firebaseEnabled = isFirebaseAuthConfigured();
 
   useEffect(() => {
     let active = true;
@@ -218,6 +241,39 @@ export function SettingsSheet({
       return true;
     });
   }, [showPaletteRegenerateDialog, paletteBusy, registerBackHandler]);
+
+  useEffect(() => {
+    if (!showDeleteAccountModal || !registerBackHandler) return;
+    return registerBackHandler(BACK_PRIORITY.MODAL_SECONDARY, () => {
+      if (deletingAccount) return true;
+      setShowDeleteAccountModal(false);
+      return true;
+    });
+  }, [showDeleteAccountModal, deletingAccount, registerBackHandler]);
+
+  const handleConfirmDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onDeleteAccount || deletingAccount) return;
+    setDeleteAccountError(null);
+    setDeletingAccount(true);
+    try {
+      await onDeleteAccount({
+        password: deleteAccountPassword.trim() || undefined,
+        wipeLocalBusinessData: wipeLocalOnAccountDelete,
+      });
+      setShowDeleteAccountModal(false);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      if (raw.startsWith("REAUTH_REQUIRED:")) {
+        setRequireReauthPassword(true);
+        setDeleteAccountError(raw.replace(/^REAUTH_REQUIRED:\s*/i, ""));
+      } else {
+        setDeleteAccountError(raw);
+      }
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
 
   const handleSelectPdfPalette = async (nextPalette: PdfColorPaletteId) => {
     if (nextPalette === pdfColorPalette || paletteBusy || busy) return;
@@ -902,55 +958,97 @@ export function SettingsSheet({
         </div>
       </div>
 
-      <div className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold text-[#2C2621]">Actualizaciones de la app</div>
-            <div className="font-mono text-[11px] text-[#6B6860]">
-              {installedVersion
-                ? `Versión instalada: v${installedVersion.versionName} (compilación ${installedVersion.versionCode})`
-                : "Versión instalada: v1.0.0"}
+      {updater.isSupported() && (
+        <div className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold text-[#2C2621]">Actualizaciones de la app</div>
+              <div className="font-mono text-[11px] text-[#6B6860]">
+                {installedVersion
+                  ? `Versión instalada: v${installedVersion.versionName} (compilación ${installedVersion.versionCode})`
+                  : "Versión instalada: v1.0.0"}
+              </div>
             </div>
           </div>
+          <button
+            type="button"
+            data-testid="settings-check-updates-btn"
+            disabled={busy || checkingUpdates}
+            onClick={() => void handleCheckUpdates()}
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] font-bold text-[#2C2621] cursor-pointer"
+          >
+            {checkingUpdates ? "Comprobando actualizaciones..." : "Buscar actualizaciones"}
+          </button>
+          {updateCheckInfo && (
+            <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-[11px] text-[#2C2621]">
+              {updateCheckInfo}
+            </div>
+          )}
+          {foundUpdateInSettings && (
+            <UpdateBanner
+              update={foundUpdateInSettings}
+              updaterService={updater}
+              onDismiss={
+                foundUpdateInSettings.mandatory
+                  ? undefined
+                  : () => setFoundUpdateInSettings(null)
+              }
+            />
+          )}
         </div>
-        <button
-          type="button"
-          data-testid="settings-check-updates-btn"
-          disabled={busy || checkingUpdates}
-          onClick={() => void handleCheckUpdates()}
-          className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] font-bold text-[#2C2621] cursor-pointer"
-        >
-          {checkingUpdates ? "Comprobando actualizaciones..." : "Buscar actualizaciones"}
-        </button>
-        {updateCheckInfo && (
-          <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-[11px] text-[#2C2621]">
-            {updateCheckInfo}
-          </div>
-        )}
-        {foundUpdateInSettings && (
-          <UpdateBanner
-            update={foundUpdateInSettings}
-            updaterService={updater}
-            onDismiss={
-              foundUpdateInSettings.mandatory
-                ? undefined
-                : () => setFoundUpdateInSettings(null)
-            }
-          />
-        )}
-      </div>
+      )}
 
       <div className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="text-sm font-bold text-[#2C2621]">Cuenta y sesión</div>
+          <div className="min-w-0">
+            <div className="text-sm font-bold text-[#2C2621]">Cuenta y suscripción</div>
             {activeAccount && (
-              <div className="text-[11px] text-[#6B6860]">
+              <div className="truncate text-[11px] text-[#6B6860]">
                 {activeAccount.display_name} · {activeAccount.email}
               </div>
             )}
           </div>
+          {subscriptionStatus && subscriptionStatus.source !== "unconfigured" && (
+            <span
+              data-testid="settings-subscription-badge"
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                subscriptionStatus.isActive ? "status-emerald" : "status-tangerine"
+              }`}
+            >
+              {subscriptionStatus.isPromotional
+                ? "Acceso especial"
+                : subscriptionStatus.isTrial
+                  ? "Prueba 7 días"
+                  : subscriptionStatus.isActive
+                    ? "Activa"
+                    : "Inactiva"}
+            </span>
+          )}
         </div>
+
+        {subscriptionStatus &&
+          subscriptionStatus.source !== "unconfigured" &&
+          subscriptionStatus.expirationDateMs && (
+            <div className="text-[11px] text-[#6B6860]">
+              {subscriptionStatus.willRenew ? "Próxima renovación:" : "Acceso válido hasta:"}{" "}
+              <span className="font-semibold text-[#2C2621]">
+                {new Date(subscriptionStatus.expirationDateMs).toLocaleDateString("es-ES")}
+              </span>
+            </div>
+          )}
+
+        {onManageSubscription && (
+          <button
+            type="button"
+            data-testid="settings-manage-subscription-btn"
+            disabled={busy}
+            onClick={onManageSubscription}
+            className="min-h-[44px] w-full rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] font-bold text-[#9A3412] hover:bg-[#FFE8D6] cursor-pointer transition-colors"
+          >
+            Gestionar o cancelar suscripción en Google Play
+          </button>
+        )}
+
         <button
           type="button"
           data-testid="settings-reopen-onboarding-btn"
@@ -979,6 +1077,53 @@ export function SettingsSheet({
           >
             Empezar en limpio
           </button>
+        </div>
+
+        {onDeleteAccount && activeAccount && (
+          <button
+            type="button"
+            data-testid="settings-delete-account-btn"
+            disabled={busy}
+            onClick={() => {
+              setDeleteAccountError(null);
+              setDeleteAccountPassword("");
+              setRequireReauthPassword(false);
+              setWipeLocalOnAccountDelete(false);
+              setShowDeleteAccountModal(true);
+            }}
+            className="min-h-[42px] w-full rounded-xl border border-[#DC2626]/30 bg-transparent text-xs font-bold text-[#DC2626] hover:bg-[#FAD2D8]/50 cursor-pointer transition-colors"
+          >
+            Eliminar cuenta permanentemente
+          </button>
+        )}
+
+        <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-[#6B6860]">
+          <a
+            href={revenueCatCfg.privacyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-[#2C2621]"
+          >
+            Privacidad
+          </a>
+          <span>·</span>
+          <a
+            href={revenueCatCfg.termsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-[#2C2621]"
+          >
+            Términos
+          </a>
+          <span>·</span>
+          <a
+            href={revenueCatCfg.deleteAccountUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-[#2C2621]"
+          >
+            Ayuda borrado web
+          </a>
         </div>
       </div>
 
@@ -1036,6 +1181,102 @@ export function SettingsSheet({
                 className="min-h-[44px] flex-1 rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer"
               >
                 Entrar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showDeleteAccountModal && (
+        <div
+          data-testid="delete-account-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C2621]/55 p-4"
+        >
+          <form
+            onSubmit={(e) => void handleConfirmDeleteAccount(e)}
+            className="clipboard-panel w-full max-w-sm rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-3"
+          >
+            <h3 id="delete-account-title" className="text-sm font-bold text-[#5A121C]">
+              Eliminar cuenta permanentemente
+            </h3>
+            <p className="text-xs leading-relaxed text-[#6B6860]">
+              Esta acción eliminará tu cuenta de acceso ({activeAccount?.email}). Recuerda que{" "}
+              <strong className="text-[#2C2621]">
+                eliminar tu cuenta no cancela automáticamente una suscripción activa en Google Play
+              </strong>
+              ; si aún la tienes activa, cancélala antes.
+            </p>
+            {onManageSubscription && (
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={onManageSubscription}
+                className="min-h-[38px] w-full rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] px-3 text-xs font-bold text-[#9A3412] cursor-pointer"
+              >
+                Abrir Google Play para cancelar suscripción
+              </button>
+            )}
+            <label className="flex items-start gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-xs text-[#2C2621] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={wipeLocalOnAccountDelete}
+                onChange={(e) => setWipeLocalOnAccountDelete(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                Eliminar también todos mis datos locales de este teléfono (obras, clientes, facturas y actas).
+              </span>
+            </label>
+            {(requireReauthPassword || firebaseEnabled) && (
+              <div>
+                <label
+                  htmlFor="delete-account-password"
+                  className="block text-[11px] font-semibold text-[#6B6860] mb-1"
+                >
+                  {requireReauthPassword
+                    ? "Contraseña actual (obligatoria para confirmar) *"
+                    : "Contraseña actual (si se solicita reautenticación)"}
+                </label>
+                <input
+                  id="delete-account-password"
+                  data-testid="delete-account-password-input"
+                  type="password"
+                  required={requireReauthPassword}
+                  disabled={deletingAccount}
+                  value={deleteAccountPassword}
+                  onChange={(e) => setDeleteAccountPassword(e.target.value)}
+                  placeholder="Tu contraseña"
+                  className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                />
+              </div>
+            )}
+            {deleteAccountError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8] p-2.5 text-[11px] font-semibold text-[#5A121C]"
+              >
+                {deleteAccountError}
+              </div>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setShowDeleteAccountModal(false)}
+                className="min-h-[44px] flex-1 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] text-xs font-bold text-[#2C2621] cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                data-testid="confirm-delete-account-btn"
+                disabled={deletingAccount}
+                className="min-h-[44px] flex-1 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+              >
+                {deletingAccount ? "Eliminando..." : "Eliminar cuenta"}
               </button>
             </div>
           </form>

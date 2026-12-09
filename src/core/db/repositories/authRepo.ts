@@ -7,6 +7,7 @@ const PBKDF2_ACCOUNT_ITERATIONS = 100_000;
 
 interface RawLocalAccountRow extends Record<string, unknown> {
   id: string;
+  firebase_uid?: string | null;
   email: string;
   display_name: string;
   password_hash: string;
@@ -75,6 +76,7 @@ async function derivePasswordHashB64(
 function mapAccountRow(row: RawLocalAccountRow): LocalAccountRecord {
   return {
     id: row.id,
+    firebase_uid: row.firebase_uid ?? null,
     email: row.email,
     display_name: row.display_name,
     onboarding_completed: row.onboarding_completed === 1,
@@ -254,5 +256,167 @@ export class AuthRepository {
       throw new Error("INVALID_STATE_TRANSITION: Cuenta no encontrada");
     }
     return updated;
+  }
+
+  /**
+   * Sincroniza una cuenta autenticada externamente (Firebase Auth) con la tabla local_accounts
+   * para permitir trabajo offline continuado (obras/sótanos) y mantener la sesión local.
+   */
+  async syncExternalAccount(input: {
+    firebase_uid: string;
+    email: string;
+    display_name: string;
+    password?: string;
+  }): Promise<LocalAccountRecord> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const displayName = input.display_name.trim() || normalizedEmail.split("@")[0] || "Autónomo";
+    const now = Date.now();
+
+    const byUid = await this.executor.query<RawLocalAccountRow>(
+      `SELECT * FROM local_accounts WHERE firebase_uid = ? LIMIT 1`,
+      [input.firebase_uid]
+    );
+    const byEmail =
+      byUid.length > 0
+        ? byUid
+        : await this.executor.query<RawLocalAccountRow>(
+            `SELECT * FROM local_accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1`,
+            [normalizedEmail]
+          );
+
+    const existing = byEmail[0];
+    if (existing) {
+      let passwordHash = existing.password_hash;
+      let passwordSalt = existing.password_salt;
+      let passwordIterations = Number(existing.password_iterations);
+      if (input.password && input.password.length >= 6) {
+        const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+        passwordHash = await derivePasswordHashB64(
+          input.password,
+          salt,
+          PBKDF2_ACCOUNT_ITERATIONS
+        );
+        passwordSalt = bytesToBase64(salt);
+        passwordIterations = PBKDF2_ACCOUNT_ITERATIONS;
+      }
+
+      await this.executor.inTransaction(async (tx) => {
+        await tx.run(
+          `UPDATE local_accounts
+           SET firebase_uid = ?,
+               email = ?,
+               display_name = CASE WHEN length(trim(?)) > 0 THEN ? ELSE display_name END,
+               password_hash = ?,
+               password_salt = ?,
+               password_iterations = ?,
+               updated_at_ms = ?
+           WHERE id = ?`,
+          [
+            input.firebase_uid,
+            normalizedEmail,
+            displayName,
+            displayName,
+            passwordHash,
+            passwordSalt,
+            passwordIterations,
+            now,
+            existing.id,
+          ]
+        );
+        await tx.run(
+          `UPDATE app_settings SET active_account_id = ?, updated_at_ms = ? WHERE id = 1`,
+          [existing.id, now]
+        );
+      });
+
+      const updated = await this.getById(existing.id);
+      if (!updated) {
+        throw new Error("SQLITE_QUERY_ERROR: No se pudo sincronizar la cuenta local");
+      }
+      return updated;
+    }
+
+    const currentSettings = await this.settingsRepo.getAppSettings();
+    if (currentSettings.boot_mode === "demo") {
+      await new ResetService(this.executor).startFromScratch({
+        PRE: 0,
+        ANT: 0,
+        FAC: 0,
+        OBR: 0,
+      });
+    }
+
+    const rawSecret = input.password && input.password.length >= 6
+      ? input.password
+      : `${input.firebase_uid}:${globalThis.crypto.randomUUID()}`;
+    const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    const passwordHashB64 = await derivePasswordHashB64(
+      rawSecret,
+      salt,
+      PBKDF2_ACCOUNT_ITERATIONS
+    );
+    const saltB64 = bytesToBase64(salt);
+    const accountId = `acc_${crypto.randomUUID().slice(0, 12)}`;
+
+    await this.executor.inTransaction(async (tx) => {
+      await tx.run(
+        `INSERT INTO local_accounts (
+          id, firebase_uid, email, display_name, password_hash, password_salt,
+          password_iterations, onboarding_completed, created_at_ms, updated_at_ms
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        [
+          accountId,
+          input.firebase_uid,
+          normalizedEmail,
+          displayName,
+          passwordHashB64,
+          saltB64,
+          PBKDF2_ACCOUNT_ITERATIONS,
+          now,
+          now,
+        ]
+      );
+
+      await tx.run(
+        `UPDATE app_settings
+         SET active_account_id = ?,
+             boot_mode = 'clean',
+             emitter_name = CASE WHEN length(trim(emitter_name)) = 0 THEN ? ELSE emitter_name END,
+             updated_at_ms = ?
+         WHERE id = 1`,
+        [accountId, displayName, now]
+      );
+    });
+
+    const created = await this.getById(accountId);
+    if (!created) {
+      throw new Error("SQLITE_QUERY_ERROR: No se pudo crear la cuenta local sincronizada");
+    }
+    return created;
+  }
+
+  /**
+   * Elimina la cuenta local y opcionalmente limpia todos los datos de negocio del dispositivo.
+   */
+  async deleteAccount(
+    accountId: string,
+    options: { wipeLocalBusinessData?: boolean } = {}
+  ): Promise<void> {
+    await this.executor.inTransaction(async (tx) => {
+      await tx.run(
+        `UPDATE app_settings SET active_account_id = NULL, updated_at_ms = ? WHERE id = 1`,
+        [Date.now()]
+      );
+      await tx.run(`DELETE FROM local_accounts WHERE id = ?`, [accountId]);
+    });
+
+    if (options.wipeLocalBusinessData) {
+      await new ResetService(this.executor).startFromScratch({
+        PRE: 0,
+        ANT: 0,
+        FAC: 0,
+        OBR: 0,
+      });
+    }
   }
 }

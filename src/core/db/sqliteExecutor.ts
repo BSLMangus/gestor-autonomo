@@ -609,6 +609,23 @@ export async function initializeSchema(executor: SqliteExecutor): Promise<void> 
     }
   }
 
+  const localAccCols = await executor.query<{ name: string }>(`PRAGMA table_info(local_accounts)`);
+  if (localAccCols.length > 0 && !localAccCols.some((c) => c.name === "firebase_uid")) {
+    await executor.run(`ALTER TABLE local_accounts ADD COLUMN firebase_uid TEXT;`);
+  }
+
+  await executor.run(`
+    CREATE TABLE IF NOT EXISTS ai_content_reports (
+      id TEXT PRIMARY KEY,
+      thread_id TEXT NOT NULL,
+      message_id TEXT NOT NULL,
+      reason TEXT NOT NULL CHECK (reason IN ('offensive_or_inappropriate', 'incorrect_or_fabricated', 'privacy_or_legal', 'other')),
+      details TEXT NOT NULL DEFAULT '',
+      message_excerpt TEXT NOT NULL DEFAULT '',
+      created_at_ms INTEGER NOT NULL
+    );
+  `);
+
   await seedPredefinedMaterials(executor);
 }
 

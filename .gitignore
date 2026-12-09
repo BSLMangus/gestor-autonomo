@@ -2,7 +2,10 @@ node_modules/
 dist/
 test-results/
 releases/
+.env
 .env.local
+.env.*.local
+docs/DOCUMENTACION_LANZAMIENTO_PLAY_STORE.md
 debug.log
 .idea/
 contexto-app.xml
