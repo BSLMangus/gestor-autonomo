@@ -20,7 +20,9 @@ import type {
   CameraCaptureResult,
   ChatMessageRecord,
   ChatThreadRecord,
+  DocumentCategory,
   DocumentImportReviewDraft,
+  DocumentoWithRelations,
   EspecialidadActa,
   HumanDecision,
   InterruptPayload,
@@ -93,6 +95,15 @@ import {
   DocumentPreviewModal,
   type DocumentPreviewRequest,
 } from "./features/pdf/DocumentPreviewModal";
+import { CarpetaDocumentosPage } from "./features/documents/CarpetaDocumentosPage";
+import { getDocumentCategoryMeta } from "./features/documents/documentCategories";
+import {
+  DocumentPreviewModal as ScannedDocumentPreviewModal,
+  type ScannedDocumentDraft,
+} from "./features/documents/DocumentPreviewModal";
+import { DocumentStorageService } from "./features/documents/documentStorageService";
+import { DocumentosPage } from "./features/documents/DocumentosPage";
+import { DocumentViewerModal } from "./features/documents/DocumentViewerModal";
 import { analyzeDocumentsForCatalog } from "./features/pricing/documentImportPipeline";
 import { PricingCatalogView } from "./features/pricing/PricingCatalogView";
 import { MaterialsCatalogView } from "./features/materials/MaterialsCatalogView";
@@ -125,6 +136,7 @@ export interface AppRuntime {
   documentOpener: DocumentOpenerService;
   cameraAdapter: CameraAdapter;
   documentScannerService?: DocumentScannerService;
+  documentStorageService?: DocumentStorageService;
   voiceAdapter: VoiceInputAdapter;
   siteLogService: SiteLogService;
   graphRunner: GraphRunner;
@@ -142,6 +154,9 @@ interface ToastNotification {
     pdfUri: string | null;
     docKind: "quote" | "invoice" | "acta";
     docId: string;
+  };
+  documentAction?: {
+    doc: DocumentoWithRelations;
   };
 }
 
@@ -222,6 +237,12 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   const settingsRepo = useMemo(() => new SettingsRepository(executor), [executor]);
   const apkUpdaterService = useMemo(() => new ApkUpdaterService(), []);
   const subscriptionService = useMemo(() => new SubscriptionService(), []);
+  const documentStorageService = useMemo(
+    () =>
+      runtime.documentStorageService ??
+      new DocumentStorageService(executor, fileBridge, documentScannerService, memoryCoordinator),
+    [runtime.documentStorageService, executor, fileBridge, documentScannerService, memoryCoordinator]
+  );
 
   const [authLoading, setAuthLoading] = useState(true);
   const [hasExistingAccounts, setHasExistingAccounts] = useState(false);
@@ -257,6 +278,12 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   );
   const [overlayError, setOverlayError] = useState<string | null>(null);
   const [docPreviewRequest, setDocPreviewRequest] = useState<DocumentPreviewRequest | null>(null);
+  const [scannedDraft, setScannedDraft] = useState<ScannedDocumentDraft | null>(null);
+  const scannedDraftRef = useRef<ScannedDocumentDraft | null>(null);
+  scannedDraftRef.current = scannedDraft;
+  const [viewingDocumentId, setViewingDocumentId] = useState<string | null>(null);
+  const [busyDocCapture, setBusyDocCapture] = useState(false);
+  const [toastSharing, setToastSharing] = useState(false);
 
   const [recoveredDrafts, setRecoveredDrafts] = useState<RecoveredDraft[]>(
     runtime.initialRecoveredDrafts
@@ -280,12 +307,12 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || toastSharing) return;
     const timer = setTimeout(() => {
       setToast(null);
     }, 6000);
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast, toastSharing]);
 
   const loadThreadsAndActive = useCallback(
     async (explicitThreadId?: string | null) => {
@@ -506,6 +533,11 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     setProtagonistOverlay(null);
     setOverlayError(null);
     setDocPreviewRequest(null);
+    if (scannedDraftRef.current) {
+      void fileBridge.deleteTempMediaBatch(scannedDraftRef.current.tempUris).catch(() => undefined);
+    }
+    setScannedDraft(null);
+    setViewingDocumentId(null);
     await logoutFirebase();
     await subscriptionService.logoutUser();
     await authRepo.logout();
@@ -515,7 +547,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     setActiveAccount(null);
     setHasExistingAccounts(await authRepo.hasAnyAccount());
     navigate({ name: "home" }, { replace: true });
-  }, [authRepo, subscriptionService, selectAndSetActiveThreadId, loadThreadsAndActive, navigate]);
+  }, [authRepo, subscriptionService, fileBridge, selectAndSetActiveThreadId, loadThreadsAndActive, navigate]);
 
   const handleDeleteAccount = useCallback(
     async (input: { password?: string; wipeLocalBusinessData: boolean }) => {
@@ -529,6 +561,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       await authRepo.deleteAccount(activeAccount.id, {
         wipeLocalBusinessData: input.wipeLocalBusinessData,
       });
+      if (input.wipeLocalBusinessData) {
+        await fileBridge.deleteDocumentDirectory("documentos").catch(() => undefined);
+      }
 
       setDrawerOpen(false);
       setVoiceOverlayOpen(false);
@@ -537,6 +572,13 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       setProtagonistOverlay(null);
       setOverlayError(null);
       setDocPreviewRequest(null);
+      if (scannedDraftRef.current) {
+        await fileBridge
+          .deleteTempMediaBatch(scannedDraftRef.current.tempUris)
+          .catch(() => undefined);
+      }
+      setScannedDraft(null);
+      setViewingDocumentId(null);
       selectAndSetActiveThreadId(null);
       await loadThreadsAndActive(null);
       setSubscriptionStatus(null);
@@ -548,6 +590,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       activeAccount,
       authRepo,
       subscriptionService,
+      fileBridge,
       selectAndSetActiveThreadId,
       loadThreadsAndActive,
       navigate,
@@ -929,6 +972,103 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     openDirectSiteLogWidget(capture.media_uri, effectiveJobId);
   }, [cameraAdapter, activeThread, route, openDirectSiteLogWidget]);
 
+  const handleLaunchDocumentScan = useCallback(
+    async (
+      preselectedCategory: DocumentCategory | null = null,
+      mode: "new" | "retake" | "append" = "new"
+    ) => {
+      if (busyDocCapture) return;
+      setUiError(null);
+      setBusyDocCapture(true);
+      try {
+        const currentDraft = scannedDraftRef.current;
+        const existingTempUris =
+          mode === "append" && currentDraft ? currentDraft.tempUris : [];
+        const res = await documentStorageService.captureForDocumentArchive({
+          preselectedCategory,
+          appendTempUris: existingTempUris,
+          returnRouteHash: routeToHash(route),
+        });
+        if (res.status === "cancelled") return;
+        if (res.status === "permission_denied") {
+          setUiError(
+            "Permiso de cámara o galería denegado. Revisa los permisos de Gestor Autónomo en Ajustes."
+          );
+          return;
+        }
+        if (res.status === "error") {
+          setUiError(res.reason);
+          return;
+        }
+        if (res.usedFallback && Capacitor.isNativePlatform()) {
+          showCleanToast({
+            message:
+              "Escáner documental no disponible ahora; captura realizada con cámara estándar.",
+          });
+        }
+
+        if (mode === "retake" && currentDraft) {
+          await fileBridge.deleteTempMediaBatch(currentDraft.tempUris).catch(() => undefined);
+          setScannedDraft({
+            tempUris: res.tempUris,
+            mimeType: res.mimeType,
+            preselectedCategory: preselectedCategory ?? currentDraft.preselectedCategory,
+            ...(res.suggestedFileName ? { suggestedFileName: res.suggestedFileName } : {}),
+          });
+          return;
+        }
+
+        if (mode === "append" && currentDraft) {
+          const merged = [...currentDraft.tempUris];
+          for (const uri of res.tempUris) {
+            if (!merged.includes(uri)) merged.push(uri);
+          }
+          setScannedDraft({
+            ...currentDraft,
+            tempUris: merged,
+            ...(preselectedCategory ? { preselectedCategory } : {}),
+          });
+          return;
+        }
+
+        setScannedDraft({
+          tempUris: res.tempUris,
+          mimeType: res.mimeType,
+          preselectedCategory,
+          ...(res.suggestedFileName ? { suggestedFileName: res.suggestedFileName } : {}),
+        });
+      } finally {
+        setBusyDocCapture(false);
+      }
+    },
+    [busyDocCapture, documentStorageService, route, showCleanToast, fileBridge]
+  );
+
+  const handleRemoveDraftPage = useCallback(
+    async (index: number) => {
+      const current = scannedDraftRef.current;
+      if (!current || current.tempUris.length <= 1) return;
+      const targetUri = current.tempUris[index];
+      const nextUris = current.tempUris.filter((_, idx) => idx !== index);
+      setScannedDraft({
+        ...current,
+        tempUris: nextUris,
+      });
+      if (targetUri) {
+        await fileBridge.deleteIfTemp(targetUri).catch(() => undefined);
+      }
+    },
+    [fileBridge]
+  );
+
+  const handleDiscardDraft = useCallback(async () => {
+    const current = scannedDraftRef.current;
+    setScannedDraft(null);
+    if (current) {
+      await fileBridge.deleteTempMediaBatch(current.tempUris).catch(() => undefined);
+    }
+  }, [fileBridge]);
+
   const handleRestoredCameraEvent = useCallback(
     async (ev: RestoredCaptureEvent) => {
       const { mediaUri, context } = ev;
@@ -1027,6 +1167,22 @@ export function App({ runtime }: { runtime: AppRuntime }) {
           message:
             "El proceso se reinició durante el escaneo y el borrador efímero del presupuesto no estaba guardado. Vuelve a escanear el anexo desde el presupuesto.",
         });
+        return;
+      }
+
+      if (context.source === "document_archive") {
+        const merged: string[] = [];
+        for (const uri of [...(context.append_temp_uris ?? []), ...allUris]) {
+          if (uri && !merged.includes(uri)) merged.push(uri);
+        }
+        if (merged.length > 0) {
+          const hasPdf = merged.some((u) => u.toLowerCase().endsWith(".pdf"));
+          setScannedDraft({
+            tempUris: merged,
+            mimeType: hasPdf ? "application/pdf" : "image/jpeg",
+            preselectedCategory: context.preselected_category ?? null,
+          });
+        }
         return;
       }
 
@@ -1891,7 +2047,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
                 <div
                   data-testid="app-confirmation-toast"
                   role="status"
-                  className="flex items-center justify-between gap-2 rounded-2xl border border-outline-variant bg-success-container px-3.5 py-2.5 text-xs font-semibold text-on-success-container"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant bg-success-container px-3.5 py-2.5 text-xs font-semibold text-on-success-container"
                 >
                   <span className="min-w-0 flex-1">{toast.message}</span>
                   {toast.pdfAction && (
@@ -1912,6 +2068,46 @@ export function App({ runtime }: { runtime: AppRuntime }) {
                     >
                       Abrir PDF
                     </button>
+                  )}
+                  {toast.documentAction && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        data-testid="toast-view-document-btn"
+                        onClick={() => {
+                          const docId = toast.documentAction!.doc.id;
+                          setToast(null);
+                          setViewingDocumentId(docId);
+                        }}
+                        className="rounded-xl bg-[#059669] px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                      >
+                        Ver documento
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="toast-share-document-btn"
+                        disabled={toastSharing}
+                        onClick={async () => {
+                          const doc = toast.documentAction!.doc;
+                          setToastSharing(true);
+                          try {
+                            await documentStorageService.shareDocument(doc);
+                            setToast(null);
+                          } catch (err) {
+                            setUiError(
+                              err instanceof Error
+                                ? err.message
+                                : "No se pudo compartir el documento."
+                            );
+                          } finally {
+                            setToastSharing(false);
+                          }
+                        }}
+                        className="rounded-xl bg-[#EA580C] px-2.5 py-1.5 text-[11px] font-bold text-white disabled:opacity-50 cursor-pointer"
+                      >
+                        {toastSharing ? "Abriendo..." : "Compartir"}
+                      </button>
+                    </div>
                   )}
                   <button
                     type="button"
@@ -2307,6 +2503,31 @@ export function App({ runtime }: { runtime: AppRuntime }) {
           />
         )}
 
+        {route.name === "documents" && (
+          <DocumentosPage
+            executor={executor}
+            fileBridge={fileBridge}
+            refreshTick={refreshTick}
+            busyCapture={busyDocCapture}
+            onOpenFolder={(categoria) => navigate({ name: "documents_folder", categoria })}
+            onOpenDocument={(docId) => setViewingDocumentId(docId)}
+            onScanNew={() => void handleLaunchDocumentScan(null, "new")}
+          />
+        )}
+
+        {route.name === "documents_folder" && (
+          <CarpetaDocumentosPage
+            categoria={route.categoria}
+            executor={executor}
+            fileBridge={fileBridge}
+            refreshTick={refreshTick}
+            busyCapture={busyDocCapture}
+            onBack={() => navigate({ name: "documents" })}
+            onOpenDocument={(docId) => setViewingDocumentId(docId)}
+            onScanInFolder={(categoria) => void handleLaunchDocumentScan(categoria, "new")}
+          />
+        )}
+
         {route.name === "settings" && (
           <SettingsSheet
             executor={executor}
@@ -2405,7 +2626,14 @@ export function App({ runtime }: { runtime: AppRuntime }) {
 
       <GlobalCameraChoiceSheet
         open={cameraChoiceOpen}
-        isSubmitting={isSubmitting}
+        isSubmitting={isSubmitting || busyDocCapture}
+        onChooseArchiveDocument={async () => {
+          setCameraChoiceOpen(false);
+          await handleLaunchDocumentScan(
+            route.name === "documents_folder" ? route.categoria : null,
+            "new"
+          );
+        }}
         onChooseScanDocument={async () => {
           setCameraChoiceOpen(false);
           await handleScanTicketDocument("scan_ticket");
@@ -2469,6 +2697,47 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         memoryCoordinator={memoryCoordinator}
         registerBackHandler={registerBackHandler}
         onClose={() => setDocPreviewRequest(null)}
+      />
+
+      <ScannedDocumentPreviewModal
+        draft={scannedDraft}
+        executor={executor}
+        fileBridge={fileBridge}
+        documentStorageService={documentStorageService}
+        memoryCoordinator={memoryCoordinator}
+        busyCapture={busyDocCapture}
+        registerBackHandler={registerBackHandler}
+        onRetake={(cat) => handleLaunchDocumentScan(cat, "retake")}
+        onAddPage={(cat) => handleLaunchDocumentScan(cat, "append")}
+        onRemovePage={handleRemoveDraftPage}
+        onDiscardConfirmed={handleDiscardDraft}
+        onSaved={async (savedDoc) => {
+          setScannedDraft(null);
+          setRefreshTick((t) => t + 1);
+          const meta = getDocumentCategoryMeta(savedDoc.categoria);
+          showCleanToast({
+            message: `Guardado en ${meta.label}`,
+            documentAction: { doc: savedDoc },
+          });
+        }}
+      />
+
+      <DocumentViewerModal
+        documentId={viewingDocumentId}
+        executor={executor}
+        fileBridge={fileBridge}
+        documentStorageService={documentStorageService}
+        memoryCoordinator={memoryCoordinator}
+        registerBackHandler={registerBackHandler}
+        onClose={() => setViewingDocumentId(null)}
+        onDocumentUpdated={async () => {
+          setRefreshTick((t) => t + 1);
+        }}
+        onDocumentDeleted={async () => {
+          setViewingDocumentId(null);
+          setRefreshTick((t) => t + 1);
+          showCleanToast({ message: "Documento eliminado." });
+        }}
       />
     </>
     );

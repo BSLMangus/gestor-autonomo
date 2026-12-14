@@ -59,6 +59,10 @@ export class WebOpfsFileBridge implements LocalFileBridge {
   }
 
   async saveTempMedia(bytes: Uint8Array, ext: "jpg" | "png"): Promise<string> {
+    return this.writeTempFile(bytes, ext);
+  }
+
+  async writeTempFile(bytes: Uint8Array, ext: "jpg" | "png" | "pdf"): Promise<string> {
     const name = `tmp_${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
     const relPath = `tmp/${name}`;
     const copyBuf = bytes.slice().buffer;
@@ -213,6 +217,75 @@ export class WebOpfsFileBridge implements LocalFileBridge {
     } catch {
       return null;
     }
+  }
+
+  async saveDocumentFile(sourceUri: string, relativeDestPath: string): Promise<void> {
+    try {
+      if (sourceUri.startsWith("opfs://")) {
+        await this.call({ op: "copy", srcPath: sourceUri, destPath: relativeDestPath });
+        return;
+      }
+      const response = await fetch(sourceUri);
+      if (!response.ok) {
+        throw new Error(`No se pudo leer el archivo temporal (${response.status})`);
+      }
+      const buf = await response.arrayBuffer();
+      await this.call({ op: "write", relPath: relativeDestPath, bytes: buf }, [buf]);
+    } catch (err) {
+      if (isQuotaExceededError(err)) {
+        throw new Error("STORAGE_QUOTA_EXCEEDED: Almacenamiento OPFS lleno");
+      }
+      throw err;
+    }
+  }
+
+  async writeDocumentBytes(bytes: Uint8Array, relativeDestPath: string): Promise<void> {
+    const copyBuf = bytes.slice().buffer;
+    try {
+      await this.call({ op: "write", relPath: relativeDestPath, bytes: copyBuf }, [copyBuf]);
+    } catch (err) {
+      if (isQuotaExceededError(err)) {
+        throw new Error("STORAGE_QUOTA_EXCEEDED: Almacenamiento OPFS lleno");
+      }
+      throw err;
+    }
+  }
+
+  async copyDocumentFile(fromRelativePath: string, toRelativePath: string): Promise<void> {
+    try {
+      await this.call({ op: "copy", srcPath: fromRelativePath, destPath: toRelativePath });
+    } catch (err) {
+      if (isQuotaExceededError(err)) {
+        throw new Error("STORAGE_QUOTA_EXCEEDED: Almacenamiento OPFS lleno");
+      }
+      throw err;
+    }
+  }
+
+  async deleteDocumentFile(relativePath: string): Promise<void> {
+    if (!relativePath) return;
+    await this.call({ op: "delete", relPath: relativePath });
+  }
+
+  async deleteDocumentDirectory(relativeDirPath: string): Promise<void> {
+    if (!relativeDirPath) return;
+    await this.call({ op: "deleteDir", relPath: relativeDirPath });
+  }
+
+  async resolveDocumentDisplayUrl(
+    relativePath: string | null
+  ): Promise<{ url: string; revoke: () => void } | null> {
+    if (!relativePath || isSeedVirtualUri(relativePath)) return null;
+    return this.resolveDisplayUrl(`opfs://${relativePath.replace(/^opfs:\/\//, "")}`);
+  }
+
+  async readDocumentBytes(relativePath: string): Promise<Uint8Array> {
+    const buf = (await this.call({ op: "read", relPath: relativePath })) as ArrayBuffer;
+    return new Uint8Array(buf);
+  }
+
+  async copyDocumentToShareCache(relativePath: string, _exportFileName: string): Promise<string> {
+    return `opfs://${relativePath.replace(/^opfs:\/\//, "")}`;
   }
 
   async savePdf(bytes: Uint8Array, fileName: string): Promise<string> {

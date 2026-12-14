@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource, type Photo } from "@capacitor/camera";
 import type {
   CameraCaptureResult,
+  DocumentCategory,
   LocalFileBridge,
   PendingCameraContext,
 } from "../contracts/types";
@@ -84,7 +85,11 @@ export class CameraAdapter {
     threadId: string | null = null,
     activeJobId: string | null = null,
     actaId: string | null = null,
-    returnRouteHash: string | null = null
+    returnRouteHash: string | null = null,
+    extraContext?: {
+      preselectedCategory?: DocumentCategory | null;
+      appendTempUris?: string[];
+    }
   ): Promise<CameraCaptureResult> {
     const context: PendingCameraContext = {
       source,
@@ -92,6 +97,12 @@ export class CameraAdapter {
       thread_id: threadId,
       active_job_id: activeJobId,
       ...(actaId ? { acta_id: actaId } : {}),
+      ...(extraContext?.preselectedCategory
+        ? { preselected_category: extraContext.preselectedCategory }
+        : {}),
+      ...(extraContext?.appendTempUris && extraContext.appendTempUris.length > 0
+        ? { append_temp_uris: extraContext.appendTempUris }
+        : {}),
       return_route_hash:
         returnRouteHash ?? (typeof window !== "undefined" ? window.location.hash || null : null),
       started_at_ms: Date.now(),

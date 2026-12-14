@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileText,
+  FolderOpen,
   Home,
   LogOut,
   MessageSquare,
@@ -51,6 +52,7 @@ const DRAWER_MODULES: Array<{
   { id: "calendar", label: "Agenda y Calendario", route: { name: "calendar" }, icon: CalendarDays, badge: "Hoy" },
   { id: "quotes", label: "Presupuestos", route: { name: "quotes" }, icon: FileText },
   { id: "actas", label: "Actas técnicas", route: { name: "actas" }, icon: ClipboardCheck },
+  { id: "documents", label: "Documentos", route: { name: "documents" }, icon: FolderOpen },
   { id: "clients", label: "Clientes", route: { name: "clients" }, icon: Users },
   { id: "fiscal", label: "Hucha Fiscal", route: { name: "fiscal" }, icon: Calculator },
   { id: "pricing", label: "Personalización y Tarifario", route: { name: "pricing" }, icon: Sliders },
@@ -128,6 +130,9 @@ export function AppNavigationDrawer({
                 (item.id === "clients" && currentRoute.name === "client_detail") ||
                 (item.id === "quotes" && currentRoute.name === "quote_detail") ||
                 (item.id === "actas" && currentRoute.name === "acta_detail") ||
+                (item.id === "documents" &&
+                  (currentRoute.name === "documents" ||
+                    currentRoute.name === "documents_folder")) ||
                 (item.id === "fiscal" &&
                   (currentRoute.name === "invoice_detail" ||
                     currentRoute.name === "ticket_detail"));

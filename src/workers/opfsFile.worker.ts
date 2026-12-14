@@ -17,6 +17,7 @@ type FileWorkerRequest =
   | { id: number; op: "write"; relPath: string; bytes: ArrayBuffer }
   | { id: number; op: "read"; relPath: string }
   | { id: number; op: "delete"; relPath: string }
+  | { id: number; op: "deleteDir"; relPath: string }
   | { id: number; op: "copy"; srcPath: string; destPath: string }
   | { id: number; op: "list"; dirPath: string };
 
@@ -96,6 +97,15 @@ async function deleteFilePath(relPath: string): Promise<void> {
   }
 }
 
+async function deleteDirRecursive(relPath: string): Promise<void> {
+  try {
+    const { dir, name } = await resolveParentAndName(relPath, false);
+    await dir.removeEntry(name, { recursive: true });
+  } catch {
+    // ignore missing directory
+  }
+}
+
 async function listDirFiles(dirPath: string): Promise<string[]> {
   try {
     const clean = dirPath.replace(/^opfs:\/\//, "").replace(/^\/+/, "");
@@ -140,6 +150,10 @@ self.onmessage = (ev: MessageEvent<FileWorkerRequest>) => {
         }
         case "delete":
           await deleteFilePath(req.relPath);
+          self.postMessage({ id: req.id, ok: true, result: true } satisfies FileWorkerResponse);
+          break;
+        case "deleteDir":
+          await deleteDirRecursive(req.relPath);
           self.postMessage({ id: req.id, ok: true, result: true } satisfies FileWorkerResponse);
           break;
         case "copy": {

@@ -26,7 +26,7 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
 
   it("genera el deep link oficial de Google Play para gestionar o cancelar suscripción", () => {
     expect(buildGooglePlaySubscriptionManageUrl("gestor_autonomo_anual")).toBe(
-      "https://play.google.com/store/account/subscriptions?sku=gestor_autonomo_anual&package=es.obralocal.app"
+      "https://play.google.com/store/account/subscriptions?sku=gestor_autonomo_anual&package=es.gestorautonomo.app"
     );
     expect(buildGooglePlaySubscriptionManageUrl(null)).toBe(
       "https://play.google.com/store/account/subscriptions"

@@ -27,6 +27,30 @@ function base64ToUint8(b64: string): Uint8Array {
 }
 
 const TEMP_DIR = "obralocal_tmp";
+const SHARE_CACHE_DIR = "share_cache";
+
+function getParentDir(relPath: string): string {
+  const clean = relPath.replace(/^\/+/, "");
+  const lastSlash = clean.lastIndexOf("/");
+  return lastSlash > 0 ? clean.slice(0, lastSlash) : "";
+}
+
+function sanitizeExportFileName(fileName: string): string {
+  const clean = fileName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return clean || `doc_${Date.now()}.jpg`;
+}
+
+function extractLeadingTimestampMs(fileName: string): number | null {
+  const match = /^(\d{10,})_/.exec(fileName);
+  if (!match) return null;
+  const val = Number(match[1]);
+  return Number.isFinite(val) ? val : null;
+}
 
 function inferMediaExt(uri: string, explicitExt?: "jpg" | "png" | "pdf"): "jpg" | "png" | "pdf" {
   if (explicitExt) return explicitExt;
@@ -46,6 +70,10 @@ export class NativeFileBridge implements LocalFileBridge {
   }
 
   async saveTempMedia(bytes: Uint8Array, ext: "jpg" | "png"): Promise<string> {
+    return this.writeTempFile(bytes, ext);
+  }
+
+  async writeTempFile(bytes: Uint8Array, ext: "jpg" | "png" | "pdf"): Promise<string> {
     try {
       await this.ensureDir(TEMP_DIR, Directory.Cache);
       const name = `tmp_${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
@@ -244,6 +272,196 @@ export class NativeFileBridge implements LocalFileBridge {
     };
   }
 
+  async saveDocumentFile(sourceUri: string, relativeDestPath: string): Promise<void> {
+    try {
+      const parentDir = getParentDir(relativeDestPath);
+      if (parentDir) {
+        await this.ensureDir(parentDir, Directory.Data);
+      }
+      try {
+        await Filesystem.copy({
+          from: sourceUri,
+          to: relativeDestPath,
+          toDirectory: Directory.Data,
+        });
+        return;
+      } catch (copyErr) {
+        if (isQuotaExceededError(copyErr)) {
+          throw copyErr;
+        }
+        try {
+          const response = await fetch(Capacitor.convertFileSrc(sourceUri));
+          if (response.ok) {
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            await Filesystem.writeFile({
+              path: relativeDestPath,
+              data: uint8ToBase64(bytes),
+              directory: Directory.Data,
+              recursive: true,
+            });
+            return;
+          }
+        } catch {
+          // Fallback to Filesystem.readFile
+        }
+        const readRes = await Filesystem.readFile({ path: sourceUri });
+        const dataStr = typeof readRes.data === "string" ? readRes.data : "";
+        await Filesystem.writeFile({
+          path: relativeDestPath,
+          data: dataStr,
+          directory: Directory.Data,
+          recursive: true,
+        });
+      }
+    } catch (err) {
+      if (isQuotaExceededError(err)) {
+        throw new Error("STORAGE_QUOTA_EXCEEDED: Espacio insuficiente para guardar el documento");
+      }
+      throw err;
+    }
+  }
+
+  async writeDocumentBytes(bytes: Uint8Array, relativeDestPath: string): Promise<void> {
+    try {
+      const parentDir = getParentDir(relativeDestPath);
+      if (parentDir) {
+        await this.ensureDir(parentDir, Directory.Data);
+      }
+      await Filesystem.writeFile({
+        path: relativeDestPath,
+        data: uint8ToBase64(bytes),
+        directory: Directory.Data,
+        recursive: true,
+      });
+    } catch (err) {
+      if (isQuotaExceededError(err)) {
+        throw new Error("STORAGE_QUOTA_EXCEEDED: Espacio insuficiente para guardar el documento");
+      }
+      throw err;
+    }
+  }
+
+  async copyDocumentFile(fromRelativePath: string, toRelativePath: string): Promise<void> {
+    try {
+      const parentDir = getParentDir(toRelativePath);
+      if (parentDir) {
+        await this.ensureDir(parentDir, Directory.Data);
+      }
+      try {
+        await Filesystem.copy({
+          from: fromRelativePath,
+          directory: Directory.Data,
+          to: toRelativePath,
+          toDirectory: Directory.Data,
+        });
+        return;
+      } catch (copyErr) {
+        if (isQuotaExceededError(copyErr)) {
+          throw copyErr;
+        }
+        const readRes = await Filesystem.readFile({
+          path: fromRelativePath,
+          directory: Directory.Data,
+        });
+        const dataStr = typeof readRes.data === "string" ? readRes.data : "";
+        await Filesystem.writeFile({
+          path: toRelativePath,
+          data: dataStr,
+          directory: Directory.Data,
+          recursive: true,
+        });
+      }
+    } catch (err) {
+      if (isQuotaExceededError(err)) {
+        throw new Error("STORAGE_QUOTA_EXCEEDED: Espacio insuficiente para mover el documento");
+      }
+      throw err;
+    }
+  }
+
+  async deleteDocumentFile(relativePath: string): Promise<void> {
+    if (!relativePath) return;
+    try {
+      await Filesystem.deleteFile({ path: relativePath, directory: Directory.Data });
+    } catch {
+      // ignore missing file
+    }
+  }
+
+  async deleteDocumentDirectory(relativeDirPath: string): Promise<void> {
+    if (!relativeDirPath) return;
+    try {
+      await Filesystem.rmdir({
+        path: relativeDirPath,
+        directory: Directory.Data,
+        recursive: true,
+      });
+    } catch {
+      // ignore missing directory
+    }
+  }
+
+  async resolveDocumentDisplayUrl(
+    relativePath: string | null
+  ): Promise<{ url: string; revoke: () => void } | null> {
+    if (!relativePath || isSeedVirtualUri(relativePath)) return null;
+    try {
+      const res = await Filesystem.getUri({ path: relativePath, directory: Directory.Data });
+      return {
+        url: Capacitor.convertFileSrc(res.uri),
+        revoke: () => undefined,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async readDocumentBytes(relativePath: string): Promise<Uint8Array> {
+    try {
+      const res = await Filesystem.getUri({ path: relativePath, directory: Directory.Data });
+      const response = await fetch(Capacitor.convertFileSrc(res.uri));
+      if (response.ok) {
+        return new Uint8Array(await response.arrayBuffer());
+      }
+    } catch {
+      // fallback to Filesystem.readFile
+    }
+    const readRes = await Filesystem.readFile({
+      path: relativePath,
+      directory: Directory.Data,
+    });
+    return typeof readRes.data === "string"
+      ? base64ToUint8(readRes.data)
+      : new Uint8Array(await readRes.data.arrayBuffer());
+  }
+
+  async copyDocumentToShareCache(relativePath: string, exportFileName: string): Promise<string> {
+    await this.ensureDir(SHARE_CACHE_DIR, Directory.Cache);
+    const safeName = sanitizeExportFileName(exportFileName);
+    const cacheRelPath = `${SHARE_CACHE_DIR}/${Date.now()}_${safeName}`;
+    try {
+      const copyRes = await Filesystem.copy({
+        from: relativePath,
+        directory: Directory.Data,
+        to: cacheRelPath,
+        toDirectory: Directory.Cache,
+      });
+      return copyRes.uri;
+    } catch {
+      const readRes = await Filesystem.readFile({
+        path: relativePath,
+        directory: Directory.Data,
+      });
+      const writeRes = await Filesystem.writeFile({
+        path: cacheRelPath,
+        data: typeof readRes.data === "string" ? readRes.data : "",
+        directory: Directory.Cache,
+        recursive: true,
+      });
+      return writeRes.uri;
+    }
+  }
+
   async savePdf(bytes: Uint8Array, fileName: string): Promise<string> {
     try {
       await this.ensureDir("pdfs", Directory.Data);
@@ -312,9 +530,9 @@ export class NativeFileBridge implements LocalFileBridge {
 
   async sweepOrphanTempFiles(activeInterruptUris: Set<string>, maxAgeMs: number): Promise<number> {
     let deleted = 0;
+    const now = Date.now();
     try {
       const listed = await Filesystem.readdir({ path: TEMP_DIR, directory: Directory.Cache });
-      const now = Date.now();
       for (const fileInfo of listed.files) {
         const uri = fileInfo.uri ?? `${TEMP_DIR}/${fileInfo.name}`;
         if (activeInterruptUris.has(uri)) continue;
@@ -330,6 +548,26 @@ export class NativeFileBridge implements LocalFileBridge {
       }
     } catch {
       // temp dir may not exist yet
+    }
+
+    try {
+      const shared = await Filesystem.readdir({ path: SHARE_CACHE_DIR, directory: Directory.Cache });
+      for (const fileInfo of shared.files) {
+        const ts = extractLeadingTimestampMs(fileInfo.name) ?? fileInfo.mtime ?? now;
+        if (now - ts >= maxAgeMs) {
+          try {
+            await Filesystem.deleteFile({
+              path: `${SHARE_CACHE_DIR}/${fileInfo.name}`,
+              directory: Directory.Cache,
+            });
+            deleted += 1;
+          } catch {
+            // ignore
+          }
+        }
+      }
+    } catch {
+      // share_cache dir may not exist yet
     }
     return deleted;
   }

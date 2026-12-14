@@ -1,4 +1,4 @@
-package es.obralocal.app;
+package es.gestorautonomo.app;
 
 import android.Manifest;
 import android.app.Activity;

@@ -76,7 +76,8 @@ async function deriveAesKey(password: string, salt: Uint8Array): Promise<CryptoK
 
 export async function purgeDomainAndCheckpointsInTx(
   tx: Pick<SqliteExecutor, "query" | "run">,
-  checkpointsRepo: CheckpointsRepository
+  checkpointsRepo: CheckpointsRepository,
+  options?: { includeDocumentos?: boolean }
 ): Promise<void> {
   await tx.run(`DELETE FROM chat_messages`);
   await tx.run(`DELETE FROM chat_threads`);
@@ -99,6 +100,9 @@ export async function purgeDomainAndCheckpointsInTx(
   await tx.run(`DELETE FROM catalog_items`);
   await tx.run(`DELETE FROM materials`);
   await tx.run(`DELETE FROM sequences`);
+  if (options?.includeDocumentos) {
+    await tx.run(`DELETE FROM documentos`);
+  }
 }
 
 export class BackupService {
@@ -763,6 +767,21 @@ export class BackupService {
           ]
         );
       }
+
+      // Los respaldos JSON no incluyen ficheros binarios de Directory.Data/documentos:
+      // conservamos los documentos archivados y limpiamos únicamente referencias huérfanas.
+      await tx.run(
+        `UPDATE documentos
+         SET cliente_id = NULL
+         WHERE cliente_id IS NOT NULL
+           AND cliente_id NOT IN (SELECT id FROM clients)`
+      );
+      await tx.run(
+        `UPDATE documentos
+         SET obra_id = NULL
+         WHERE obra_id IS NOT NULL
+           AND obra_id NOT IN (SELECT id FROM jobs)`
+      );
     });
 
     return {

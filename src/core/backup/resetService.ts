@@ -30,7 +30,7 @@ export class ResetService {
     const seed = contractsAndSeed.seedData;
 
     await this.executor.inTransaction(async (tx) => {
-      await purgeDomainAndCheckpointsInTx(tx, this.checkpointsRepo);
+      await purgeDomainAndCheckpointsInTx(tx, this.checkpointsRepo, { includeDocumentos: true });
 
       const s = seed.app_settings;
       await tx.run(
@@ -398,7 +398,7 @@ export class ResetService {
     }
 
     await this.executor.inTransaction(async (tx) => {
-      await purgeDomainAndCheckpointsInTx(tx, this.checkpointsRepo);
+      await purgeDomainAndCheckpointsInTx(tx, this.checkpointsRepo, { includeDocumentos: true });
 
       await tx.run(
         `INSERT INTO app_settings (

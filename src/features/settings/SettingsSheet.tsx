@@ -495,6 +495,7 @@ export function SettingsSheet({
     setBusy(true);
     try {
       await new ResetService(executor).startFromScratch({ PRE: 0, ANT: 0, FAC: 0, OBR: 0, ACT: 0 });
+      await fileBridge?.deleteDocumentDirectory("documentos").catch(() => undefined);
       await loadSettings();
       await onDataRebuilt({ resetRoute: true });
       setStatusMsg("Base de datos reiniciada en limpio con contadores a 0.");

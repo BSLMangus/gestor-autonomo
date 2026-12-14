@@ -42,6 +42,7 @@ import { LocalMemoryCoordinator } from "./core/memory/memoryCoordinator";
 import { ActasRepository } from "./core/db/repositories/actasRepo";
 import { QuotesRepository } from "./core/db/repositories/quotesRepo";
 import { InvoicesRepository } from "./core/db/repositories/invoicesRepo";
+import { DocumentStorageService } from "./features/documents/documentStorageService";
 import { CapacitorLlmAdapter } from "./features/llm/capacitorLlmAdapter";
 import { MediaPipeLlmAdapter } from "./features/llm/mediaPipeAdapter";
 import { TesseractOcrAdapter } from "./features/ocr/tesseractOcrAdapter";
@@ -112,6 +113,22 @@ async function collectProtectedMediaUris(executor: SqliteExecutor): Promise<Set<
         }
       } catch {
         // ignore invalid acta json
+      }
+    }
+  } catch {
+    // ignore sweep helper error
+  }
+  try {
+    const settingsRows = await executor.query<{ pending_camera_context_json: string | null }>(
+      `SELECT pending_camera_context_json FROM app_settings WHERE id = 1`
+    );
+    const rawCtx = settingsRows[0]?.pending_camera_context_json;
+    if (rawCtx) {
+      const parsed = JSON.parse(rawCtx) as { append_temp_uris?: unknown };
+      if (Array.isArray(parsed.append_temp_uris)) {
+        for (const item of parsed.append_temp_uris) {
+          if (typeof item === "string" && item) uris.add(item);
+        }
       }
     }
   } catch {
@@ -188,6 +205,12 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
     cameraAdapter,
     memoryCoordinator
   );
+  const documentStorageService = new DocumentStorageService(
+    executor,
+    fileBridge,
+    documentScannerService,
+    memoryCoordinator
+  );
   const voiceAdapter = isNative ? new CapacitorVoiceInputAdapter() : new WebVoiceInputAdapter();
 
   const bootResult = await graphRunner.bootstrapStorage();
@@ -261,7 +284,20 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
     handledScanRestoreTimestamps.add(payload.restoredAtMs);
 
     if (payload.status !== "ok") {
-      await settingsRepo.setPendingCameraContext(null).catch(() => undefined);
+      const pendingCtx = await consumeValidPendingCameraContext().catch(() => null);
+      if (
+        pendingCtx?.source === "document_archive" &&
+        pendingCtx.append_temp_uris &&
+        pendingCtx.append_temp_uris.length > 0
+      ) {
+        const firstPreserved = pendingCtx.append_temp_uris[0]!;
+        dispatchRestoredCapture({
+          mediaUri: firstPreserved,
+          mediaUris: pendingCtx.append_temp_uris,
+          engine: "document_scanner",
+          context: pendingCtx,
+        });
+      }
       return;
     }
 
@@ -273,6 +309,18 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
     try {
       const ingested = await documentScannerService.ingestRestoredScanPayload(payload);
       if (ingested.status !== "ok") {
+        if (
+          pendingCtx.source === "document_archive" &&
+          pendingCtx.append_temp_uris &&
+          pendingCtx.append_temp_uris.length > 0
+        ) {
+          dispatchRestoredCapture({
+            mediaUri: pendingCtx.append_temp_uris[0]!,
+            mediaUris: pendingCtx.append_temp_uris,
+            engine: "document_scanner",
+            context: pendingCtx,
+          });
+        }
         return;
       }
       const firstMediaUri = ingested.mediaUris[0];
@@ -293,7 +341,41 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
 
   if (isNative) {
     void CapacitorApp.addListener("appRestoredResult", async (event) => {
-      if (event.pluginId !== "Camera" || !event.success || !event.data) return;
+      if (event.pluginId === "DocumentScanner" && event.success && event.data) {
+        const dataObj = event.data as Partial<NativeRestoredScanPayload> & {
+          scannedImages?: string[];
+          pdf?: { uri: string; pageCount: number };
+        };
+        if (Array.isArray(dataObj.scannedImages) && dataObj.scannedImages.length > 0) {
+          await handleRestoredDocumentScan({
+            status: "ok",
+            scannedImages: dataObj.scannedImages,
+            ...(dataObj.pdf ? { pdf: dataObj.pdf } : {}),
+            restoredAtMs:
+              typeof dataObj.restoredAtMs === "number" ? dataObj.restoredAtMs : Date.now(),
+          });
+        }
+        return;
+      }
+
+      if (event.pluginId !== "Camera") return;
+      if (!event.success || !event.data) {
+        const pendingCtx = await consumeValidPendingCameraContext().catch(() => null);
+        if (
+          pendingCtx?.source === "document_archive" &&
+          pendingCtx.append_temp_uris &&
+          pendingCtx.append_temp_uris.length > 0
+        ) {
+          dispatchRestoredCapture({
+            mediaUri: pendingCtx.append_temp_uris[0]!,
+            mediaUris: pendingCtx.append_temp_uris,
+            engine: "camera",
+            context: pendingCtx,
+          });
+        }
+        return;
+      }
+
       const pendingCtx = await consumeValidPendingCameraContext();
       if (!pendingCtx) return;
       try {
@@ -340,6 +422,7 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
     documentOpener,
     cameraAdapter,
     documentScannerService,
+    documentStorageService,
     voiceAdapter,
     siteLogService,
     graphRunner,

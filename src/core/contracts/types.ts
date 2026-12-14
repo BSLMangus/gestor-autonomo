@@ -18,6 +18,8 @@ import type {
   DailyWorkLogInputSchema,
   DisambiguationCandidateSchema,
   DisambiguationChoiceSchema,
+  DocumentCategorySchema,
+  DocumentoRowSchema,
   EmitterProfileInputSchema,
   ErrorCodeSchema,
   EspecialidadActaSchema,
@@ -215,6 +217,13 @@ export type QuoteItemRow = z.infer<typeof QuoteItemRowSchema>;
 export type InvoiceRow = z.infer<typeof InvoiceRowSchema>;
 export type ExpenseTicketRow = z.infer<typeof ExpenseTicketRowSchema>;
 export type SiteLogRow = z.infer<typeof SiteLogRowSchema>;
+export type DocumentCategory = z.infer<typeof DocumentCategorySchema>;
+export type DocumentoRow = z.infer<typeof DocumentoRowSchema>;
+export interface DocumentoWithRelations extends DocumentoRow {
+  cliente_name: string | null;
+  obra_code: string | null;
+  obra_title: string | null;
+}
 export type FeedbackCorrectionRow = z.infer<typeof FeedbackCorrectionRowSchema>;
 export type ScheduleStatus = z.infer<typeof ScheduleStatusSchema>;
 export type WorkScheduleDefaults = z.infer<typeof WorkScheduleDefaultsSchema>;
@@ -581,6 +590,7 @@ export interface SqliteExecutor {
 
 export interface LocalFileBridge {
   saveTempMedia(bytes: Uint8Array, ext: "jpg" | "png"): Promise<string>;
+  writeTempFile(bytes: Uint8Array, ext: "jpg" | "png" | "pdf"): Promise<string>;
   importExternalTempFile(externalUri: string, ext?: "jpg" | "png" | "pdf"): Promise<string>;
   commitMedia(tempUri: string, folder: "tickets" | "sitelogs" | "actas"): Promise<string | null>;
   commitMediaBatch(tempUris: string[], folder: "tickets" | "sitelogs" | "actas"): Promise<string[]>;
@@ -592,6 +602,16 @@ export interface LocalFileBridge {
   deleteCommittedMedia(uri: string | null): Promise<void>;
   deleteCommittedMediaBatch(uris: Array<string | null | undefined>): Promise<void>;
   resolveDisplayUrl(uri: string | null): Promise<{ url: string; revoke: () => void } | null>;
+  saveDocumentFile(sourceUri: string, relativeDestPath: string): Promise<void>;
+  writeDocumentBytes(bytes: Uint8Array, relativeDestPath: string): Promise<void>;
+  copyDocumentFile(fromRelativePath: string, toRelativePath: string): Promise<void>;
+  deleteDocumentFile(relativePath: string): Promise<void>;
+  deleteDocumentDirectory(relativeDirPath: string): Promise<void>;
+  resolveDocumentDisplayUrl(
+    relativePath: string | null
+  ): Promise<{ url: string; revoke: () => void } | null>;
+  readDocumentBytes(relativePath: string): Promise<Uint8Array>;
+  copyDocumentToShareCache(relativePath: string, exportFileName: string): Promise<string>;
   savePdf(bytes: Uint8Array, fileName: string): Promise<string>;
   deletePdf(uri: string | null): Promise<void>;
   toShareableNativeUri(uri: string): Promise<string>;

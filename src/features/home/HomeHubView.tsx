@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileText,
+  FolderOpen,
   HardHat,
   Package,
   ShieldCheck,
@@ -18,6 +19,7 @@ import { ActasRepository } from "../../core/db/repositories/actasRepo";
 import { CatalogRepository } from "../../core/db/repositories/catalogRepo";
 import { ChatRepository } from "../../core/db/repositories/chatRepo";
 import { ClientsRepository } from "../../core/db/repositories/clientsRepo";
+import { DocumentosRepository } from "../../core/db/repositories/documentosRepo";
 import { InvoicesRepository } from "../../core/db/repositories/invoicesRepo";
 import { JobsRepository } from "../../core/db/repositories/jobsRepo";
 import { MaterialsRepository } from "../../core/db/repositories/materialsRepo";
@@ -63,6 +65,7 @@ interface HomeMetrics {
   availableCashCents: number;
   untouchableTaxCents: number;
   ticketsCount: number;
+  documentsCount: number;
   tracesCount: number;
   todayScheduleLabel: string;
   todayJobLabel: string;
@@ -79,6 +82,7 @@ const HOME_TOOL_MODULE_IDS: readonly AppRoute["name"][] = [
   "clients",
   "pricing",
   "materials",
+  "documents",
   "activity",
 ];
 
@@ -122,6 +126,7 @@ export function HomeHubView({
         traces,
         scheduleDefaults,
         weekEntries,
+        documentsCount,
       ] = await Promise.all([
         new SettingsRepository(executor).getAppSettings(),
         new ChatRepository(executor).listThreads(),
@@ -136,6 +141,7 @@ export function HomeHubView({
         new TracesRepository(executor).listTraces(undefined, 20),
         scheduleRepo.getWorkScheduleDefaults(),
         scheduleRepo.listEntriesByDateRange(weekStartIso, weekEndIso),
+        new DocumentosRepository(executor).getTotalCount(),
       ]);
 
       const fiscal = computePiggyBank({
@@ -212,6 +218,7 @@ export function HomeHubView({
         availableCashCents: fiscal.available_cash_cents,
         untouchableTaxCents: fiscal.untouchable_tax_cents,
         ticketsCount: tickets.length,
+        documentsCount,
         tracesCount: traces.length,
         todayScheduleLabel:
           todayEntries.length > 1
@@ -648,7 +655,42 @@ export function HomeHubView({
             </span>
           </button>
 
-          {/* 7. Actividad (ancho completo - ficha horizontal compacta) */}
+          {/* 7. Documentos (ancho completo - archivador por carpetas) */}
+          <button
+            type="button"
+            data-testid="home-card-documents"
+            onClick={() => onNavigate({ name: "documents" })}
+            className="col-span-2 paper-sheet bg-[#FFFDF7] border border-[#E5DFD2] rounded-2xl p-3.5 pl-8 flex items-center justify-between gap-2.5 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
+          >
+            <div
+              className="absolute left-2.5 top-0 bottom-0 flex flex-col justify-around py-2.5 pointer-events-none"
+              aria-hidden="true"
+            >
+              <span className="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner" />
+              <span className="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner" />
+            </div>
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-10 h-10 rounded-xl bg-[#CBE4F9] text-[#143552] flex items-center justify-center shrink-0">
+                <FolderOpen className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                <h4 className="text-[15px] font-semibold text-[#2C2621] truncate">
+                  Documentos
+                </h4>
+                <p className="text-[12px] leading-[16px] text-[#6B6860] line-clamp-2 break-words">
+                  Facturas, presupuestos, albaranes, actas y tickets en carpetas
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-mono text-[12px] font-semibold text-[#143552] bg-[#CBE4F9]/80 border border-[#4B7094]/20 px-2 py-0.5 rounded-full tabular-nums">
+                {metrics?.documentsCount ?? 0}
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#6B6860]" aria-hidden="true" />
+            </div>
+          </button>
+
+          {/* 8. Actividad (ancho completo - ficha horizontal compacta) */}
           <button
             type="button"
             data-testid="home-card-activity"

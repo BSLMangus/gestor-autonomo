@@ -1,4 +1,4 @@
-package es.obralocal.app;
+package es.gestorautonomo.app;
 
 import android.content.Context;
 import android.content.Intent;

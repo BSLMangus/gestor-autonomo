@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "es.obralocal.app",
+  appId: "es.gestorautonomo.app",
   appName: "Gestor Autónomo",
   webDir: "dist",
   plugins: {

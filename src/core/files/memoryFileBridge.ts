@@ -16,6 +16,10 @@ export class MemoryFileBridge implements LocalFileBridge {
   private readonly files = new Map<string, { bytes: Uint8Array; createdAtMs: number }>();
 
   async saveTempMedia(bytes: Uint8Array, ext: "jpg" | "png"): Promise<string> {
+    return this.writeTempFile(bytes, ext);
+  }
+
+  async writeTempFile(bytes: Uint8Array, ext: "jpg" | "png" | "pdf"): Promise<string> {
     const now = Date.now();
     const uri = `mem://tmp/tmp_${now}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
     this.files.set(uri, { bytes: new Uint8Array(bytes), createdAtMs: now });
@@ -147,6 +151,87 @@ export class MemoryFileBridge implements LocalFileBridge {
     return { url: uri, revoke: () => undefined };
   }
 
+  private toMemDocUri(relativePath: string): string {
+    const clean = relativePath.replace(/^mem:\/\//, "").replace(/^\/+/, "");
+    return `mem://${clean}`;
+  }
+
+  async saveDocumentFile(sourceUri: string, relativeDestPath: string): Promise<void> {
+    const existing = this.files.get(sourceUri);
+    let bytes: Uint8Array;
+    if (existing) {
+      bytes = new Uint8Array(existing.bytes);
+    } else {
+      const response = await fetch(sourceUri);
+      if (!response.ok) {
+        throw new Error(`No se pudo leer el archivo temporal (${response.status})`);
+      }
+      bytes = new Uint8Array(await response.arrayBuffer());
+    }
+    this.files.set(this.toMemDocUri(relativeDestPath), {
+      bytes,
+      createdAtMs: Date.now(),
+    });
+  }
+
+  async writeDocumentBytes(bytes: Uint8Array, relativeDestPath: string): Promise<void> {
+    this.files.set(this.toMemDocUri(relativeDestPath), {
+      bytes: new Uint8Array(bytes),
+      createdAtMs: Date.now(),
+    });
+  }
+
+  async copyDocumentFile(fromRelativePath: string, toRelativePath: string): Promise<void> {
+    const fromUri = this.toMemDocUri(fromRelativePath);
+    const existing = this.files.get(fromUri);
+    if (!existing) {
+      throw new Error(`FILE_IO_ERROR: Archivo de documento no encontrado '${fromRelativePath}'`);
+    }
+    this.files.set(this.toMemDocUri(toRelativePath), {
+      bytes: new Uint8Array(existing.bytes),
+      createdAtMs: Date.now(),
+    });
+  }
+
+  async deleteDocumentFile(relativePath: string): Promise<void> {
+    if (!relativePath) return;
+    this.files.delete(this.toMemDocUri(relativePath));
+  }
+
+  async deleteDocumentDirectory(relativeDirPath: string): Promise<void> {
+    if (!relativeDirPath) return;
+    const prefix = `${this.toMemDocUri(relativeDirPath).replace(/\/+$/, "")}/`;
+    for (const key of [...this.files.keys()]) {
+      if (key.startsWith(prefix)) {
+        this.files.delete(key);
+      }
+    }
+  }
+
+  async resolveDocumentDisplayUrl(
+    relativePath: string | null
+  ): Promise<{ url: string; revoke: () => void } | null> {
+    if (!relativePath || isSeedVirtualUri(relativePath)) return null;
+    return this.resolveDisplayUrl(this.toMemDocUri(relativePath));
+  }
+
+  async readDocumentBytes(relativePath: string): Promise<Uint8Array> {
+    const entry = this.files.get(this.toMemDocUri(relativePath));
+    if (!entry) {
+      throw new Error(`FILE_IO_ERROR: Archivo de documento no encontrado '${relativePath}'`);
+    }
+    return new Uint8Array(entry.bytes);
+  }
+
+  async copyDocumentToShareCache(relativePath: string, exportFileName: string): Promise<string> {
+    const bytes = await this.readDocumentBytes(relativePath);
+    const safeName = exportFileName.replace(/[^a-zA-Z0-9._-]/g, "_") || "documento.jpg";
+    const now = Date.now();
+    const cacheUri = `mem://share_cache/${now}_${safeName}`;
+    this.files.set(cacheUri, { bytes, createdAtMs: now });
+    return cacheUri;
+  }
+
   async savePdf(bytes: Uint8Array, fileName: string): Promise<string> {
     const uri = `mem://pdfs/${fileName}`;
     this.files.set(uri, { bytes: new Uint8Array(bytes), createdAtMs: Date.now() });
@@ -186,12 +271,21 @@ export class MemoryFileBridge implements LocalFileBridge {
     const now = Date.now();
     let deleted = 0;
     for (const [uri, entry] of this.files.entries()) {
-      if (!uri.startsWith("mem://tmp/")) continue;
-      if (activeInterruptUris.has(uri)) continue;
-      const ts = extractTempTimestampMs(uri) ?? entry.createdAtMs;
-      if (now - ts >= maxAgeMs) {
-        this.files.delete(uri);
-        deleted += 1;
+      if (uri.startsWith("mem://tmp/")) {
+        if (activeInterruptUris.has(uri)) continue;
+        const ts = extractTempTimestampMs(uri) ?? entry.createdAtMs;
+        if (now - ts >= maxAgeMs) {
+          this.files.delete(uri);
+          deleted += 1;
+        }
+      } else if (uri.startsWith("mem://share_cache/")) {
+        const name = uri.slice("mem://share_cache/".length);
+        const match = /^(\d{10,})_/.exec(name);
+        const ts = match ? Number(match[1]) : entry.createdAtMs;
+        if (now - ts >= maxAgeMs) {
+          this.files.delete(uri);
+          deleted += 1;
+        }
       }
     }
     return deleted;

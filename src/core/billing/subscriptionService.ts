@@ -6,7 +6,7 @@ import {
   type PurchasesPackage,
 } from "@revenuecat/purchases-capacitor";
 
-export const PLAY_STORE_PACKAGE_ID = "es.obralocal.app";
+export const PLAY_STORE_PACKAGE_ID = "es.gestorautonomo.app";
 export const LAUNCH_OFFER_PRICING = {
   monthlyPriceLabel: "7,99 €/mes",
   annualPriceLabel: "59,99 €/año",

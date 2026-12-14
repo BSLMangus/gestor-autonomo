@@ -772,6 +772,31 @@ export const TraceStateSchema = z.object({
 });
 
 // --- BRIDGE & BACKUP SCHEMAS (docs/03_CONTRATOS_API_Y_SEED.json) ---
+export const DocumentCategorySchema = z.enum([
+  "facturas",
+  "presupuestos",
+  "albaranes",
+  "actas_tecnicas",
+  "tickets",
+  "otros",
+]);
+
+export const DocumentoRowSchema = z.object({
+  id: z.string().min(1),
+  titulo: z.string().trim().min(1).max(TEXT_LIMITS.TITLE),
+  categoria: DocumentCategorySchema,
+  file_path: z.string().min(1),
+  pages_json: z.string().nullable(),
+  mime_type: z.string().min(1),
+  thumbnail_path: z.string().nullable(),
+  cliente_id: z.string().min(1).nullable(),
+  obra_id: z.string().min(1).nullable(),
+  fecha_documento: IsoDateSchema,
+  notas: z.string().max(TEXT_LIMITS.NOTES).nullable(),
+  created_at: z.string().min(1),
+  updated_at: z.string().min(1),
+});
+
 export const PendingCameraContextSchema = z.object({
   source: z.enum([
     "chat",
@@ -783,11 +808,14 @@ export const PendingCameraContextSchema = z.object({
     "pricing_import",
     "onboarding_import",
     "quote_attachment",
+    "document_archive",
   ]),
   engine: z.enum(["camera", "document_scanner"]).optional(),
   thread_id: z.string().min(1).nullable(),
   active_job_id: z.string().min(1).nullable(),
   acta_id: z.string().min(1).nullable().optional(),
+  preselected_category: DocumentCategorySchema.nullable().optional(),
+  append_temp_uris: z.array(z.string().min(1)).optional(),
   return_route_hash: z.string().max(256).nullable().optional(),
   started_at_ms: z.number().int().nonnegative(),
 });

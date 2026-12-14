@@ -658,3 +658,32 @@ CREATE TABLE IF NOT EXISTS actas_puesta_en_marcha (
 CREATE INDEX IF NOT EXISTS idx_actas_updated ON actas_puesta_en_marcha(updated_at_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_actas_job ON actas_puesta_en_marcha(job_id);
 CREATE INDEX IF NOT EXISTS idx_actas_client ON actas_puesta_en_marcha(client_id);
+
+-- -----------------------------------------------------------------------------
+-- 15. Archivo de Documentos Escaneados por Subcarpetas
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS documentos (
+  id TEXT PRIMARY KEY,
+  titulo TEXT NOT NULL,
+  categoria TEXT NOT NULL CHECK (categoria IN (
+    'facturas',
+    'presupuestos',
+    'albaranes',
+    'actas_tecnicas',
+    'tickets',
+    'otros'
+  )),
+  file_path TEXT NOT NULL,
+  pages_json TEXT,
+  mime_type TEXT NOT NULL,
+  thumbnail_path TEXT,
+  cliente_id TEXT,
+  obra_id TEXT,
+  fecha_documento TEXT NOT NULL,
+  notas TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_documentos_categoria ON documentos(categoria);
+CREATE INDEX IF NOT EXISTS idx_documentos_created_at ON documentos(created_at DESC);

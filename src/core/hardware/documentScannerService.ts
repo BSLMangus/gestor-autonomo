@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import type {
+  DocumentCategory,
   LocalFileBridge,
   MemoryCoordinator,
   PendingCameraContext,
@@ -102,6 +103,8 @@ export interface DocumentScanRequest {
   threadId?: string | null;
   activeJobId?: string | null;
   actaId?: string | null;
+  preselectedCategory?: DocumentCategory | null;
+  appendTempUris?: string[];
   returnRouteHash?: string | null;
   galleryImportAllowed?: boolean;
   pageLimit?: number;
@@ -443,13 +446,28 @@ export class DocumentScannerService {
     request: DocumentScanRequest,
     fallbackReason: string
   ): Promise<DocumentScanResult> {
-    const capture = await this.cameraAdapter.captureOrPick(
-      request.source,
-      request.threadId ?? null,
-      request.activeJobId ?? null,
-      request.actaId ?? null,
-      request.returnRouteHash ?? null
-    );
+    const hasArchiveExtra =
+      Boolean(request.preselectedCategory) ||
+      Boolean(request.appendTempUris && request.appendTempUris.length > 0);
+    const capture = hasArchiveExtra
+      ? await this.cameraAdapter.captureOrPick(
+          request.source,
+          request.threadId ?? null,
+          request.activeJobId ?? null,
+          request.actaId ?? null,
+          request.returnRouteHash ?? null,
+          {
+            preselectedCategory: request.preselectedCategory ?? null,
+            appendTempUris: request.appendTempUris,
+          }
+        )
+      : await this.cameraAdapter.captureOrPick(
+          request.source,
+          request.threadId ?? null,
+          request.activeJobId ?? null,
+          request.actaId ?? null,
+          request.returnRouteHash ?? null
+        );
     if (capture.status === "ok") {
       return {
         status: "ok",
@@ -521,6 +539,12 @@ export class DocumentScannerService {
       thread_id: request.threadId ?? null,
       active_job_id: request.activeJobId ?? null,
       ...(request.actaId ? { acta_id: request.actaId } : {}),
+      ...(request.preselectedCategory
+        ? { preselected_category: request.preselectedCategory }
+        : {}),
+      ...(request.appendTempUris && request.appendTempUris.length > 0
+        ? { append_temp_uris: request.appendTempUris }
+        : {}),
       return_route_hash: returnRouteHash,
       started_at_ms: Date.now(),
     };

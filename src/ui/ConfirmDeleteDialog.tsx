@@ -14,6 +14,8 @@ export interface ConfirmDeleteDialogProps {
   dialogTestId?: string;
   confirmTestId?: string;
   cancelTestId?: string;
+  zIndexClass?: string;
+  backPriority?: number;
   registerBackHandler?: (priority: number, handler: () => boolean) => () => void;
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
@@ -31,6 +33,8 @@ export function ConfirmDeleteDialog({
   dialogTestId = "confirm-delete-dialog",
   confirmTestId = "confirm-delete-btn",
   cancelTestId = "cancel-delete-btn",
+  zIndexClass = "z-[70]",
+  backPriority = BACK_PRIORITY.MODAL_SECONDARY + 15,
   registerBackHandler,
   onCancel,
   onConfirm,
@@ -40,13 +44,13 @@ export function ConfirmDeleteDialog({
 
   useEffect(() => {
     if (!open || !registerBackHandler) return;
-    return registerBackHandler(BACK_PRIORITY.MODAL_SECONDARY + 15, () => {
+    return registerBackHandler(backPriority, () => {
       if (!busy) {
         onCancel();
       }
       return true;
     });
-  }, [open, busy, registerBackHandler, onCancel]);
+  }, [open, busy, backPriority, registerBackHandler, onCancel]);
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
@@ -71,7 +75,7 @@ export function ConfirmDeleteDialog({
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={descId}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#2C2621]/45 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-[#2C2621]/45 p-4 backdrop-blur-[1px]`}
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) {
           onCancel();

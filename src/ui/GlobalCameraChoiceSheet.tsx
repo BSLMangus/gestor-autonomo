@@ -1,8 +1,9 @@
-import { Camera, ChevronRight, ReceiptText, X } from "lucide-react";
+import { Camera, ChevronRight, FileScan, ReceiptText, X } from "lucide-react";
 
 interface GlobalCameraChoiceSheetProps {
   open: boolean;
   isSubmitting: boolean;
+  onChooseArchiveDocument?: () => Promise<void> | void;
   onChooseScanDocument: () => Promise<void> | void;
   onChooseSitePhoto: () => Promise<void> | void;
   onClose: () => void;
@@ -11,6 +12,7 @@ interface GlobalCameraChoiceSheetProps {
 export function GlobalCameraChoiceSheet({
   open,
   isSubmitting,
+  onChooseArchiveDocument,
   onChooseScanDocument,
   onChooseSitePhoto,
   onClose,
@@ -48,6 +50,31 @@ export function GlobalCameraChoiceSheet({
         </div>
 
         <div className="flex flex-col gap-3">
+          {onChooseArchiveDocument && (
+            <button
+              type="button"
+              data-testid="camera-choice-document-btn"
+              disabled={isSubmitting}
+              onClick={() => void onChooseArchiveDocument()}
+              className="paper-sheet flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border border-[#EA580C]/35 bg-[#FFFDF7] p-4 text-left hover:border-terracotta transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#CBE4F9] text-[#143552]">
+                  <FileScan className="h-6 w-6" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[15px] font-semibold text-[#2C2621]">
+                    Escanear documento
+                  </div>
+                  <div className="text-[12px] text-[#6B6860]">
+                    Vista previa y archivo en carpetas (Facturas, Albaranes, Actas...)
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[#6B6860]" />
+            </button>
+          )}
+
           <button
             type="button"
             data-testid="camera-choice-ticket-btn"
@@ -64,7 +91,7 @@ export function GlobalCameraChoiceSheet({
                   Escanear ticket o factura
                 </div>
                 <div className="text-[12px] text-[#6B6860]">
-                  Recorte automático, varias páginas o importar de galería para Hacienda
+                  Registra un gasto con OCR directamente en tu Hucha Fiscal
                 </div>
               </div>
             </div>

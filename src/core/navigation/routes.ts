@@ -1,6 +1,8 @@
 import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DocumentCategorySchema } from "../contracts/schemas";
+import type { DocumentCategory } from "../contracts/types";
 
 export type CalendarRouteTab = "month" | "week" | "jobs" | "hacienda";
 
@@ -21,6 +23,8 @@ export type AppRoute =
   | { name: "activity" }
   | { name: "pricing" }
   | { name: "materials" }
+  | { name: "documents" }
+  | { name: "documents_folder"; categoria: DocumentCategory }
   | { name: "settings"; section?: "general" | "personalizacion" };
 
 export function parseHashToRoute(rawHash: string): AppRoute {
@@ -126,6 +130,19 @@ export function parseHashToRoute(rawHash: string): AppRoute {
   if (normalized === "/materiales") {
     return { name: "materials" };
   }
+  if (normalized === "/documentos") {
+    return { name: "documents" };
+  }
+  if (normalized.startsWith("/documentos/")) {
+    const rawCat = decodeURIComponent(
+      normalized.slice("/documentos/".length).split("?")[0] ?? ""
+    ).trim();
+    const parsedCat = DocumentCategorySchema.safeParse(rawCat);
+    if (parsedCat.success) {
+      return { name: "documents_folder", categoria: parsedCat.data };
+    }
+    return { name: "documents" };
+  }
   if (normalized === "/ajustes/personalizacion") {
     return { name: "settings", section: "personalizacion" };
   }
@@ -178,6 +195,10 @@ export function routeToHash(route: AppRoute): string {
       return "#/tarifario";
     case "materials":
       return "#/materiales";
+    case "documents":
+      return "#/documentos";
+    case "documents_folder":
+      return `#/documentos/${encodeURIComponent(route.categoria)}`;
     case "settings":
       return route.section === "personalizacion"
         ? "#/ajustes/personalizacion"
@@ -210,6 +231,9 @@ export function isSameRoute(a: AppRoute, b: AppRoute): boolean {
   }
   if (a.name === "settings" && b.name === "settings") {
     return (a.section ?? "general") === (b.section ?? "general");
+  }
+  if (a.name === "documents_folder" && b.name === "documents_folder") {
+    return a.categoria === b.categoria;
   }
   return true;
 }
@@ -248,6 +272,19 @@ export function getRouteTitle(route: AppRoute): string {
       return "Personalización y Tarifario";
     case "materials":
       return "Materiales";
+    case "documents":
+      return "Documentos";
+    case "documents_folder": {
+      const labels: Record<DocumentCategory, string> = {
+        facturas: "Facturas",
+        presupuestos: "Presupuestos",
+        albaranes: "Albaranes",
+        actas_tecnicas: "Actas técnicas",
+        tickets: "Tickets y gastos",
+        otros: "Otros",
+      };
+      return `Documentos · ${labels[route.categoria]}`;
+    }
     case "settings":
       return route.section === "personalizacion" ? "Ajustes · Personalización" : "Ajustes";
   }
@@ -257,7 +294,9 @@ export const BACK_PRIORITY = {
   ZOOM_TEXT_EDITOR: 120,
   CONTEXTUAL_VOICE: 110,
   VOICE_OVERLAY: 100,
+  CONFIRM_DIALOG_TOP: 95,
   CAMERA_SHEET: 90,
+  DOCUMENT_VIEWER: 88,
   DOCUMENT_PREVIEW: 85,
   WIDGET_OVERLAY: 80,
   MODAL_SECONDARY: 70,
