@@ -94,53 +94,68 @@ export function DocumentLinesBlocks({
       <div className="border-b border-[#E5DFD2] bg-[#F5F1E6] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#4A2500]">
         {params.title} ({params.rows.length})
       </div>
-      <table className="w-full table-fixed border-collapse text-[11px]">
-        <thead>
+      <table className="block w-full border-collapse text-[11px] sm:table sm:table-auto print:table print:table-auto">
+        <thead className="hidden sm:table-header-group print:table-header-group">
           <tr className="border-b border-[#E5DFD2] bg-[#FFFDF7] text-[#6B6860]">
             <th className="py-1.5 pl-2.5 pr-1 text-left font-semibold">Concepto</th>
-            <th className="w-[54px] py-1.5 px-1 text-right font-semibold">Cant.</th>
-            <th className="w-[64px] py-1.5 px-1 text-right font-semibold">Precio</th>
-            <th className="w-[72px] py-1.5 pl-1 pr-2.5 text-right font-semibold">Importe</th>
+            <th className="w-[1%] whitespace-nowrap py-1.5 px-1.5 text-right font-semibold">Cant.</th>
+            <th className="w-[1%] whitespace-nowrap py-1.5 px-1.5 text-right font-semibold">Precio</th>
+            <th className="w-[1%] whitespace-nowrap py-1.5 pl-1.5 pr-2.5 text-right font-semibold">Importe</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="block sm:table-row-group print:table-row-group">
           {params.rows.map((row) => (
             <tr
               key={row.key}
               data-testid={
                 row.originalIdx !== undefined ? `quote-detail-line-${row.originalIdx}` : undefined
               }
-              className="border-b border-[#E5DFD2]/70 last:border-b-0 align-top"
+              className="block border-b border-[#E5DFD2]/70 last:border-b-0 sm:table-row sm:align-top print:table-row print:align-top"
             >
-              <td className="py-2 pl-2.5 pr-1 text-left">
-                <div className="break-words [overflow-wrap:anywhere] font-semibold text-[#2C2621] leading-snug">
+              <td className="block w-full min-w-0 px-3 py-2.5 text-left sm:table-cell sm:w-auto sm:py-2 sm:pl-2.5 sm:pr-1 print:table-cell print:w-auto print:py-2 print:pl-2.5 print:pr-1">
+                <div className="w-full min-w-0 break-words [overflow-wrap:anywhere] text-[12px] sm:text-[11px] print:text-[11px] font-semibold text-[#2C2621] leading-snug">
                   {row.description}
                 </div>
                 {row.category && (
-                  <span className="mt-1 inline-flex rounded-full bg-[#EAE5D9] border border-[#E5DFD2] px-1.5 py-0.5 text-[9px] font-semibold text-[#3D352E]">
+                  <span className="mt-1.5 sm:mt-1 print:mt-1 inline-flex rounded-full bg-[#EAE5D9] border border-[#E5DFD2] px-1.5 py-0.5 text-[9px] font-semibold text-[#3D352E]">
                     {row.category}
                   </span>
                 )}
+                <div className="mt-2.5 pt-2 border-t border-[#E5DFD2]/60 flex items-baseline justify-between gap-2 sm:hidden print:hidden">
+                  <span className="min-w-0 break-words font-mono font-mono-nums tabular-nums text-[11px] text-[#6B6860]">
+                    {row.showUnits
+                      ? row.quantityLabel && row.unitPriceLabel
+                        ? `${row.quantityLabel} × ${row.unitPriceLabel}`
+                        : row.quantityLabel || row.unitPriceLabel
+                      : ""}
+                  </span>
+                  <span className="shrink-0 font-mono font-mono-nums tabular-nums text-[12px] font-bold text-[#2C2621] whitespace-nowrap">
+                    {formatCentsEs(row.subtotalCents)}
+                  </span>
+                </div>
               </td>
-              <td className="py-2 px-1 text-right font-mono font-mono-nums tabular-nums text-[#6B6860] break-words">
+              <td className="hidden sm:table-cell print:table-cell py-2 px-1.5 text-right font-mono font-mono-nums tabular-nums text-[#6B6860] whitespace-nowrap">
                 {row.showUnits ? row.quantityLabel : ""}
               </td>
-              <td className="py-2 px-1 text-right font-mono font-mono-nums tabular-nums text-[#6B6860] break-words">
+              <td className="hidden sm:table-cell print:table-cell py-2 px-1.5 text-right font-mono font-mono-nums tabular-nums text-[#6B6860] whitespace-nowrap">
                 {row.showUnits ? row.unitPriceLabel : ""}
               </td>
-              <td className="py-2 pl-1 pr-2.5 text-right font-mono font-mono-nums tabular-nums font-bold text-[#2C2621] whitespace-nowrap">
+              <td className="hidden sm:table-cell print:table-cell py-2 pl-1.5 pr-2.5 text-right font-mono font-mono-nums tabular-nums font-bold text-[#2C2621] whitespace-nowrap">
                 {formatCentsEs(row.subtotalCents)}
               </td>
             </tr>
           ))}
         </tbody>
         {showBlockSubtotals && (
-          <tfoot>
-            <tr className="border-t border-[#E5DFD2] bg-[#EDE9FE]/55">
-              <td colSpan={3} className="py-1.5 pl-2.5 pr-1 text-left font-bold text-[#2C2621]">
+          <tfoot className="block sm:table-footer-group print:table-footer-group">
+            <tr className="flex items-baseline justify-between gap-2 border-t border-[#E5DFD2] bg-[#EDE9FE]/55 px-3 py-2 sm:table-row sm:p-0 print:table-row print:p-0">
+              <td
+                colSpan={3}
+                className="block min-w-0 p-0 text-left font-bold text-[#2C2621] sm:table-cell sm:py-1.5 sm:pl-2.5 sm:pr-1 print:table-cell print:py-1.5 print:pl-2.5 print:pr-1"
+              >
                 {params.subtotalLabel}
               </td>
-              <td className="py-1.5 pl-1 pr-2.5 text-right font-mono font-mono-nums tabular-nums font-bold text-[#2C2621] whitespace-nowrap">
+              <td className="block shrink-0 p-0 text-right font-mono font-mono-nums tabular-nums font-bold text-[#2C2621] whitespace-nowrap sm:table-cell sm:py-1.5 sm:pl-1 sm:pr-2.5 print:table-cell print:py-1.5 print:pl-1 print:pr-2.5">
                 {formatCentsEs(params.subtotalCents)}
               </td>
             </tr>
