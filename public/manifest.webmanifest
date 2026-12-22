@@ -1,10 +1,13 @@
 {
+  "id": "/",
   "name": "Gestor Autónomo",
   "short_name": "Gestor Autónomo",
   "description": "Copiloto de obra 100 % offline y Zero-Cloud para autónomos en España.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#FAF9F5",
+  "orientation": "portrait",
+  "background_color": "#F9F7F2",
   "theme_color": "#EA580C",
   "lang": "es-ES",
   "icons": [

@@ -47,6 +47,10 @@ import { CapacitorLlmAdapter } from "./features/llm/capacitorLlmAdapter";
 import { MediaPipeLlmAdapter } from "./features/llm/mediaPipeAdapter";
 import { TesseractOcrAdapter } from "./features/ocr/tesseractOcrAdapter";
 import { PdfMakeAdapter } from "./features/pdf/pdfMakeAdapter";
+import { isStandaloneDisplayMode } from "./features/pwa/pwaEnvironment";
+import { setupWebStoragePersistence } from "./features/pwa/storagePersistence";
+import { setupServiceWorker } from "./features/pwa/swRegistration";
+import { initEarlyPwaInstallCapture } from "./features/pwa/usePwaInstallPrompt";
 import { CanvasWatermarkAdapter } from "./features/sitelog/canvasWatermark";
 import { SiteLogService } from "./features/sitelog/siteLogService";
 
@@ -138,7 +142,10 @@ async function collectProtectedMediaUris(executor: SqliteExecutor): Promise<Set<
 }
 
 async function bootstrapRuntime(): Promise<AppRuntime> {
+  void setupServiceWorker();
   const isNative = Capacitor.isNativePlatform();
+  const isStandalonePwa = isNative ? false : isStandaloneDisplayMode();
+  let storagePersisted: boolean | null = null;
   let executor: SqliteExecutor;
   let fileBridge: LocalFileBridge;
   let storageMode: StorageMode;
@@ -149,6 +156,29 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
     fileBridge = new NativeFileBridge();
     storageMode = "capacitor_wal";
   } else {
+    initEarlyPwaInstallCapture();
+    void setupWebStoragePersistence((next) => {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("gestor-autonomo:storage-persistence-changed", {
+            detail: next,
+          })
+        );
+      }
+    })
+      .then((res) => {
+        storagePersisted = res.supported ? res.persisted : null;
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("gestor-autonomo:storage-persistence-changed", {
+              detail: res,
+            })
+          );
+        }
+      })
+      .catch(() => {
+        storagePersisted = false;
+      });
     try {
       executor = await WebWorkerSqliteExecutor.create();
       fileBridge = new WebOpfsFileBridge();
@@ -237,13 +267,12 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
     settingsRepo
       .getAdminLlmConfig()
       .then(async (adminCfg) => {
-        if (
-          adminCfg.strategy_override === "force_webgpu" &&
-          adminCfg.custom_model_uri &&
-          mediaPipeAdapter.isWebGpuSupported()
-        ) {
-          await mediaPipeAdapter.initialize(adminCfg.custom_model_uri);
-          inferenceAdapter.setLlmRunner(mediaPipeAdapter.createRunner());
+        if (adminCfg.strategy_override === "force_webgpu" && adminCfg.custom_model_uri) {
+          const cap = await mediaPipeAdapter.checkWebGpuCapabilities();
+          if (cap.supported) {
+            await mediaPipeAdapter.initialize(adminCfg.custom_model_uri);
+            inferenceAdapter.setLlmRunner(mediaPipeAdapter.createRunner());
+          }
         }
       })
       .catch(() => {
@@ -428,6 +457,8 @@ async function bootstrapRuntime(): Promise<AppRuntime> {
     graphRunner,
     demoSeeder,
     storageMode,
+    storagePersisted,
+    isStandalonePwa,
     initialStorageError,
     initialRecoveredDrafts: bootResult.recoveredDrafts,
     consumePendingCameraRestores: () => pendingCameraRestores.splice(0, pendingCameraRestores.length),

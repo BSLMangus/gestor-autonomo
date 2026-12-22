@@ -7,6 +7,7 @@ const projectRoot = process.cwd();
 const ocrOutDir = path.join(projectRoot, "public", "assets", "ocr");
 const mediapipeOutDir = path.join(projectRoot, "public", "assets", "mediapipe", "wasm");
 const pdfOutDir = path.join(projectRoot, "public", "assets", "pdf");
+const whisperWasmOutDir = path.join(projectRoot, "public", "assets", "whisper", "wasm");
 
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -61,6 +62,7 @@ function main() {
   ensureDir(ocrOutDir);
   ensureDir(mediapipeOutDir);
   ensureDir(pdfOutDir);
+  ensureDir(whisperWasmOutDir);
 
   // 1. tesseract.js worker
   const tesseractRoot = resolvePackageRoot("tesseract.js");
@@ -115,7 +117,26 @@ function main() {
     copyDirectory(path.join(pdfjsRoot, "standard_fonts"), path.join(pdfOutDir, "standard_fonts"));
   }
 
-  console.log("[sync-assets] Activos locales OCR, PDF.js y MediaPipe sincronizados.");
+  // 6. onnxruntime-web WASM single-thread runtime (solo PWA Web; excluido en Capacitor)
+  // Usamos ort-wasm-simd-threaded.{mjs,wasm} (~14.2 MB) con numThreads=1 (sin COOP/COEP ni asyncify >25 MB).
+  const ortWebRoot = resolvePackageRoot("onnxruntime-web");
+  const transformersRoot = resolvePackageRoot("@huggingface/transformers");
+  const ortSearchDirs = [
+    ortWebRoot ? path.join(ortWebRoot, "dist") : null,
+    transformersRoot ? path.join(transformersRoot, "dist") : null,
+  ].filter(Boolean);
+  const whisperWasmFiles = ["ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"];
+  for (const fileName of whisperWasmFiles) {
+    for (const dir of ortSearchDirs) {
+      const candidate = path.join(dir, fileName);
+      if (fs.existsSync(candidate)) {
+        copyFile(candidate, path.join(whisperWasmOutDir, fileName));
+        break;
+      }
+    }
+  }
+
+  console.log("[sync-assets] Activos locales OCR, PDF.js, MediaPipe y Whisper WASM sincronizados.");
 }
 
 main();

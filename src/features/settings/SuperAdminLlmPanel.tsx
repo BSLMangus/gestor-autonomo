@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { useEffect, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
 import type {
@@ -171,9 +172,17 @@ export function SuperAdminLlmPanel({
     setBusy(true);
     try {
       await memoryCoordinator.releaseLlmIfLoaded();
-      await capacitorLlmAdapter.deleteDownloadedModel(new SettingsRepository(executor));
+      if (Capacitor.isNativePlatform()) {
+        await capacitorLlmAdapter.deleteDownloadedModel(new SettingsRepository(executor));
+      } else {
+        await new SettingsRepository(executor).setLocalLlmConfig(true, null);
+      }
       inferenceAdapter.setLlmRunner(undefined);
-      setAdminMsg("Modelos descargados eliminados del dispositivo.");
+      setAdminMsg(
+        Capacitor.isNativePlatform()
+          ? "Modelos descargados eliminados del dispositivo."
+          : "Configuración de modelo local limpiada."
+      );
     } catch (err) {
       setAdminErr(err instanceof Error ? err.message : String(err));
     } finally {

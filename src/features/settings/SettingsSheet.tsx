@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
 import { isFirebaseAuthConfigured } from "../../core/auth/firebaseAuthService";
@@ -37,12 +38,15 @@ import type { CapacitorLlmAdapter } from "../llm/capacitorLlmAdapter";
 import type { MediaPipeLlmAdapter } from "../llm/mediaPipeAdapter";
 import { PricingCatalogPanel } from "../pricing/PricingCatalogPanel";
 import { PdfPalettePicker } from "../pdf/PdfPalettePicker";
+import { isIosSafariBrowser } from "../pwa/pwaEnvironment";
 import { UpdateBanner } from "../updates/UpdateBanner";
 import { QuoteDefaultsCard } from "./QuoteDefaultsCard";
 import { InstallerActaSettingsCard } from "./InstallerActaSettingsCard";
 import { isUsingDevSuperAdminPin, verifySuperAdminPin } from "./superAdminAuth";
 import { SuperAdminLlmPanel } from "./SuperAdminLlmPanel";
 import { TaxCalendarSettingsCard } from "./TaxCalendarSettingsCard";
+import { OfflineVoiceSettingsCard } from "../voice/OfflineVoiceSettingsCard";
+import { useOfflineVoice } from "../voice/offlineVoiceContext";
 
 interface SettingsSheetProps {
   executor: SqliteExecutor;
@@ -64,6 +68,9 @@ interface SettingsSheetProps {
   onLogout: () => Promise<void>;
   subscriptionStatus?: SubscriptionStatus | null;
   onManageSubscription?: () => void;
+  storageMode?: "capacitor_wal" | "web_opfs_worker" | "memory";
+  storagePersisted?: boolean | null;
+  isStandalonePwa?: boolean;
   onDeleteAccount?: (input: {
     password?: string;
     wipeLocalBusinessData: boolean;
@@ -95,6 +102,9 @@ export function SettingsSheet({
   onLogout,
   subscriptionStatus,
   onManageSubscription,
+  storageMode,
+  storagePersisted,
+  isStandalonePwa,
   onDeleteAccount,
   apkUpdaterService,
   documentScannerService,
@@ -141,6 +151,7 @@ export function SettingsSheet({
   const [busy, setBusy] = useState(false);
 
   const updater = useRef<ApkUpdaterService>(apkUpdaterService ?? new ApkUpdaterService()).current;
+  const offlineVoice = useOfflineVoice();
   const { enabled: expandLongTextInputs, setEnabled: setExpandLongTextInputs } = useZoomTextEditor();
   const [savingExpandToggle, setSavingExpandToggle] = useState(false);
   const [installedVersion, setInstalledVersion] = useState<InstalledAppVersion | null>(null);
@@ -496,6 +507,7 @@ export function SettingsSheet({
     try {
       await new ResetService(executor).startFromScratch({ PRE: 0, ANT: 0, FAC: 0, OBR: 0, ACT: 0 });
       await fileBridge?.deleteDocumentDirectory("documentos").catch(() => undefined);
+      await offlineVoice.clearAllNotes().catch(() => undefined);
       await loadSettings();
       await onDataRebuilt({ resetRoute: true });
       setStatusMsg("Base de datos reiniciada en limpio con contadores a 0.");
@@ -860,6 +872,8 @@ export function SettingsSheet({
         </div>
       </div>
 
+      {!Capacitor.isNativePlatform() && <OfflineVoiceSettingsCard />}
+
       <form
         onSubmit={(e) => void handleSaveSequences(e)}
         className="ruled-notebook rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 space-y-2.5"
@@ -942,9 +956,52 @@ export function SettingsSheet({
       </form>
 
       <div className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 space-y-2.5">
-        <div className="text-sm font-bold text-[#2C2621]">
-          Copia de seguridad de tus datos
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-sm font-bold text-[#2C2621]">
+            Copia de seguridad de tus datos
+          </div>
+          {!Capacitor.isNativePlatform() && storagePersisted === true && (
+            <span
+              data-testid="settings-storage-persisted-badge"
+              className="rounded-full px-2.5 py-0.5 text-[10px] font-bold status-emerald"
+            >
+              Almacenamiento persistente
+            </span>
+          )}
         </div>
+        <p
+          data-testid="settings-backup-scope-note"
+          className="text-[11px] leading-snug text-[#6B6860]"
+        >
+          La copia de seguridad cifrada guarda los datos de la base de datos (clientes, obras,
+          presupuestos, facturas, tickets, agenda y actas); <strong>no incluye los archivos
+          adjuntos de la carpeta Documentos</strong>.
+        </p>
+        {!Capacitor.isNativePlatform() && storageMode === "memory" && (
+          <div
+            role="alert"
+            data-testid="settings-memory-storage-warning"
+            className="rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8] p-2.5 text-[11px] font-semibold text-[#5A121C]"
+          >
+            Este navegador está operando temporalmente en memoria. Cierra pestañas duplicadas o
+            sal del modo privado y exporta una copia cifrada para no perder tus datos de la base
+            de datos (sin adjuntos de Documentos).
+          </div>
+        )}
+        {!Capacitor.isNativePlatform() &&
+          storageMode !== "memory" &&
+          isIosSafariBrowser() &&
+          !isStandalonePwa && (
+            <div
+              data-testid="settings-ios-safari-storage-warning"
+              className="rounded-xl border border-[#D97706]/35 bg-[#FFF3A1]/70 p-2.5 text-[11px] leading-snug text-[#3E3300]"
+            >
+              <strong>Aviso para Safari en iOS:</strong> si no instalas la app en tu pantalla de
+              inicio (Compartir → «Añadir a pantalla de inicio»), Safari puede borrar los datos
+              locales tras 7 días sin uso. Haz copias cifradas periódicas (solo base de datos, sin
+              archivos adjuntos de Documentos).
+            </div>
+          )}
         <input
           type="password"
           data-testid="backup-password-input"
@@ -1240,11 +1297,17 @@ export function SettingsSheet({
               Eliminar cuenta permanentemente
             </h3>
             <p className="text-xs leading-relaxed text-[#6B6860]">
-              Esta acción eliminará tu cuenta de acceso ({activeAccount?.email}). Recuerda que{" "}
-              <strong className="text-[#2C2621]">
-                eliminar tu cuenta no cancela automáticamente una suscripción activa en Google Play
-              </strong>
-              ; si aún la tienes activa, cancélala antes.
+              Esta acción eliminará tu cuenta de acceso ({activeAccount?.email}).
+              {onManageSubscription && (
+                <>
+                  {" "}
+                  Recuerda que{" "}
+                  <strong className="text-[#2C2621]">
+                    eliminar tu cuenta no cancela automáticamente una suscripción activa en Google Play
+                  </strong>
+                  ; si aún la tienes activa, cancélala antes.
+                </>
+              )}
             </p>
             {onManageSubscription && (
               <button

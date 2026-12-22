@@ -28,6 +28,7 @@
     "@capgo/capacitor-speech-recognition": "^7.2.3",
     "@fontsource/inter": "^5.0.0",
     "@fontsource/jetbrains-mono": "^5.0.0",
+    "@huggingface/transformers": "^4.3.2",
     "@langchain/core": "^0.3.50",
     "@langchain/langgraph": "^0.2.74",
     "@langchain/langgraph-checkpoint": "^0.0.18",

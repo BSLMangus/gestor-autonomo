@@ -75,7 +75,7 @@ function pickDocumentsViaBrowserInput(): Promise<File[] | null> {
         if (!settled && (!input.files || input.files.length === 0)) {
           finalize(null);
         }
-      }, 450);
+      }, 1200);
     };
 
     input.onchange = () => {

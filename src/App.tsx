@@ -113,6 +113,7 @@ import { ActasView } from "./features/actas/ActasView";
 import { ActaPuestaEnMarchaView } from "./features/actas/ActaPuestaEnMarchaView";
 import { SettingsSheet } from "./features/settings/SettingsSheet";
 import type { SiteLogService } from "./features/sitelog/siteLogService";
+import { usePwaInstallPrompt } from "./features/pwa/usePwaInstallPrompt";
 import { UpdateBanner } from "./features/updates/UpdateBanner";
 import { AppNavigationDrawer } from "./ui/AppNavigationDrawer";
 import { BottomQuickBar } from "./ui/BottomQuickBar";
@@ -121,7 +122,11 @@ import { GlobalCameraChoiceSheet } from "./ui/GlobalCameraChoiceSheet";
 import { GlobalVoiceOverlay } from "./ui/GlobalVoiceOverlay";
 import { GuardBanners } from "./ui/GuardBanners";
 import { MobileShell } from "./ui/MobileShell";
+import { PwaInstallBanner } from "./ui/PwaInstallBanner";
+import { PwaInstallSheet } from "./ui/PwaInstallSheet";
 import { ZoomTextEditorProvider } from "./ui/ZoomTextEditorProvider";
+import { OfflineVoiceProvider } from "./features/voice/offlineVoiceContext";
+import { OfflineVoiceNotesBanner } from "./features/voice/OfflineVoiceNotesBanner";
 
 export interface AppRuntime {
   executor: SqliteExecutor;
@@ -142,6 +147,8 @@ export interface AppRuntime {
   graphRunner: GraphRunner;
   demoSeeder: DemoSeeder;
   storageMode: StorageMode;
+  storagePersisted?: boolean | null;
+  isStandalonePwa?: boolean;
   initialStorageError: string | null;
   initialRecoveredDrafts: RecoveredDraft[];
   consumePendingCameraRestores?: () => RestoredCaptureEvent[];
@@ -255,6 +262,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   const lastUpdateCheckAtRef = useRef<number>(0);
 
   const { route, navigate, goBack, canGoBack, registerBackHandler } = useAppRouter({ name: "home" });
+  const pwaInstall = usePwaInstallPrompt();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [voiceOverlayOpen, setVoiceOverlayOpen] = useState(false);
   const [cameraChoiceOpen, setCameraChoiceOpen] = useState(false);
@@ -289,6 +297,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     runtime.initialRecoveredDrafts
   );
   const [storageError] = useState<string | null>(runtime.initialStorageError);
+  const [storagePersisted, setStoragePersisted] = useState<boolean | null>(
+    runtime.storagePersisted ?? null
+  );
   const [uiError, setUiError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastNotification | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -413,6 +424,20 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   }, [authRepo, aiReportsRepo]);
 
   useEffect(() => {
+    if (Capacitor.isNativePlatform() || typeof window === "undefined") return;
+    const onPersistenceChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ supported?: boolean; persisted?: boolean }>).detail;
+      if (detail && typeof detail.persisted === "boolean") {
+        setStoragePersisted(detail.supported === false ? null : detail.persisted);
+      }
+    };
+    window.addEventListener("gestor-autonomo:storage-persistence-changed", onPersistenceChange);
+    return () => {
+      window.removeEventListener("gestor-autonomo:storage-persistence-changed", onPersistenceChange);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!activeAccount) {
       setSubscriptionStatus(null);
       setSubscriptionLoading(false);
@@ -437,25 +462,35 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     void syncSub(true);
 
     let listenerHandle: { remove: () => Promise<void> } | null = null;
+    const onSubVisibilityChange = () => {
+      if (document.visibilityState === "visible" && active) {
+        void syncSub(false);
+      }
+    };
     if (isSubscriptionEnforcementActive()) {
-      void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
-        if (isActive && active) {
-          void syncSub(false);
-        }
-      })
-        .then((h) => {
-          if (!active) {
-            void h.remove();
-          } else {
-            listenerHandle = h;
+      if (Capacitor.isNativePlatform()) {
+        void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
+          if (isActive && active) {
+            void syncSub(false);
           }
         })
-        .catch(() => undefined);
+          .then((h) => {
+            if (!active) {
+              void h.remove();
+            } else {
+              listenerHandle = h;
+            }
+          })
+          .catch(() => undefined);
+      } else {
+        document.addEventListener("visibilitychange", onSubVisibilityChange);
+      }
     }
 
     return () => {
       active = false;
       void listenerHandle?.remove();
+      document.removeEventListener("visibilitychange", onSubVisibilityChange);
     };
   }, [activeAccount, subscriptionService]);
 
@@ -470,19 +505,21 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     refreshTodayAndSync();
 
     let appStateHandle: { remove: () => Promise<void> } | null = null;
-    void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
-      if (isActive && active) {
-        refreshTodayAndSync();
-      }
-    })
-      .then((h) => {
-        if (!active) {
-          void h.remove();
-        } else {
-          appStateHandle = h;
+    if (Capacitor.isNativePlatform()) {
+      void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
+        if (isActive && active) {
+          refreshTodayAndSync();
         }
       })
-      .catch(() => undefined);
+        .then((h) => {
+          if (!active) {
+            void h.remove();
+          } else {
+            appStateHandle = h;
+          }
+        })
+        .catch(() => undefined);
+    }
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible" && active) {
@@ -563,6 +600,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       });
       if (input.wipeLocalBusinessData) {
         await fileBridge.deleteDocumentDirectory("documentos").catch(() => undefined);
+        await fileBridge.deleteDocumentDirectory("voice_notes").catch(() => undefined);
       }
 
       setDrawerOpen(false);
@@ -2011,8 +2049,21 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         banners={
           <>
             {visibleUpdateBanner && <div className="bg-surface px-4 pt-2">{visibleUpdateBanner}</div>}
+            {!Capacitor.isNativePlatform() && (
+              <div className="bg-surface px-4 pt-2 empty:hidden">
+                <PwaInstallBanner state={pwaInstall} />
+              </div>
+            )}
+            {!Capacitor.isNativePlatform() && (
+              <div className="bg-surface px-4 pt-2 empty:hidden">
+                <OfflineVoiceNotesBanner onSendTranscript={handleGlobalVoiceSubmit} />
+              </div>
+            )}
             <GuardBanners
               storageError={storageError}
+              storageMode={runtime.storageMode}
+              isWeb={!Capacitor.isNativePlatform()}
+              onOpenBackupSettings={() => navigate({ name: "settings", section: "general" })}
               recoveredDrafts={recoveredDrafts}
               onReopenDraft={async (draftId) => {
                 const res = await graphRunner.reopenRecoveredDraft(draftId);
@@ -2555,7 +2606,14 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             onReopenOnboarding={handleReopenOnboarding}
             onLogout={handleLogout}
             subscriptionStatus={subscriptionStatus}
-            onManageSubscription={() => subscriptionService.openManageSubscription(subscriptionStatus)}
+            onManageSubscription={
+              Capacitor.isNativePlatform()
+                ? () => subscriptionService.openManageSubscription(subscriptionStatus)
+                : undefined
+            }
+            storageMode={runtime.storageMode}
+            storagePersisted={storagePersisted}
+            isStandalonePwa={runtime.isStandalonePwa ?? false}
             onDeleteAccount={handleDeleteAccount}
             apkUpdaterService={apkUpdaterService}
             documentScannerService={documentScannerService}
@@ -2620,6 +2678,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         open={voiceOverlayOpen}
         voiceAdapter={voiceAdapter}
         isSubmitting={isSubmitting}
+        voiceContext="global"
         onSubmitTranscript={handleGlobalVoiceSubmit}
         onClose={() => setVoiceOverlayOpen(false)}
       />
@@ -2749,7 +2808,12 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       refreshTick={refreshTick}
       registerBackHandler={registerBackHandler}
     >
-      {renderContent()}
+      <OfflineVoiceProvider fileBridge={fileBridge} memoryCoordinator={memoryCoordinator}>
+        {renderContent()}
+        {!Capacitor.isNativePlatform() && (
+          <PwaInstallSheet state={pwaInstall} registerBackHandler={registerBackHandler} />
+        )}
+      </OfflineVoiceProvider>
     </ZoomTextEditorProvider>
   );
 }

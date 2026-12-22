@@ -2,6 +2,9 @@ import type { RecoveredDraft } from "../core/contracts/types";
 
 interface GuardBannersProps {
   storageError: string | null;
+  storageMode?: "capacitor_wal" | "web_opfs_worker" | "memory";
+  isWeb?: boolean;
+  onOpenBackupSettings?: () => void;
   recoveredDrafts: RecoveredDraft[];
   onReopenDraft: (draftId: string) => Promise<void>;
   onDismissDraft: (draftId: string) => Promise<void>;
@@ -9,6 +12,9 @@ interface GuardBannersProps {
 
 export function GuardBanners({
   storageError,
+  storageMode,
+  isWeb,
+  onOpenBackupSettings,
   recoveredDrafts,
   onReopenDraft,
   onDismissDraft,
@@ -23,9 +29,24 @@ export function GuardBanners({
         <div
           role="alert"
           data-testid="storage-error-banner"
-          className="rounded-2xl border border-[#DC2626]/30 bg-[#FAD2D8] px-3.5 py-2.5 text-xs font-semibold text-[#5A121C]"
+          className="rounded-2xl border border-[#DC2626]/30 bg-[#FAD2D8] px-3.5 py-2.5 text-xs font-semibold text-[#5A121C] space-y-2"
         >
-          {storageError}
+          <div>{storageError}</div>
+          {isWeb && storageMode === "memory" && onOpenBackupSettings && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium">
+              <span className="min-w-0 flex-1">
+                Puedes exportar una copia cifrada de los datos de la base de datos (sin los archivos adjuntos de Documentos).
+              </span>
+              <button
+                type="button"
+                data-testid="storage-error-backup-btn"
+                onClick={onOpenBackupSettings}
+                className="shrink-0 rounded-xl bg-[#5A121C] px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+              >
+                Ir a copias
+              </button>
+            </div>
+          )}
         </div>
       )}
 

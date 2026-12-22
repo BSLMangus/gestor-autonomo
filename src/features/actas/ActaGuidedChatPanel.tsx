@@ -473,6 +473,7 @@ export function ActaGuidedChatPanel({
           placeholder={stepExamples[0]}
           zIndexClass="z-[60]"
           testIdPrefix="acta-guided-voice"
+          voiceContext="acta"
           onSubmitTranscript={async (transcript) => {
             setVoiceOpen(false);
             await submitTurn(transcript);

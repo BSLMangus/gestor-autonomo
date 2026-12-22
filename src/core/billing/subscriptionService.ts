@@ -55,16 +55,16 @@ export function getRevenueCatConfig() {
       "gestor_autonomo_anual",
     privacyUrl:
       (import.meta.env.VITE_PUBLIC_PRIVACY_URL as string | undefined)?.trim() ||
-      "https://tudominio.es/privacidad",
+      "https://gestorautonomo.com/privacidad/",
     termsUrl:
       (import.meta.env.VITE_PUBLIC_TERMS_URL as string | undefined)?.trim() ||
-      "https://tudominio.es/terminos",
+      "https://gestorautonomo.com/terminos/",
     deleteAccountUrl:
       (import.meta.env.VITE_PUBLIC_DELETE_ACCOUNT_URL as string | undefined)?.trim() ||
-      "https://tudominio.es/eliminar-cuenta",
+      "https://gestorautonomo.com/eliminar-cuenta/",
     supportEmail:
       (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() ||
-      "soporte@tudominio.es",
+      "soporte@gestorautonomo.com",
   };
 }
 

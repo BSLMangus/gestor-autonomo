@@ -165,6 +165,25 @@ export class DocumentOpenerService {
       return resolvedUri;
     }
 
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function" &&
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [targetFile] })
+    ) {
+      try {
+        await navigator.share({
+          title: targetFile.name,
+          files: [targetFile],
+        });
+        return resolvedUri;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return resolvedUri;
+        }
+      }
+    }
+
     if (typeof document !== "undefined" && typeof URL.createObjectURL === "function") {
       const url = URL.createObjectURL(targetFile);
       const anchor = document.createElement("a");

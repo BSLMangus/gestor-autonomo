@@ -113,7 +113,7 @@ export class WebVoiceInputAdapter implements VoiceInputAdapter {
     const hasSpeech = getBrowserSpeechRecognitionCtor() !== null;
     return {
       available: hasSpeech,
-      offlineSupported: hasSpeech,
+      offlineSupported: false,
       permissionDenied: false,
     };
   }
@@ -241,7 +241,8 @@ export class WebVoiceInputAdapter implements VoiceInputAdapter {
           }
           if (err === "network") {
             networkErrorCount += 1;
-            if (networkErrorCount >= 3) {
+            const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+            if (offlineNow || networkErrorCount >= 3) {
               active = false;
               void stopSession();
               onEvent({

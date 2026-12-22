@@ -12,6 +12,7 @@ import {
   LoginAccountInputSchema,
   RegisterAccountInputSchema,
 } from "../../core/contracts/schemas";
+import { getRevenueCatConfig } from "../../core/billing/subscriptionService";
 import type { LocalAccountRecord, SqliteExecutor } from "../../core/contracts/types";
 import { AuthRepository } from "../../core/db/repositories/authRepo";
 
@@ -46,6 +47,7 @@ export function AuthScreen({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const firebaseEnabled = isFirebaseAuthConfigured();
+  const { privacyUrl, termsUrl } = getRevenueCatConfig();
 
   const handlePasswordReset = async () => {
     setErrorMsg(null);
@@ -364,6 +366,28 @@ export function AuthScreen({
             ? "Tu acceso se valida de forma segura y todos tus presupuestos, clientes, facturas y actas se guardan en local dentro de tu dispositivo."
             : "Tu cuenta y todos tus presupuestos, clientes y facturas se guardan cifrados y en local dentro de este dispositivo."}
         </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] text-[#6B6860]">
+          <a
+            href={privacyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="auth-privacy-link"
+            className="underline decoration-[#6B6860]/50 underline-offset-2 hover:text-[#2C2621] transition-colors"
+          >
+            Política de privacidad
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href={termsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="auth-terms-link"
+            className="underline decoration-[#6B6860]/50 underline-offset-2 hover:text-[#2C2621] transition-colors"
+          >
+            Términos de servicio
+          </a>
+        </div>
       </div>
     </div>
   );

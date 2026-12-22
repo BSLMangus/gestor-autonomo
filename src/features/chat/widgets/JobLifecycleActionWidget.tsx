@@ -294,23 +294,43 @@ export function JobLifecycleActionWidget({
           typeof navigator.canShare === "function"
             ? navigator.canShare({ files: [file], text: payload.messageText })
             : false;
-        await navigator.share(
-          canShareFile
-            ? { title: fileName, text: payload.messageText, files: [file] }
-            : { title: fileName, text: payload.messageText }
-        );
-        const msg = "Compartido mediante Web Share. Marca el documento como enviado cuando proceda.";
-        setShareFeedback(msg);
-        return msg;
+        try {
+          await navigator.share(
+            canShareFile
+              ? { title: fileName, text: payload.messageText, files: [file] }
+              : { title: fileName, text: payload.messageText }
+          );
+          const msg = "Compartido mediante Web Share. Marca el documento como enviado cuando proceda.";
+          setShareFeedback(msg);
+          return msg;
+        } catch (shareErr) {
+          if (shareErr instanceof DOMException && shareErr.name === "AbortError") {
+            const msg = "Envío cancelado; el documento sigue como pendiente de envío.";
+            setShareFeedback(msg);
+            return msg;
+          }
+        }
+      }
+
+      if (typeof document !== "undefined" && typeof URL.createObjectURL === "function") {
+        const url = URL.createObjectURL(file);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.rel = "noopener";
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
       }
 
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(payload.messageText);
+        await navigator.clipboard.writeText(payload.messageText).catch(() => undefined);
       }
       const msg =
         payload.channel === "whatsapp"
-          ? `Mensaje preparado para ${payload.recipientPhone || "WhatsApp"}. Marca como enviado tras remitirlo.`
-          : "Documento listo localmente. Puedes abrir su PDF o marcar el envío manualmente.";
+          ? `PDF descargado y mensaje copiado para ${payload.recipientPhone || "WhatsApp"}. Marca como enviado tras remitirlo.`
+          : "PDF descargado localmente. Puedes adjuntarlo y marcar el envío manualmente.";
       setShareFeedback(msg);
       return msg;
     } catch {

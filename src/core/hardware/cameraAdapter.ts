@@ -26,7 +26,6 @@ async function pickFileViaBrowserInput(): Promise<File | null> {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
-    input.setAttribute("capture", "environment");
     input.style.display = "none";
 
     let settled = false;
@@ -43,7 +42,7 @@ async function pickFileViaBrowserInput(): Promise<File | null> {
         if (!settled && (!input.files || input.files.length === 0)) {
           finalize(null);
         }
-      }, 400);
+      }, 1200);
     };
 
     input.onchange = () => {

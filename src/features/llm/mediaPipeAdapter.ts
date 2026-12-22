@@ -1,10 +1,25 @@
 import type { MemoryCoordinator } from "../../core/contracts/types";
+import { isIosMobileBrowser } from "../pwa/pwaEnvironment";
+import { detectDeviceRamGb } from "./modelCatalog";
 
 function resolvePublicAsset(relativePath: string): string {
   const base = import.meta.env.BASE_URL ?? "/";
   const cleanBase = base.endsWith("/") ? base : `${base}/`;
   const cleanRel = relativePath.replace(/^\/+/, "");
   return `${cleanBase}${cleanRel}`;
+}
+
+export type WebGpuCapabilityReason =
+  | "ok"
+  | "no_webgpu_api"
+  | "ios_mobile_restricted"
+  | "insufficient_ram"
+  | "no_gpu_adapter";
+
+export interface WebGpuCapabilityCheck {
+  supported: boolean;
+  reason: WebGpuCapabilityReason;
+  deviceMemoryGb?: number;
 }
 
 export interface LocalLlmCapabilities {
@@ -34,6 +49,31 @@ export class MediaPipeLlmAdapter {
     return typeof navigator !== "undefined" && "gpu" in navigator && Boolean((navigator as { gpu?: unknown }).gpu);
   }
 
+  async checkWebGpuCapabilities(minRamGb = 6): Promise<WebGpuCapabilityCheck> {
+    if (!this.isWebGpuSupported()) {
+      return { supported: false, reason: "no_webgpu_api" };
+    }
+    if (isIosMobileBrowser()) {
+      return { supported: false, reason: "ios_mobile_restricted" };
+    }
+    const deviceMemoryGb = detectDeviceRamGb();
+    if (deviceMemoryGb !== undefined && deviceMemoryGb < minRamGb) {
+      return { supported: false, reason: "insufficient_ram", deviceMemoryGb };
+    }
+    const gpu = (navigator as { gpu?: { requestAdapter?: () => Promise<unknown> } }).gpu;
+    if (typeof gpu?.requestAdapter === "function") {
+      try {
+        const adapter = await gpu.requestAdapter();
+        if (!adapter) {
+          return { supported: false, reason: "no_gpu_adapter", deviceMemoryGb };
+        }
+      } catch {
+        return { supported: false, reason: "no_gpu_adapter", deviceMemoryGb };
+      }
+    }
+    return { supported: true, reason: "ok", deviceMemoryGb };
+  }
+
   getCapabilities(): LocalLlmCapabilities {
     return {
       webGpuAvailable: this.isWebGpuSupported(),
@@ -46,8 +86,11 @@ export class MediaPipeLlmAdapter {
     if (!modelUri.trim()) {
       throw new Error("LLM_INIT_ERROR: Ruta/archivo de modelo local vacía");
     }
-    if (!this.isWebGpuSupported()) {
-      throw new Error("LLM_INIT_ERROR: WebGPU no disponible en este dispositivo/navegador");
+    const cap = await this.checkWebGpuCapabilities();
+    if (!cap.supported) {
+      throw new Error(
+        `LLM_INIT_ERROR: WebGPU no apto en este dispositivo/navegador (${cap.reason})`
+      );
     }
     if (this.instance && this.modelUri === modelUri) {
       return;

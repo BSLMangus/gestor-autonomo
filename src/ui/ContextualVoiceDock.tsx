@@ -212,6 +212,7 @@ export function ContextualVoiceDock({
         placeholder={reg.placeholder}
         zIndexClass="z-[60]"
         testIdPrefix="contextual-voice-overlay"
+        voiceContext="contextual"
         onSubmitTranscript={handleSubmit}
         onClose={() => setOpen(false)}
       />
@@ -315,6 +316,7 @@ export function InlineVoiceFormTrigger({
         placeholder={placeholder}
         zIndexClass="z-[60]"
         testIdPrefix={`${testId}-sheet`}
+        voiceContext="contextual"
         onSubmitTranscript={handleSubmit}
         onClose={() => setOpen(false)}
       />
