@@ -549,10 +549,10 @@ export function CalendarScheduleView({
   return (
     <div
       data-testid="calendar-schedule-view"
-      className="cotton-paper flex flex-1 flex-col overflow-y-auto no-scrollbar px-4 pt-4 pb-8 gap-4 bg-[#F9F7F2] text-[#2C2621] font-sans"
+      className="cotton-paper flex flex-1 flex-col overflow-y-auto no-scrollbar px-3 sm:px-4 pt-2.5 pb-8 gap-2.5 bg-[#F9F7F2] text-[#2C2621] font-sans"
     >
       {/* Cabecera del módulo: Mes y + Añadir cita */}
-      <section className="flex flex-col gap-2.5">
+      <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           {viewMode === "hacienda" ? (
             <div className="flex items-center gap-2 min-w-0">
@@ -569,23 +569,23 @@ export function CalendarScheduleView({
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => changeMonth(-1)}
                 aria-label="Mes anterior"
-                className="paper-cream w-10 h-10 rounded-full bg-[#FFFDF7] border border-[#E5DFD2] inline-flex items-center justify-center text-[#2C2621] cursor-pointer hover:border-[#EA580C] shadow-xs"
+                className="paper-cream w-11 h-11 shrink-0 rounded-full bg-[#FFFDF7] border border-[#E5DFD2] inline-flex items-center justify-center text-[#2C2621] cursor-pointer hover:border-[#EA580C] shadow-xs"
               >
                 <ChevronLeft className="w-[18px] h-[18px]" />
               </button>
-              <h2 className="text-[17px] font-semibold text-[#2C2621] px-1 min-w-[138px] text-center">
+              <h2 className="text-[15px] font-semibold text-[#2C2621] px-1 min-w-0 flex-1 text-center truncate">
                 {MONTH_NAMES_ES[monthIndex]} {year}
               </h2>
               <button
                 type="button"
                 onClick={() => changeMonth(1)}
                 aria-label="Mes siguiente"
-                className="paper-cream w-10 h-10 rounded-full bg-[#FFFDF7] border border-[#E5DFD2] inline-flex items-center justify-center text-[#2C2621] cursor-pointer hover:border-[#EA580C] shadow-xs"
+                className="paper-cream w-11 h-11 shrink-0 rounded-full bg-[#FFFDF7] border border-[#E5DFD2] inline-flex items-center justify-center text-[#2C2621] cursor-pointer hover:border-[#EA580C] shadow-xs"
               >
                 <ChevronRight className="w-[18px] h-[18px]" />
               </button>
@@ -595,16 +595,17 @@ export function CalendarScheduleView({
           <button
             type="button"
             data-testid="calendar-add-appointment-btn"
+            aria-label="Añadir cita"
             onClick={() => openAddModal(selectedDateIso)}
-            className="min-h-[42px] px-3.5 rounded-full bg-[#4B7094] hover:bg-[#3d5d7c] text-[#FFFDF9] font-semibold text-[12px] inline-flex items-center gap-1 shrink-0 cursor-pointer shadow-xs"
+            className="min-h-[44px] max-h-[48px] px-3 rounded-full bg-[#EA580C] hover:bg-[#D04B00] text-[#FFFDF9] font-bold text-[12px] inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer shadow-xs transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            <span>Añadir cita</span>
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Cita</span>
           </button>
         </div>
 
         {/* Toggle Mes | Semana | Lista obras | Hacienda */}
-        <div className="paper-cream grid grid-cols-4 gap-1 bg-[#FFFDF7] border border-[#E5DFD2] rounded-full p-1 shadow-xs">
+        <div className="paper-cream grid grid-cols-4 gap-2 bg-[#FFFDF7] border border-[#E5DFD2] rounded-full p-1 shadow-xs">
           {(
             [
               { id: "month", label: "Mes" },
@@ -619,7 +620,7 @@ export function CalendarScheduleView({
               data-testid={tab.id === "hacienda" ? "calendar-tab-hacienda" : `calendar-tab-${tab.id}`}
               onClick={() => setViewMode(tab.id)}
               aria-pressed={viewMode === tab.id}
-              className={`min-h-[38px] rounded-full font-semibold text-[12px] cursor-pointer transition-colors ${
+              className={`min-h-[44px] max-h-[48px] rounded-full font-semibold text-[12px] cursor-pointer transition-colors ${
                 viewMode === tab.id
                   ? "bg-[#4B7094] text-[#FFFDF9]"
                   : "text-[#6B6860] hover:bg-[#EFECE4]"
@@ -642,7 +643,7 @@ export function CalendarScheduleView({
 
       {/* Vista de Calendario Visual (Mes o Semana) */}
       {(viewMode === "month" || viewMode === "week") && (
-        <section className="relative paper-sheet paper-cream bg-[#FFFDF7] border border-[#E5DFD2] rounded-[20px] p-3.5 pt-5 flex flex-col gap-2 mt-1">
+        <section className="relative paper-sheet paper-cream bg-[#FFFDF7] border border-[#E5DFD2] rounded-[20px] px-2 py-2.5 pt-4 flex flex-col gap-1.5 mt-0.5">
           <div className="absolute -top-2 left-6 right-6 flex justify-between pointer-events-none" aria-hidden="true">
             <span className="w-2.5 h-4 rounded-full border-2 border-[#6B6860] bg-[#F9F7F2]" />
             <span className="w-2.5 h-4 rounded-full border-2 border-[#6B6860] bg-[#F9F7F2]" />
@@ -666,7 +667,7 @@ export function CalendarScheduleView({
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-y-1 text-center">
+          <div className="grid grid-cols-7 gap-y-0.5 text-center">
             {displayedCells.map((cell) => {
               const dayEntries = entriesByDate.get(cell.dateIso) ?? [];
               const dayMilestones = taxMilestonesByDate.get(cell.dateIso) ?? [];
@@ -710,7 +711,7 @@ export function CalendarScheduleView({
                   type="button"
                   data-testid={`calendar-day-${cell.dateIso}`}
                   onClick={() => setSelectedDateIso(cell.dateIso)}
-                  className={`min-h-[44px] py-1 flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                  className={`min-h-[44px] max-h-[44px] py-0.5 flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                     isSelected
                       ? "bg-[#EA580C] text-white rounded-xl shadow-xs"
                       : inHighlightRange
@@ -758,7 +759,7 @@ export function CalendarScheduleView({
             })}
           </div>
 
-          <div className="pt-2 border-t border-[#E5DFD2] flex flex-col gap-1.5">
+          <div className="pt-1.5 border-t border-[#E5DFD2] flex flex-col gap-1">
             {highlightedJob && (
               <div className="flex items-center gap-1.5 bg-[#FFD6B0] px-2.5 py-1 rounded-lg">
                 <span className="w-2 h-2 rounded-full chart-tangerine shrink-0" />
@@ -768,28 +769,22 @@ export function CalendarScheduleView({
                 </span>
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-0.5 px-0.5">
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full chart-emerald" />
-                <span className="text-[11px] font-semibold text-[#6B6860]">En hora</span>
+            <div className="flex items-center justify-between gap-1 px-0.5 text-[10px] font-semibold text-[#6B6860]">
+              <div className="flex items-center gap-1 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full chart-emerald shrink-0" />
+                <span>En hora</span>
               </div>
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full chart-tangerine" />
-                <span className="text-[11px] font-semibold text-[#6B6860]">
-                  Horas extra
-                </span>
+              <div className="flex items-center gap-1 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full chart-tangerine shrink-0" />
+                <span>Extra</span>
               </div>
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full chart-cobalt" />
-                <span className="text-[11px] font-semibold text-[#6B6860]">
-                  Antes de hora
-                </span>
+              <div className="flex items-center gap-1 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full chart-cobalt shrink-0" />
+                <span>Antes</span>
               </div>
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#DC2626]" />
-                <span className="text-[11px] font-semibold text-[#6B6860]">
-                  Hacienda
-                </span>
+              <div className="flex items-center gap-1 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0" />
+                <span>Hacienda</span>
               </div>
             </div>
           </div>
@@ -872,51 +867,49 @@ export function CalendarScheduleView({
 
           {/* Control anual y filtros */}
           <div className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label="Año anterior"
-                  onClick={() => setHaciendaYear((y) => y - 1)}
-                  className="w-9 h-9 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] inline-flex items-center justify-center text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="font-mono font-mono-nums text-sm font-bold px-2 tabular-nums text-[#2C2621]">
-                  {haciendaYear}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Año siguiente"
-                  onClick={() => setHaciendaYear((y) => y + 1)}
-                  className="w-9 h-9 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] inline-flex items-center justify-center text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                aria-label="Año anterior"
+                onClick={() => setHaciendaYear((y) => y - 1)}
+                className="w-11 h-11 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] inline-flex items-center justify-center text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="font-mono font-mono-nums text-sm font-bold px-3 tabular-nums text-[#2C2621]">
+                {haciendaYear}
+              </span>
+              <button
+                type="button"
+                aria-label="Año siguiente"
+                onClick={() => setHaciendaYear((y) => y + 1)}
+                className="w-11 h-11 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] inline-flex items-center justify-center text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
 
-              <div className="flex items-center gap-1 rounded-full border border-[#E5DFD2] bg-[#F5F1E6] p-0.5">
-                {(
-                  [
-                    { id: "all", label: "Todos" },
-                    { id: "pendiente", label: "Pendientes" },
-                    { id: "presentado", label: "Presentados" },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setHaciendaFilter(f.id)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
-                      haciendaFilter === f.id
-                        ? "bg-[#4B7094] text-[#FFFDF9] shadow-xs"
-                        : "text-[#6B6860]"
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: "all", label: "Todos" },
+                  { id: "pendiente", label: "Pendientes" },
+                  { id: "presentado", label: "Presentados" },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setHaciendaFilter(f.id)}
+                  className={`min-h-[44px] max-h-[48px] rounded-full px-2 text-xs font-semibold cursor-pointer transition-colors ${
+                    haciendaFilter === f.id
+                      ? "bg-[#4B7094] text-[#FFFDF9] shadow-xs"
+                      : "border border-[#E5DFD2] bg-[#F5F1E6] text-[#6B6860]"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
 
             <div>
@@ -924,9 +917,9 @@ export function CalendarScheduleView({
                 <span className="text-[11px] font-bold text-[#2C2621]">
                   Modelos activos ({activeTaxModels.length}/13)
                 </span>
-                <span className="text-[10px] text-[#6B6860]">Pulsa para activar/desactivar</span>
+                <span className="text-[10px] text-[#6B6860]">Desliza para ver todos</span>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
                 {TAX_MODEL_CATALOG.map((m) => {
                   const active = activeTaxModels.includes(m.code);
                   return (
@@ -936,7 +929,7 @@ export function CalendarScheduleView({
                       onClick={() => void handleToggleTaxModel(m.code)}
                       aria-pressed={active}
                       title={m.title}
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer transition-colors ${
+                      className={`inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center rounded-full border px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                         active
                           ? "status-gold border-[#D97706]/50"
                           : "border-[#E5DFD2] bg-[#FFFDF7] text-[#6B6860] hover:bg-[#F5F1E6]"
@@ -1039,12 +1032,12 @@ export function CalendarScheduleView({
                       </span>
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-dashed border-[#E5DFD2] pt-2">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-dashed border-[#E5DFD2] pt-2">
                       <button
                         type="button"
                         disabled={isBusy || ob.status === "presentado"}
                         onClick={() => void handleSetObligationStatus(ob, "presentado")}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#059669] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#047857] disabled:opacity-45 cursor-pointer"
+                        className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3 text-xs font-bold text-white hover:bg-[#047857] disabled:opacity-45 cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Presentado
@@ -1053,18 +1046,18 @@ export function CalendarScheduleView({
                         type="button"
                         disabled={isBusy || ob.status === "pendiente"}
                         onClick={() => void handleSetObligationStatus(ob, "pendiente")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-semibold text-[#2C2621] hover:border-[#EA580C] disabled:opacity-45 cursor-pointer"
+                        className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#2C2621] hover:border-[#EA580C] disabled:opacity-45 cursor-pointer"
                       >
-                        <RotateCcw className="w-3 h-3" />
+                        <RotateCcw className="w-3.5 h-3.5" />
                         Pendiente
                       </button>
                       <button
                         type="button"
                         disabled={isBusy || ob.status === "no_aplica"}
                         onClick={() => void handleSetObligationStatus(ob, "no_aplica")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-semibold text-[#6B6860] hover:border-[#EA580C] disabled:opacity-45 cursor-pointer"
+                        className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#6B6860] hover:border-[#EA580C] disabled:opacity-45 cursor-pointer"
                       >
-                        <Ban className="w-3 h-3" />
+                        <Ban className="w-3.5 h-3.5" />
                         No aplica
                       </button>
                     </div>
@@ -1078,7 +1071,7 @@ export function CalendarScheduleView({
 
       {/* Tarjeta de Agenda del Día Seleccionado */}
       {viewMode !== "hacienda" && (
-      <section className="postit-note postit-yellow p-4 flex flex-col gap-3">
+      <section className="postit-note postit-yellow p-3 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[12px] font-semibold text-[#3E3300]">
@@ -1127,7 +1120,7 @@ export function CalendarScheduleView({
                     type="button"
                     disabled={taxBusyKey === m.obligation.obligationKey}
                     onClick={() => void handleSetObligationStatus(m.obligation, "presentado")}
-                    className="shrink-0 rounded-lg bg-[#059669] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#047857] cursor-pointer"
+                    className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center rounded-xl bg-[#059669] px-3 text-xs font-bold text-white hover:bg-[#047857] cursor-pointer"
                   >
                     Presentado
                   </button>
@@ -1192,9 +1185,9 @@ export function CalendarScheduleView({
                           setDeleteEntryError(null);
                           setDeleteEntryTarget(dayEntry);
                         }}
-                        className="w-8 h-8 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] text-[#DC2626] hover:bg-[#FAD2D8] inline-flex items-center justify-center cursor-pointer"
+                        className="w-11 h-11 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] text-[#DC2626] hover:bg-[#FAD2D8] inline-flex items-center justify-center cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -1230,7 +1223,7 @@ export function CalendarScheduleView({
                         },
                       })
                     }
-                    className="min-h-[42px] w-full px-3 rounded-xl bg-[#4B7094] hover:bg-[#3d5d7c] text-[#FFFDF9] font-semibold text-[13px] flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                    className="min-h-[44px] max-h-[48px] w-full px-3 rounded-xl bg-[#4B7094] hover:bg-[#3d5d7c] text-[#FFFDF9] font-semibold text-[13px] flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                   >
                     <CalendarPlus className="w-4 h-4" />
                     <span>Registrar salida / Ajustar horas</span>
@@ -1243,47 +1236,38 @@ export function CalendarScheduleView({
               type="button"
               data-testid="calendar-add-another-btn"
               onClick={() => openAddModal(selectedDateIso)}
-              className="min-h-[42px] w-full rounded-xl border border-dashed border-[#6B6860]/50 bg-[#FFFDF7]/75 text-xs font-semibold text-[#2C2621] hover:border-[#EA580C] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] max-h-[48px] w-full rounded-xl border border-dashed border-[#6B6860]/50 bg-[#FFFDF7]/75 text-xs font-semibold text-[#2C2621] hover:border-[#EA580C] flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Añadir otro trabajo / visita este día</span>
             </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
-            <p className="text-[13px] text-[#3E3300]">
-              No hay jornadas programadas para el {formatShortDateEs(selectedDateIso)}.
+          <div className="flex flex-col gap-2">
+            <p className="text-[12px] text-[#3E3300]">
+              Sin jornadas programadas para el {formatShortDateEs(selectedDateIso)}.
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => openAddModal(selectedDateIso)}
-                className="min-h-[46px] rounded-xl bg-[#4B7094] text-[#FFFDF9] font-semibold text-[12px] flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Cita / trabajo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenScheduleWidget({
-                    ui_widget_type: "ScheduleWorkLogWidget",
-                    widget_payload: {
-                      mode: "daily_log",
-                      entry_id: null,
-                      job_id: jobs[0]?.id ?? null,
-                      date_iso: selectedDateIso,
-                      suggested_reason: "",
-                      suggested_notes: "",
-                    },
-                  })
-                }
-                className="min-h-[46px] rounded-xl bg-[#D04B00] hover:bg-[#EA580C] text-white font-semibold text-[12px] flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <CalendarPlus className="w-4 h-4" />
-                <span>Registrar parte</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              data-testid="calendar-register-worklog-btn"
+              onClick={() =>
+                onOpenScheduleWidget({
+                  ui_widget_type: "ScheduleWorkLogWidget",
+                  widget_payload: {
+                    mode: "daily_log",
+                    entry_id: null,
+                    job_id: jobs[0]?.id ?? null,
+                    date_iso: selectedDateIso,
+                    suggested_reason: "",
+                    suggested_notes: "",
+                  },
+                })
+              }
+              className="min-h-[44px] max-h-[48px] w-full rounded-xl border border-[#4B7094]/35 bg-[#FFFDF7] hover:bg-[#F5F1E6] text-[#143552] font-semibold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <CalendarPlus className="w-4 h-4" />
+              <span>Registrar parte</span>
+            </button>
           </div>
         )}
       </section>
@@ -1409,19 +1393,20 @@ export function CalendarScheduleView({
               <h3 className="text-[16px] font-semibold text-[#2C2621]">Añadir cita o trabajo</h3>
               <button
                 type="button"
+                aria-label="Cerrar modal de cita"
                 onClick={() => setShowAddModal(false)}
-                className="w-10 h-10 rounded-full text-[#6B6860] hover:bg-[#EFECE4] flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 rounded-full text-[#6B6860] hover:bg-[#EFECE4] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-1 bg-[#F5F1E6] border border-[#E5DFD2] rounded-full p-1">
+            <div className="grid grid-cols-2 gap-2 bg-[#F5F1E6] border border-[#E5DFD2] rounded-full p-1">
               <button
                 type="button"
                 data-testid="calendar-modal-mode-sameday"
                 onClick={() => setNewModalMode("same_day")}
-                className={`min-h-[34px] rounded-full text-[11px] font-semibold cursor-pointer ${
+                className={`min-h-[44px] max-h-[48px] rounded-full text-[12px] font-semibold cursor-pointer ${
                   newModalMode === "same_day"
                     ? "bg-[#4B7094] text-[#FFFDF9]"
                     : "text-[#6B6860]"
@@ -1433,7 +1418,7 @@ export function CalendarScheduleView({
                 type="button"
                 data-testid="calendar-modal-mode-multiday"
                 onClick={() => setNewModalMode("multi_day")}
-                className={`min-h-[34px] rounded-full text-[11px] font-semibold cursor-pointer ${
+                className={`min-h-[44px] max-h-[48px] rounded-full text-[12px] font-semibold cursor-pointer ${
                   newModalMode === "multi_day"
                     ? "bg-[#4B7094] text-[#FFFDF9]"
                     : "text-[#6B6860]"
@@ -1540,7 +1525,7 @@ export function CalendarScheduleView({
                   type="button"
                   data-testid="calendar-quick-job-toggle"
                   onClick={() => setQuickCreateJob((v) => !v)}
-                  className="text-[11px] font-semibold text-[#D04B00] underline cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center px-1 text-[12px] font-semibold text-[#D04B00] underline cursor-pointer"
                 >
                   {quickCreateJob ? "Elegir obra existente" : "+ Crear obra rápida"}
                 </button>
@@ -1562,7 +1547,7 @@ export function CalendarScheduleView({
                       data-testid="calendar-job-billing-mode-accordion-toggle"
                       aria-expanded={showQuickBillingOverride}
                       onClick={() => setShowQuickBillingOverride((v) => !v)}
-                      className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+                      className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left cursor-pointer"
                     >
                       <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-[#2C2621]">
                         Modalidad:{" "}
@@ -1690,7 +1675,7 @@ export function CalendarScheduleView({
               type="submit"
               data-testid="calendar-modal-submit-btn"
               disabled={busy}
-              className="min-h-[48px] rounded-xl bg-[#D04B00] hover:bg-[#EA580C] text-white font-semibold text-[14px] disabled:opacity-50 cursor-pointer shadow-xs"
+              className="min-h-[44px] max-h-[48px] rounded-xl bg-[#EA580C] hover:bg-[#D04B00] text-white font-semibold text-[14px] disabled:opacity-50 cursor-pointer shadow-xs"
             >
               Guardar en calendario
             </button>
