@@ -1523,7 +1523,7 @@ export function ActaFreeFormBlocks({
             <button
               type="button"
               onClick={() => onChangeEstado("borrador")}
-              className={`min-h-[42px] rounded-xl border text-[12px] font-bold cursor-pointer ${
+              className={`min-h-[44px] max-h-[48px] rounded-xl border text-[12px] font-bold cursor-pointer ${
                 estado === "borrador"
                   ? "border-[#EA580C] bg-[#FFD6B0] text-[#4A2500]"
                   : "border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
@@ -1534,7 +1534,7 @@ export function ActaFreeFormBlocks({
             <button
               type="button"
               onClick={() => onChangeEstado("completada")}
-              className={`min-h-[42px] rounded-xl border text-[12px] font-bold cursor-pointer ${
+              className={`min-h-[44px] max-h-[48px] rounded-xl border text-[12px] font-bold cursor-pointer ${
                 estado === "completada"
                   ? "border-[#4B7094] bg-[#4B7094] text-[#FFFDF9]"
                   : "border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
