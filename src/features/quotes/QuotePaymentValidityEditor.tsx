@@ -117,32 +117,30 @@ export function QuotePaymentValidityEditor({
   return (
     <div className="space-y-3 font-sans text-[#2C2621]" data-testid={`${testIdPrefix}-editor`}>
       {/* Validez en días */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor={`${testIdPrefix}-validity-input`}
-            className="text-xs font-semibold text-[#6B6860]"
-          >
-            Validez del presupuesto (días)
-          </label>
-          <div className="flex items-center gap-1">
-            {VALIDITY_PRESETS.map((days) => (
-              <button
-                key={days}
-                type="button"
-                disabled={disabled}
-                data-testid={`${testIdPrefix}-validity-${days}`}
-                onClick={() => onChangeValidityDays(days)}
-                className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold cursor-pointer transition-colors ${
-                  validityDays === days
-                    ? "border-[#4B7094] bg-[#4B7094] text-[#FFFDF9]"
-                    : "border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] hover:border-[#EA580C]"
-                }`}
-              >
-                {days} d
-              </button>
-            ))}
-          </div>
+      <div className="space-y-2">
+        <label
+          htmlFor={`${testIdPrefix}-validity-input`}
+          className="block text-xs font-semibold text-[#6B6860]"
+        >
+          Validez del presupuesto (días)
+        </label>
+        <div className="grid grid-cols-4 gap-2">
+          {VALIDITY_PRESETS.map((days) => (
+            <button
+              key={days}
+              type="button"
+              disabled={disabled}
+              data-testid={`${testIdPrefix}-validity-${days}`}
+              onClick={() => onChangeValidityDays(days)}
+              className={`inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                validityDays === days
+                  ? "border-[#4B7094] bg-[#4B7094] text-[#FFFDF9]"
+                  : "border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] hover:border-[#EA580C]"
+              }`}
+            >
+              {days} d
+            </button>
+          ))}
         </div>
         <input
           id={`${testIdPrefix}-validity-input`}
@@ -157,14 +155,14 @@ export function QuotePaymentValidityEditor({
             const val = Math.max(1, Math.min(365, Math.round(Number(e.target.value) || 30)));
             onChangeValidityDays(val);
           }}
-          className="w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 text-xs font-mono font-mono-nums tabular-nums text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+          className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 text-xs font-mono font-mono-nums tabular-nums text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
         />
       </div>
 
       {/* Métodos de pago aceptados */}
       <div className="space-y-1.5">
         <div className="text-xs font-semibold text-[#6B6860]">Métodos de pago aceptados</div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {PAYMENT_METHOD_OPTIONS.map((opt) => {
             const active = paymentMethods.includes(opt.id);
             return (
@@ -174,13 +172,13 @@ export function QuotePaymentValidityEditor({
                 disabled={disabled}
                 data-testid={`${testIdPrefix}-method-${opt.id}`}
                 onClick={() => toggleMethod(opt.id)}
-                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                className={`inline-flex min-h-[44px] max-h-[48px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer transition-colors ${
                   active
                     ? "border-[#4B7094] bg-[#4B7094] text-[#FFFDF9]"
                     : "border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] hover:border-[#EA580C]"
                 }`}
               >
-                {active && <Check className="h-3 w-3" />}
+                {active && <Check className="h-3.5 w-3.5" />}
                 <span>{opt.label}</span>
               </button>
             );
@@ -218,7 +216,7 @@ export function QuotePaymentValidityEditor({
           )}
         </div>
 
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-5 gap-1.5">
           {(
             [
               { count: 0 as const, label: "Sin desgl." },
@@ -234,7 +232,7 @@ export function QuotePaymentValidityEditor({
               disabled={disabled}
               data-testid={`${testIdPrefix}-count-${opt.count}`}
               onClick={() => applyTemplateCount(opt.count)}
-              className={`min-h-[34px] rounded-xl border px-1 text-[10px] font-semibold cursor-pointer transition-colors ${
+              className={`min-h-[44px] max-h-[48px] rounded-xl border px-1 text-[11px] font-semibold cursor-pointer transition-colors ${
                 activeCount === opt.count
                   ? "border-[#EA580C] bg-[#EA580C] text-white"
                   : "border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] hover:border-[#EA580C]"
@@ -246,7 +244,7 @@ export function QuotePaymentValidityEditor({
         </div>
 
         {paymentSchedule.length === 2 && (
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={disabled}
@@ -256,7 +254,7 @@ export function QuotePaymentValidityEditor({
                   { label: "Al finalizar la obra", percentage: 50 },
                 ])
               }
-              className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2 py-1 text-[10px] font-semibold text-[#3D352E] cursor-pointer hover:border-[#EA580C]"
+              className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-xs font-semibold text-[#3D352E] cursor-pointer hover:border-[#EA580C]"
             >
               Preset 50 % / 50 %
             </button>
@@ -269,7 +267,7 @@ export function QuotePaymentValidityEditor({
                   { label: "Al finalizar la obra", percentage: 60 },
                 ])
               }
-              className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2 py-1 text-[10px] font-semibold text-[#3D352E] cursor-pointer hover:border-[#EA580C]"
+              className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-xs font-semibold text-[#3D352E] cursor-pointer hover:border-[#EA580C]"
             >
               Preset 40 % / 60 %
             </button>
@@ -291,7 +289,7 @@ export function QuotePaymentValidityEditor({
                   value={item.label}
                   onChange={(e) => updateInstallment(idx, { label: e.target.value })}
                   placeholder={`Concepto pago ${idx + 1}`}
-                  className="min-w-0 flex-1 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                 />
                 <div className="flex items-center gap-1 shrink-0">
                   <input
@@ -307,7 +305,7 @@ export function QuotePaymentValidityEditor({
                         percentage: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
                       })
                     }
-                    className="w-16 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-right text-xs font-mono font-mono-nums tabular-nums text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                    className="min-h-[44px] w-16 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 text-right text-xs font-mono font-mono-nums tabular-nums text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   />
                   <span className="text-xs font-semibold text-[#6B6860]">%</span>
                 </div>
