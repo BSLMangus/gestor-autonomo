@@ -72,7 +72,7 @@ export function SubDayDurationPicker({
 
   return (
     <div className="space-y-2 font-sans text-[#2C2621]" data-testid="subday-duration-picker">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {DURATION_PRESETS.map((preset) => {
           const active = !isFullDay && rawDiffMin === preset.minutes;
           return (
@@ -82,7 +82,7 @@ export function SubDayDurationPicker({
               disabled={disabled}
               data-testid={`duration-chip-${preset.id}`}
               onClick={() => handlePresetClick(preset.minutes)}
-              className={`min-h-[36px] rounded-full border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+              className={`inline-flex min-h-[44px] max-h-[48px] min-w-[44px] items-center justify-center rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                 active
                   ? "border-[#4B7094] bg-[#4B7094] text-[#FFFDF9]"
                   : "border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] hover:border-[#EA580C]"
@@ -97,7 +97,7 @@ export function SubDayDurationPicker({
           disabled={disabled}
           data-testid="duration-chip-full"
           onClick={handleFullDayClick}
-          className={`min-h-[36px] rounded-full border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+          className={`inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
             isFullDay
               ? "border-[#D04B00] bg-[#D04B00] text-white"
               : "border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] hover:border-[#EA580C]"
@@ -137,7 +137,7 @@ export function SubDayDurationPicker({
                 isFullDay: fullDay,
               });
             }}
-            className="min-h-[40px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 font-mono tabular-nums text-[13px] font-semibold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 font-mono tabular-nums text-[13px] font-semibold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
           />
         </div>
         <div>
@@ -163,7 +163,7 @@ export function SubDayDurationPicker({
                 isFullDay: fullDay,
               });
             }}
-            className="min-h-[40px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 font-mono tabular-nums text-[13px] font-semibold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 font-mono tabular-nums text-[13px] font-semibold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
           />
         </div>
       </div>
