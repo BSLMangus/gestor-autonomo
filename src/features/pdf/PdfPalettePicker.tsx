@@ -6,6 +6,7 @@ export interface PdfPalettePickerProps {
   value: PdfColorPaletteId;
   onChange: (next: PdfColorPaletteId) => void;
   disabled?: boolean;
+  compact?: boolean;
   testIdPrefix?: string;
 }
 
@@ -13,6 +14,7 @@ export function PdfPalettePicker({
   value,
   onChange,
   disabled = false,
+  compact = false,
   testIdPrefix = "pdf-palette",
 }: PdfPalettePickerProps) {
   return (
@@ -31,13 +33,15 @@ export function PdfPalettePicker({
             aria-pressed={isSelected}
             disabled={disabled}
             onClick={() => onChange(palette.id)}
-            className={`flex flex-col justify-between gap-2 rounded-xl border p-2.5 text-left transition-colors cursor-pointer disabled:opacity-50 ${
+            className={`flex flex-col justify-between rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-50 ${
+              compact ? "min-h-[52px] gap-1.5 p-2" : "gap-2 p-2.5"
+            } ${
               isSelected
                 ? "border-[#EA580C] bg-[#FFD6B0]/35 ring-1 ring-[#EA580C]"
                 : "border-[#E5DFD2] bg-[#FFFDF7] hover:border-[#4B7094]/60"
             }`}
           >
-            <div className="space-y-1">
+            <div className={compact ? "" : "space-y-1"}>
               <div className="flex items-start justify-between gap-1.5">
                 <span className="text-[11px] leading-tight font-bold text-[#2C2621]">
                   {palette.label}
@@ -51,9 +55,11 @@ export function PdfPalettePicker({
                   </span>
                 )}
               </div>
-              <p className="text-[10px] leading-snug text-[#6B6860]">
-                {palette.description}
-              </p>
+              {!compact && (
+                <p className="text-[10px] leading-snug text-[#6B6860]">
+                  {palette.description}
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-1 pt-0.5" aria-hidden="true">
               {palette.swatches.map((swatch, idx) => (
