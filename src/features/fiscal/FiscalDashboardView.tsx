@@ -1,4 +1,4 @@
-import { ChevronDown, Landmark, Plus, ScanLine, Trash2, Upload, Wallet } from "lucide-react";
+import { BarChart3, ChevronDown, Landmark, Plus, ScanLine, Trash2, Upload, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   ExpenseTicketRow,
@@ -200,38 +200,105 @@ export function FiscalDashboardView({
   return (
     <div
       data-testid="fiscal-dashboard-view"
-      className="flex flex-1 flex-col overflow-y-auto no-scrollbar px-4 pt-4 pb-8 space-y-4 cotton-paper text-[#2C2621]"
+      className="flex flex-1 flex-col overflow-y-auto no-scrollbar px-4 pt-3 pb-8 space-y-3 cotton-paper text-[#2C2621]"
     >
-      {/* Cabecera y selector de trimestre */}
-      <div className="paper-sheet flex items-center justify-between gap-2 rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4">
-        <div>
-          <h2 className="font-sans text-[16px] font-bold text-[#2C2621]">Hucha Fiscal</h2>
-          <p className="text-[12px] text-[#6B6860]">
-            Reserva trimestral (IVA + IRPF {irpfRate} %)
-          </p>
+      {/* Cabecera, selector de trimestre y barra de acciones rápidas */}
+      <div className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="font-sans text-[16px] font-bold text-[#2C2621]">Hucha Fiscal</h2>
+            <p className="text-[12px] text-[#6B6860]">
+              Reserva trimestral (IVA + IRPF {irpfRate} %)
+            </p>
+          </div>
+
+          <div className="relative inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-[#FFFDF7] border border-[#E5DFD2] p-1 shadow-xs focus-within:ring-2 focus-within:ring-[#4B7094]/35">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#4B7094] px-3.5 font-mono text-[12px] leading-none font-semibold text-[#FFFDF9] tabular-nums"
+            >
+              <span>{quarter}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#FFFDF9]" />
+            </span>
+            <select
+              aria-label="Trimestre fiscal"
+              data-testid="fiscal-quarter-select"
+              value={quarter}
+              onChange={(e) => setQuarter(e.target.value)}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            >
+              {availableQuarters.map((q) => (
+                <option key={q} value={q} className="bg-[#FFFDF7] text-[#2C2621]">
+                  {q}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="relative inline-flex shrink-0 items-center rounded-full bg-[#FFFDF7] border border-[#E5DFD2] p-1 shadow-xs focus-within:ring-2 focus-within:ring-[#4B7094]/35">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#4B7094] px-3.5 font-mono text-[12px] leading-none font-semibold text-[#FFFDF9] tabular-nums"
-          >
-            <span>{quarter}</span>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#FFFDF9]" />
-          </span>
-          <select
-            aria-label="Trimestre fiscal"
-            data-testid="fiscal-quarter-select"
-            value={quarter}
-            onChange={(e) => setQuarter(e.target.value)}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-          >
-            {availableQuarters.map((q) => (
-              <option key={q} value={q} className="bg-[#FFFDF7] text-[#2C2621]">
-                {q}
-              </option>
-            ))}
-          </select>
+        <div data-testid="fiscal-quick-actions" className="flex items-center gap-2">
+          {onScanTicket ? (
+            <>
+              <button
+                type="button"
+                data-testid="fiscal-scan-ticket-btn"
+                onClick={() => void onScanTicket()}
+                className="inline-flex min-h-[44px] max-h-[48px] flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-2.5 text-[12px] font-bold text-[#FFFDF9] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                {isDesktopWeb ? (
+                  <Upload className="w-4 h-4 shrink-0" />
+                ) : (
+                  <ScanLine className="w-4 h-4 shrink-0" />
+                )}
+                <span>{isDesktopWeb ? "Subir ticket" : "Escanear ticket"}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="fiscal-manual-ticket-btn"
+                onClick={() => void onQuickManualTicket()}
+                className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center gap-1 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] hover:bg-[#EFE8D8] px-2.5 text-[12px] font-semibold text-[#2C2621] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span>Manual</span>
+              </button>
+              <button
+                type="button"
+                data-testid="open-profitability-analysis-btn"
+                onClick={() => {
+                  setSelectedProfitJobId(null);
+                  setProfitModalOpen(true);
+                }}
+                className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center gap-1 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] hover:bg-[#F5F1E6] px-2.5 text-[12px] font-semibold text-[#2C2621] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <BarChart3 className="w-3.5 h-3.5 shrink-0 text-[#4B7094]" />
+                <span>Análisis</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                data-testid="fiscal-manual-ticket-btn"
+                onClick={() => void onQuickManualTicket()}
+                className="inline-flex min-h-[44px] max-h-[48px] flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-3 text-[13px] font-bold text-[#FFFDF9] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Añadir ticket</span>
+              </button>
+              <button
+                type="button"
+                data-testid="open-profitability-analysis-btn"
+                onClick={() => {
+                  setSelectedProfitJobId(null);
+                  setProfitModalOpen(true);
+                }}
+                className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] hover:bg-[#EFE8D8] px-3 text-[12px] font-semibold text-[#2C2621] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <BarChart3 className="w-4 h-4 shrink-0 text-[#4B7094]" />
+                <span>Rentabilidad</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -250,8 +317,8 @@ export function FiscalDashboardView({
       {summary && (
         <>
           {/* Dos tarjetas KPI principales como Post-its con cinta washi */}
-          <div className="grid grid-cols-2 gap-3 items-stretch pt-2">
-            <div className="postit-note postit-yellow tilt-subtle-left h-full p-4 pt-5 flex flex-col justify-between gap-2">
+          <div className="grid grid-cols-2 gap-3 items-stretch pt-1">
+            <div className="postit-note postit-yellow tilt-subtle-left h-full p-3.5 pt-4 flex flex-col justify-between gap-1.5">
               <span className="washi-tape washi-amber" aria-hidden="true" />
               <div className="flex items-center gap-1.5">
                 <Landmark className="w-[18px] h-[18px] text-[#3E3300]" />
@@ -271,7 +338,7 @@ export function FiscalDashboardView({
               </div>
             </div>
 
-            <div className="postit-note postit-green tilt-subtle-right h-full p-4 pt-5 flex flex-col justify-between gap-2">
+            <div className="postit-note postit-green tilt-subtle-right h-full p-3.5 pt-4 flex flex-col justify-between gap-1.5">
               <span className="washi-tape washi-green" aria-hidden="true" />
               <div className="flex items-center gap-1.5">
                 <Wallet className="w-[18px] h-[18px] text-[#1B3A24]" />
@@ -292,7 +359,7 @@ export function FiscalDashboardView({
           </div>
 
           {/* Gráfico 1: Donut SVG — Reparto de cada euro (cuaderno rayado + agujeros) */}
-          <section className="ruled-notebook border border-[#E5DFD2] rounded-2xl p-4 pl-9 pt-5 flex flex-col gap-3">
+          <section className="ruled-notebook border border-[#E5DFD2] rounded-2xl p-3.5 pl-8 pt-4 flex flex-col gap-2.5">
             <div
               className="absolute left-2.5 top-0 bottom-0 flex flex-col justify-around py-3 pointer-events-none"
               aria-hidden="true"
@@ -516,17 +583,12 @@ export function FiscalDashboardView({
               <h3 className="text-[15px] font-bold text-[#2C2621]">
                 Rentabilidad acumulada por obra
               </h3>
-              <button
-                type="button"
-                data-testid="open-profitability-analysis-btn"
-                onClick={() => {
-                  setSelectedProfitJobId(null);
-                  setProfitModalOpen(true);
-                }}
-                className="status-emerald rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer"
-              >
-                Ver análisis y gráficas
-              </button>
+              {summary.job_profits.length > 0 && (
+                <span className="font-mono text-[11px] font-semibold text-[#6B6860] tabular-nums">
+                  {summary.job_profits.length}{" "}
+                  {summary.job_profits.length === 1 ? "obra" : "obras"}
+                </span>
+              )}
             </div>
             {summary.job_profits.length === 0 ? (
               <div className="text-[13px] text-[#6B6860]">
@@ -655,7 +717,7 @@ export function FiscalDashboardView({
                             setDeleteTicketTarget(null);
                             setDeleteInvoiceTarget(inv);
                           }}
-                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -677,46 +739,10 @@ export function FiscalDashboardView({
                   setSelectedTicketId(null);
                   setTicketsModalOpen(true);
                 }}
-                className="text-left text-[15px] font-bold text-[#2C2621] hover:text-[#D04B00] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center text-left text-[15px] font-bold text-[#2C2621] hover:text-[#D04B00] cursor-pointer"
               >
                 Tickets deducibles ({quarterTickets.length}) · Ver todos →
               </button>
-              {onScanTicket ? (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    data-testid="fiscal-scan-ticket-btn"
-                    onClick={() => void onScanTicket()}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#EA580C] hover:bg-[#D04B00] px-3 text-[12px] font-semibold text-[#FFFDF9] cursor-pointer transition-colors"
-                  >
-                    {isDesktopWeb ? (
-                      <Upload className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <ScanLine className="w-4 h-4 shrink-0" />
-                    )}
-                    <span>{isDesktopWeb ? "Subir ticket" : "Escanear ticket"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="fiscal-manual-ticket-btn"
-                    onClick={() => void onQuickManualTicket()}
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] hover:bg-[#F5F1E6] px-2.5 text-[11px] font-semibold text-[#2C2621] cursor-pointer transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5 shrink-0" />
-                    <span>Manual</span>
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  data-testid="fiscal-manual-ticket-btn"
-                  onClick={() => void onQuickManualTicket()}
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#4B7094] hover:bg-[#3F5F7E] px-3 text-[12px] font-semibold text-[#FFFDF9] cursor-pointer transition-colors"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Añadir ticket</span>
-                </button>
-              )}
             </div>
 
             {quarterTickets.length === 0 ? (
@@ -775,7 +801,7 @@ export function FiscalDashboardView({
                           setDeleteInvoiceTarget(null);
                           setDeleteTicketTarget(t);
                         }}
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
