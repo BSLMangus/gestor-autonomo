@@ -553,12 +553,12 @@ export function SettingsSheet({
   return (
     <div data-testid="settings-view" className="flex flex-1 flex-col overflow-y-auto no-scrollbar p-4 space-y-4 text-xs font-sans cotton-paper bg-[#F9F7F2] text-[#2C2621]">
       {/* Selector superior: General | Personalización */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-full border border-[#E5DFD2] bg-[#EFECE4] p-1">
+      <div className="grid grid-cols-2 gap-2 rounded-full border border-[#E5DFD2] bg-[#EFECE4] p-1">
         <button
           type="button"
           data-testid="settings-tab-general"
           onClick={() => onSelectSection("general")}
-          className={`min-h-[40px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+          className={`min-h-[44px] max-h-[48px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
             activeSection === "general" ? "bg-[#4B7094] text-[#FFFDF9]" : "text-[#6B6860]"
           }`}
         >
@@ -568,11 +568,11 @@ export function SettingsSheet({
           type="button"
           data-testid="settings-tab-personalizacion"
           onClick={() => onSelectSection("personalizacion")}
-          className={`min-h-[40px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+          className={`min-h-[44px] max-h-[48px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
             activeSection === "personalizacion" ? "bg-[#4B7094] text-[#FFFDF9]" : "text-[#6B6860]"
           }`}
         >
-          Personalización y Tarifario
+          Tarifario
         </button>
       </div>
 
@@ -682,7 +682,7 @@ export function SettingsSheet({
                 type="button"
                 data-testid="settings-remove-logo-btn"
                 onClick={() => setEmitterLogoDataUrl(null)}
-                className="text-[11px] font-semibold text-[#DC2626] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center -my-2 px-2 text-xs font-semibold text-[#DC2626] cursor-pointer"
               >
                 Quitar logo
               </button>
@@ -695,7 +695,7 @@ export function SettingsSheet({
               className="max-h-12 max-w-[140px] rounded bg-[#FFFDF7] p-1 border border-[#E5DFD2] object-contain"
             />
           ) : (
-            <label className="flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[11px] font-semibold text-[#2C2621]">
+            <label className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[11px] font-semibold text-[#2C2621]">
               Subir logotipo (PNG / JPG)
               <input
                 type="file"
@@ -722,6 +722,7 @@ export function SettingsSheet({
             </p>
           </div>
           <PdfPalettePicker
+            compact
             value={pdfColorPalette}
             onChange={(next) => void handleSelectPdfPalette(next)}
             disabled={busy || paletteBusy}
@@ -731,7 +732,7 @@ export function SettingsSheet({
         <button
           type="submit"
           disabled={busy}
-          className="min-h-[44px] w-full rounded-xl bg-[#EA580C] hover:bg-[#D04B00] font-bold text-white cursor-pointer transition-colors"
+          className="min-h-[44px] max-h-[48px] w-full rounded-xl bg-[#EA580C] hover:bg-[#D04B00] font-bold text-white cursor-pointer transition-colors"
         >
           Guardar mis datos
         </button>
@@ -766,7 +767,7 @@ export function SettingsSheet({
               max="100"
               value={defaultVatRate}
               onChange={(e) => setDefaultVatRate(e.target.value)}
-              className="min-h-[42px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
             />
           </div>
           <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 space-y-1">
@@ -785,7 +786,7 @@ export function SettingsSheet({
               max="100"
               value={irpfReserveRate}
               onChange={(e) => setIrpfReserveRate(e.target.value)}
-              className="min-h-[42px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
             />
           </div>
         </div>
@@ -864,15 +865,19 @@ export function SettingsSheet({
                 setSavingExpandToggle(false);
               }
             }}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-              expandLongTextInputs ? "bg-[#EA580C]" : "bg-[#E5DFD2]"
-            }`}
+            className="inline-flex min-h-[44px] min-w-[48px] shrink-0 items-center justify-center cursor-pointer disabled:opacity-50"
           >
             <span
-              className={`inline-block h-5 w-5 transform rounded-full bg-[#FFFDF7] shadow transition-transform ${
-                expandLongTextInputs ? "translate-x-6" : "translate-x-1"
+              className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${
+                expandLongTextInputs ? "bg-[#EA580C]" : "bg-[#E5DFD2]"
               }`}
-            />
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-[#FFFDF7] shadow transition-transform ${
+                  expandLongTextInputs ? "translate-x-6" : "translate-x-1"
+                }`}
+              />
+            </span>
           </button>
         </div>
       </div>
@@ -946,7 +951,7 @@ export function SettingsSheet({
                 min="0"
                 value={s.val}
                 onChange={(e) => s.set(e.target.value)}
-                className="min-h-[40px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                className="min-h-[44px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
               />
             </div>
           ))}
@@ -1178,55 +1183,59 @@ export function SettingsSheet({
           data-testid="settings-reopen-onboarding-btn"
           disabled={busy}
           onClick={() => void onReopenOnboarding()}
-          className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] font-bold text-[#2C2621] cursor-pointer"
+          className="min-h-[44px] max-h-[48px] w-full rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] font-bold text-[#2C2621] cursor-pointer"
         >
           Asistente de configuración inicial
         </button>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            data-testid="settings-logout-btn"
-            disabled={busy}
-            onClick={() => void onLogout()}
-            className="min-h-[44px] rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer"
-          >
-            Cerrar sesión
-          </button>
+        <button
+          type="button"
+          data-testid="settings-logout-btn"
+          disabled={busy}
+          onClick={() => void onLogout()}
+          className="min-h-[44px] max-h-[48px] w-full rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer"
+        >
+          Cerrar sesión
+        </button>
+
+        <div className="mt-3 pt-3 border-t border-dashed border-[#DC2626]/30 space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-wide text-[#DC2626]">
+            Zona peligrosa
+          </div>
           <button
             type="button"
             data-testid="start-clean-btn"
             disabled={busy}
             onClick={() => void handleStartClean()}
-            className="min-h-[44px] rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8] font-bold text-[#5A121C] cursor-pointer"
+            className="min-h-[44px] max-h-[48px] w-full rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8] font-bold text-[#5A121C] cursor-pointer"
           >
             Empezar en limpio
           </button>
+
+          {onDeleteAccount && activeAccount && (
+            <button
+              type="button"
+              data-testid="settings-delete-account-btn"
+              disabled={busy}
+              onClick={() => {
+                setDeleteAccountError(null);
+                setDeleteAccountPassword("");
+                setRequireReauthPassword(false);
+                setWipeLocalOnAccountDelete(false);
+                setShowDeleteAccountModal(true);
+              }}
+              className="min-h-[44px] max-h-[48px] w-full rounded-xl border border-[#DC2626]/30 bg-transparent text-xs font-bold text-[#DC2626] hover:bg-[#FAD2D8]/50 cursor-pointer transition-colors"
+            >
+              Eliminar cuenta permanentemente
+            </button>
+          )}
         </div>
 
-        {onDeleteAccount && activeAccount && (
-          <button
-            type="button"
-            data-testid="settings-delete-account-btn"
-            disabled={busy}
-            onClick={() => {
-              setDeleteAccountError(null);
-              setDeleteAccountPassword("");
-              setRequireReauthPassword(false);
-              setWipeLocalOnAccountDelete(false);
-              setShowDeleteAccountModal(true);
-            }}
-            className="min-h-[42px] w-full rounded-xl border border-[#DC2626]/30 bg-transparent text-xs font-bold text-[#DC2626] hover:bg-[#FAD2D8]/50 cursor-pointer transition-colors"
-          >
-            Eliminar cuenta permanentemente
-          </button>
-        )}
-
-        <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-[#6B6860]">
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] text-[#6B6860]">
           <a
             href={revenueCatCfg.privacyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-[#2C2621]"
+            className="inline-flex min-h-[44px] items-center px-1.5 underline hover:text-[#2C2621]"
           >
             Privacidad
           </a>
@@ -1235,7 +1244,7 @@ export function SettingsSheet({
             href={revenueCatCfg.termsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-[#2C2621]"
+            className="inline-flex min-h-[44px] items-center px-1.5 underline hover:text-[#2C2621]"
           >
             Términos
           </a>
@@ -1244,7 +1253,7 @@ export function SettingsSheet({
             href={revenueCatCfg.deleteAccountUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-[#2C2621]"
+            className="inline-flex min-h-[44px] items-center px-1.5 underline hover:text-[#2C2621]"
           >
             Ayuda borrado web
           </a>
@@ -1356,7 +1365,7 @@ export function SettingsSheet({
                 type="button"
                 disabled={deletingAccount}
                 onClick={onManageSubscription}
-                className="min-h-[38px] w-full rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] px-3 text-xs font-bold text-[#9A3412] cursor-pointer"
+                className="min-h-[44px] w-full rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] px-3 text-xs font-bold text-[#9A3412] cursor-pointer"
               >
                 Abrir Google Play para cancelar suscripción
               </button>
@@ -1366,7 +1375,7 @@ export function SettingsSheet({
                 href={webManagementUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[38px] w-full items-center justify-center rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] px-3 text-xs font-bold text-[#9A3412] cursor-pointer"
+                className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] px-3 text-xs font-bold text-[#9A3412] cursor-pointer"
               >
                 Gestionar o cancelar suscripción
               </a>
@@ -1401,7 +1410,7 @@ export function SettingsSheet({
                   value={deleteAccountPassword}
                   onChange={(e) => setDeleteAccountPassword(e.target.value)}
                   placeholder="Tu contraseña"
-                  className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                 />
               </div>
             )}
@@ -1482,7 +1491,7 @@ export function SettingsSheet({
           type="button"
           data-testid="settings-version-trigger"
           onClick={handleVersionTap}
-          className="inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-medium text-[#6B6860] select-none cursor-pointer"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 font-mono text-[10px] font-medium text-[#6B6860] select-none cursor-pointer"
         >
           <img
             src="/icons/brand-icon.png"
