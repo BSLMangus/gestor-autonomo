@@ -196,21 +196,36 @@ export function MaterialsCatalogView({
           </div>
         )}
 
-        {/* Cabecera estilo nota Post-it */}
-        <section className="postit-note postit-blue p-4 space-y-2 text-[#143552]">
-          <div className="flex items-start justify-between gap-2">
+        {/* Cabecera estilo nota Post-it con acción primaria */}
+        <section className="postit-note postit-blue p-3.5 text-[#143552]">
+          <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#4B7094] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                <Package className="h-3 w-3" />
-                Catálogo de Materiales
-              </span>
-              <h2 className="mt-1.5 text-[16px] font-bold text-[#143552]">
-                Precios de venta al cliente
-              </h2>
+              <div className="flex items-center gap-1.5">
+                <Package className="h-4 w-4 shrink-0 text-[#4B7094]" />
+                <h2 className="text-[16px] font-bold leading-tight text-[#143552]">
+                  Materiales
+                </h2>
+              </div>
               <p className="mt-0.5 text-[11px] text-[#143552]/85">
-                Activa materiales habituales con tu PVP o añade los tuyos para usarlos en presupuestos y facturas.
+                Precios de venta al cliente
               </p>
             </div>
+            <button
+              type="button"
+              data-testid="materials-new-custom-btn"
+              onClick={() => {
+                if (showCustomForm && !editingId) {
+                  resetCustomForm();
+                } else {
+                  resetCustomForm();
+                  setShowCustomForm(true);
+                }
+              }}
+              className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-3 text-xs font-bold text-[#FFFDF9] cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              <span>Nuevo material</span>
+            </button>
           </div>
         </section>
 
@@ -222,15 +237,15 @@ export function MaterialsCatalogView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar material por nombre o unidad..."
-            className="min-h-10 w-full rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
           />
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
             <button
               type="button"
               data-testid="materials-filter-all"
               onClick={() => setCategoryFilter("all")}
-              className={`rounded-full px-3 py-1 text-[11px] font-semibold cursor-pointer transition-colors ${
+              className={`inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center rounded-full px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                 categoryFilter === "all"
                   ? "bg-[#4B7094] text-[#FFFDF9]"
                   : "border border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
@@ -244,7 +259,7 @@ export function MaterialsCatalogView({
                 type="button"
                 data-testid={`materials-filter-${cat.id}`}
                 onClick={() => setCategoryFilter(cat.id)}
-                className={`rounded-full px-3 py-1 text-[11px] font-semibold cursor-pointer transition-colors ${
+                className={`inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center rounded-full px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   categoryFilter === cat.id
                     ? "bg-[#4B7094] text-[#FFFDF9]"
                     : "border border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
@@ -258,29 +273,11 @@ export function MaterialsCatalogView({
 
         {/* Mis Materiales activos + Alta personalizada */}
         <section className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Package className="h-4 w-4 text-[#6B6860]" />
-              <h3 className="text-sm font-bold text-[#2C2621]">
-                Mis Materiales ({activeCountLabel})
-              </h3>
-            </div>
-            <button
-              type="button"
-              data-testid="materials-new-custom-btn"
-              onClick={() => {
-                if (showCustomForm && !editingId) {
-                  resetCustomForm();
-                } else {
-                  resetCustomForm();
-                  setShowCustomForm(true);
-                }
-              }}
-              className="inline-flex items-center gap-1 rounded-xl bg-[#D04B00] hover:bg-[#EA580C] px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Nuevo material</span>
-            </button>
+          <div className="flex items-center gap-1.5">
+            <Package className="h-4 w-4 text-[#6B6860]" />
+            <h3 className="text-sm font-bold text-[#2C2621]">
+              Mis Materiales ({activeCountLabel})
+            </h3>
           </div>
 
           {showCustomForm && (
@@ -302,7 +299,7 @@ export function MaterialsCatalogView({
                 placeholder="Nombre del material (ej. Tubo cobre 18 mm) *"
                 value={formName}
                 onValueChange={setFormName}
-                className="w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
               />
 
               <div className="grid grid-cols-2 gap-2">
@@ -312,7 +309,7 @@ export function MaterialsCatalogView({
                     data-testid="materials-custom-category-select"
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value as MaterialCategory)}
-                    className="mt-0.5 w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                    className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   >
                     {MATERIAL_CATEGORIES.map((cat) => (
                       <option key={cat.id} value={cat.id}>
@@ -332,12 +329,12 @@ export function MaterialsCatalogView({
                     placeholder="0.00"
                     value={formPriceInput}
                     onChange={(e) => setFormPriceInput(e.target.value)}
-                    className="mt-0.5 w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 font-mono tabular-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                    className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 font-mono tabular-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 cursor-pointer">
+              <label className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 cursor-pointer">
                 <span className="text-[11px] font-semibold text-[#2C2621]">
                   Mostrar unidades
                 </span>
@@ -354,21 +351,21 @@ export function MaterialsCatalogView({
               {formShowUnitsDefault && (
                 <div className="space-y-1.5">
                   <label className="block text-[10px] text-[#6B6860]">Unidad</label>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
                       data-testid="materials-custom-unit-input"
                       placeholder="ud., m, m², saco..."
                       value={formUnitLabel}
                       onChange={(e) => setFormUnitLabel(e.target.value)}
-                      className="w-24 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-semibold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                      className="min-h-[44px] w-24 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-semibold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                     />
                     {MATERIAL_UNIT_PRESETS.map((preset) => (
                       <button
                         key={preset}
                         type="button"
                         onClick={() => setFormUnitLabel(preset)}
-                        className={`rounded-lg px-2 py-1 text-[10px] font-semibold cursor-pointer ${
+                        className={`inline-flex min-h-[44px] max-h-[48px] min-w-[44px] items-center justify-center rounded-xl px-3 text-xs font-semibold cursor-pointer ${
                           formUnitLabel === preset
                             ? "bg-[#4B7094] text-[#FFFDF9]"
                             : "border border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621]"
@@ -385,7 +382,7 @@ export function MaterialsCatalogView({
                 <button
                   type="button"
                   onClick={resetCustomForm}
-                  className="min-h-10 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#6B6860] cursor-pointer"
+                  className="min-h-[44px] max-h-[48px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#6B6860] cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -393,7 +390,7 @@ export function MaterialsCatalogView({
                   type="submit"
                   data-testid="materials-custom-save-btn"
                   disabled={busy}
-                  className="min-h-10 flex-1 rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] max-h-[48px] flex-1 rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer disabled:opacity-50"
                 >
                   {editingId ? "Guardar cambios" : "Guardar material"}
                 </button>
@@ -436,12 +433,12 @@ export function MaterialsCatalogView({
                         {showUnits ? `/${mat.unit_label}` : ""}
                       </div>
                     </div>
-                    <div className="flex justify-end gap-1.5">
+                    <div className="flex justify-end gap-2 pt-1">
                       <button
                         type="button"
                         data-testid={`edit-material-${mat.id}`}
                         onClick={() => handleEditMaterial(mat)}
-                        className="rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
+                        className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-xs font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
                       >
                         Editar
                       </button>
@@ -450,7 +447,7 @@ export function MaterialsCatalogView({
                         data-testid={`deactivate-material-${mat.id}`}
                         disabled={busy}
                         onClick={() => void handleDeactivateMaterial(mat.id)}
-                        className="rounded-lg border border-[#DC2626]/30 bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-semibold text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
+                        className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] px-3.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
                       >
                         Desactivar
                       </button>
@@ -481,14 +478,14 @@ export function MaterialsCatalogView({
             <button
               type="button"
               onClick={() => setShowPredefined((v) => !v)}
-              className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 py-1 text-[11px] font-bold text-[#3D352E] cursor-pointer"
+              className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3.5 text-xs font-bold text-[#3D352E] cursor-pointer"
             >
               {showPredefined ? "Ocultar" : "Mostrar"}
             </button>
           </div>
 
           {showPredefined && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {predefinedMaterials.map((mat) => {
                 const catMeta = getMaterialCategoryMeta(mat.category);
                 const isActive = mat.is_active === 1;
@@ -519,7 +516,7 @@ export function MaterialsCatalogView({
                         title="Pulsa para desactivar"
                         disabled={busy}
                         onClick={() => void handleDeactivateMaterial(mat.id)}
-                        className="status-emerald shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:opacity-85 transition-opacity"
+                        className="status-emerald inline-flex min-h-[44px] max-h-[48px] min-w-[76px] shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-bold cursor-pointer hover:opacity-85 transition-opacity"
                       >
                         Activo
                       </button>
@@ -529,7 +526,7 @@ export function MaterialsCatalogView({
                         data-testid={`activate-predefined-material-${mat.id}`}
                         disabled={busy}
                         onClick={() => setMaterialPendingActivate(mat)}
-                        className="shrink-0 rounded-lg bg-[#4B7094] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFDF9] cursor-pointer"
+                        className="inline-flex min-h-[44px] max-h-[48px] min-w-[76px] shrink-0 items-center justify-center rounded-xl border border-[#4B7094]/35 bg-[#F5F1E6] hover:bg-[#EBF2F7] px-3.5 text-xs font-bold text-[#143552] cursor-pointer transition-colors"
                       >
                         Activar
                       </button>
