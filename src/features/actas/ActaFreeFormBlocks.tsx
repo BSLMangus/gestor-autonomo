@@ -166,12 +166,12 @@ function YesNoToggle({
   return (
     <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-2">
       <span className="min-w-0 flex-1 text-[12px] font-semibold text-[#2C2621]">{label}</span>
-      <div className="flex shrink-0 gap-1">
+      <div className="flex shrink-0 gap-2">
         <button
           type="button"
           data-testid={testId ? `${testId}-si` : undefined}
           onClick={() => onChange(true)}
-          className={`min-h-[36px] min-w-[46px] rounded-lg px-2.5 text-[12px] font-bold cursor-pointer ${
+          className={`min-h-[44px] max-h-[48px] min-w-[48px] rounded-xl px-3 text-[12px] font-bold cursor-pointer ${
             value
               ? "bg-[#059669] text-white"
               : "border border-[#E5DFD2] bg-[#FFFDF7] text-[#6B6860]"
@@ -183,7 +183,7 @@ function YesNoToggle({
           type="button"
           data-testid={testId ? `${testId}-no` : undefined}
           onClick={() => onChange(false)}
-          className={`min-h-[36px] min-w-[46px] rounded-lg px-2.5 text-[12px] font-bold cursor-pointer ${
+          className={`min-h-[44px] max-h-[48px] min-w-[48px] rounded-xl px-3 text-[12px] font-bold cursor-pointer ${
             !value
               ? "bg-[#DC2626] text-white"
               : "border border-[#E5DFD2] bg-[#FFFDF7] text-[#6B6860]"
@@ -508,7 +508,7 @@ export function ActaFreeFormBlocks({
                 onClick={() =>
                   onChangeData((prev) => ({ ...prev, tipo_actuacion: opt.value }))
                 }
-                className={`min-h-[42px] rounded-xl border px-2.5 text-[11px] font-semibold cursor-pointer ${
+                className={`min-h-[44px] max-h-[48px] rounded-xl border px-2.5 text-[11px] font-semibold cursor-pointer ${
                   data.tipo_actuacion === opt.value
                     ? "border-[#4B7094] bg-[#4B7094] text-[#FFFDF9]"
                     : "border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
@@ -625,7 +625,7 @@ export function ActaFreeFormBlocks({
                 instalador: { ...prev.instalador, nombre_razon_social: e.target.value },
               }))
             }
-            className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
           />
 
           <div className="grid grid-cols-2 gap-2">
@@ -640,7 +640,7 @@ export function ActaFreeFormBlocks({
                   instalador: { ...prev.instalador, nif_cif: e.target.value.toUpperCase() },
                 }))
               }
-              className="min-h-[42px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
             <input
               type="tel"
@@ -652,7 +652,7 @@ export function ActaFreeFormBlocks({
                   instalador: { ...prev.instalador, telefono: e.target.value },
                 }))
               }
-              className="min-h-[42px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
           </div>
 
@@ -666,7 +666,7 @@ export function ActaFreeFormBlocks({
                 instalador: { ...prev.instalador, domicilio_fiscal: e.target.value },
               }))
             }
-            className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
           />
 
           <div className="grid grid-cols-2 gap-2">
@@ -680,7 +680,7 @@ export function ActaFreeFormBlocks({
                   instalador: { ...prev.instalador, email: e.target.value },
                 }))
               }
-              className="min-h-[42px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
             <input
               type="text"
@@ -693,7 +693,7 @@ export function ActaFreeFormBlocks({
                   instalador: { ...prev.instalador, num_registro_empresa: e.target.value },
                 }))
               }
-              className="min-h-[42px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
           </div>
 
@@ -709,7 +709,7 @@ export function ActaFreeFormBlocks({
                   instalador: { ...prev.instalador, tecnico_nombre: e.target.value },
                 }))
               }
-              className="min-h-[42px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
             <input
               type="text"
@@ -722,7 +722,7 @@ export function ActaFreeFormBlocks({
                   instalador: { ...prev.instalador, tecnico_dni: e.target.value.toUpperCase() },
                 }))
               }
-              className="min-h-[42px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
           </div>
 
@@ -736,7 +736,7 @@ export function ActaFreeFormBlocks({
                 instalador: { ...prev.instalador, num_carne_instalador: e.target.value },
               }))
             }
-            className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
           />
 
           {installerErr && (
@@ -756,7 +756,7 @@ export function ActaFreeFormBlocks({
             data-testid="acta-save-installer-profile-btn"
             disabled={savingInstallerProfile}
             onClick={() => void handleSaveInstallerAsDefault()}
-            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#4B7094]/30 bg-[#FFFDF7] px-3 text-[12px] font-bold text-[#2C2621] hover:border-[#EA580C] disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[44px] max-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#4B7094]/30 bg-[#FFFDF7] px-3 text-[12px] font-bold text-[#2C2621] hover:border-[#EA580C] disabled:opacity-50 cursor-pointer"
           >
             <Save className="h-3.5 w-3.5 shrink-0" />
             <span>
@@ -806,7 +806,7 @@ export function ActaFreeFormBlocks({
                       email: chosen.email || undefined,
                     });
                   }}
-                  className="min-h-[40px] w-full rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                 >
                   <option value="">Elegir cliente del directorio...</option>
                   {allClients.map((c) => (
@@ -831,7 +831,7 @@ export function ActaFreeFormBlocks({
                 cliente: { ...prev.cliente, nombre_razon_social: e.target.value },
               }))
             }
-            className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
           />
 
           <div className="grid grid-cols-2 gap-2">
@@ -846,7 +846,7 @@ export function ActaFreeFormBlocks({
                   cliente: { ...prev.cliente, nif_cif: e.target.value.toUpperCase() },
                 }))
               }
-              className="min-h-[42px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
             <input
               type="tel"
@@ -858,7 +858,7 @@ export function ActaFreeFormBlocks({
                   cliente: { ...prev.cliente, telefono: e.target.value || undefined },
                 }))
               }
-              className="min-h-[42px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-mono-nums text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
           </div>
 
@@ -873,7 +873,7 @@ export function ActaFreeFormBlocks({
                 cliente: { ...prev.cliente, direccion_emplazamiento: e.target.value },
               }))
             }
-            className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
           />
 
           <input
@@ -886,7 +886,7 @@ export function ActaFreeFormBlocks({
                 cliente: { ...prev.cliente, email: e.target.value || undefined },
               }))
             }
-            className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
           />
 
           {clientErr && (
@@ -907,7 +907,7 @@ export function ActaFreeFormBlocks({
               data-testid="acta-create-inline-client-btn"
               disabled={savingInlineClient}
               onClick={() => void handleCreateInlineClient()}
-              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#4B7094] px-3 text-[12px] font-bold text-[#FFFDF9] disabled:opacity-50 cursor-pointer"
+              className="inline-flex min-h-[44px] max-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#4B7094] px-3 text-[12px] font-bold text-[#FFFDF9] disabled:opacity-50 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5 shrink-0" />
               <span>
@@ -944,7 +944,7 @@ export function ActaFreeFormBlocks({
                   key={tens}
                   type="button"
                   onClick={() => updateMemElec({ tension_nominal: tens })}
-                  className={`min-h-[42px] rounded-xl border text-[12px] font-bold cursor-pointer ${
+                  className={`min-h-[44px] max-h-[48px] rounded-xl border text-[12px] font-bold cursor-pointer ${
                     memElec.tension_nominal === tens
                       ? "border-[#EA580C] bg-[#FFD6B0] text-[#4A2500]"
                       : "border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
@@ -1004,14 +1004,14 @@ export function ActaFreeFormBlocks({
                       ],
                     })
                   }
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#4B7094] px-2.5 text-[11px] font-bold text-[#FFFDF9] cursor-pointer"
+                  className="inline-flex min-h-[44px] max-h-[48px] items-center gap-1 rounded-xl bg-[#4B7094] px-3 text-xs font-bold text-[#FFFDF9] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Añadir circuito</span>
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-2">
                 {CIRCUIT_PRESETS.map((preset) => (
                   <button
                     key={preset.nombre}
@@ -1019,7 +1019,7 @@ export function ActaFreeFormBlocks({
                     onClick={() =>
                       updateMemElec({ circuitos: [...memElec.circuitos, { ...preset }] })
                     }
-                    className="rounded-full border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 py-1 text-[10px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
+                    className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-full border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-[11px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
                   >
                     + {preset.nombre} (<span className="font-mono-nums">{preset.calibre_a}A / {preset.seccion_mm2}mm²</span>)
                   </button>
@@ -1029,7 +1029,7 @@ export function ActaFreeFormBlocks({
               {memElec.circuitos.map((circ, idx) => (
                 <div
                   key={`circ-${idx}`}
-                  className="grid grid-cols-12 gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2"
                 >
                   <input
                     type="text"
@@ -1040,7 +1040,7 @@ export function ActaFreeFormBlocks({
                       next[idx] = { ...circ, nombre: e.target.value };
                       updateMemElec({ circuitos: next });
                     }}
-                    className="col-span-5 min-h-[38px] rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 text-[11px] text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                    className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 text-[11px] text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   />
                   <input
                     type="number"
@@ -1055,7 +1055,7 @@ export function ActaFreeFormBlocks({
                       };
                       updateMemElec({ circuitos: next });
                     }}
-                    className="col-span-3 min-h-[38px] rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 font-mono-nums text-[11px] text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                    className="min-h-[44px] w-14 shrink-0 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-1.5 font-mono-nums text-[11px] text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   />
                   <input
                     type="number"
@@ -1071,7 +1071,7 @@ export function ActaFreeFormBlocks({
                       };
                       updateMemElec({ circuitos: next });
                     }}
-                    className="col-span-3 min-h-[38px] rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 font-mono-nums text-[11px] text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                    className="min-h-[44px] w-14 shrink-0 rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-1.5 font-mono-nums text-[11px] text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -1081,7 +1081,7 @@ export function ActaFreeFormBlocks({
                         circuitos: memElec.circuitos.filter((_, i) => i !== idx),
                       })
                     }
-                    className="col-span-1 flex items-center justify-center rounded-lg text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1145,7 +1145,7 @@ export function ActaFreeFormBlocks({
                           : [...memFont.redes_intervenidas, red];
                         updateMemFont({ redes_intervenidas: next });
                       }}
-                      className={`min-h-[40px] rounded-xl border text-[12px] font-bold cursor-pointer ${
+                      className={`min-h-[44px] max-h-[48px] rounded-xl border text-[12px] font-bold cursor-pointer ${
                         active
                           ? "border-[#EA580C] bg-[#FFD6B0] text-[#4A2500]"
                           : "border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
@@ -1162,13 +1162,13 @@ export function ActaFreeFormBlocks({
               <span className="block text-[11px] font-semibold text-[#6B6860]">
                 Material de tuberías
               </span>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-2">
                 {MATERIAL_CHIPS.map((mat) => (
                   <button
                     key={mat}
                     type="button"
                     onClick={() => updateMemFont({ material_tuberias: mat })}
-                    className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold cursor-pointer ${
+                    className={`inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-full border px-3 text-[11px] font-semibold cursor-pointer ${
                       memFont.material_tuberias === mat
                         ? "border-[#4B7094] bg-[#4B7094] text-[#FFFDF9]"
                         : "border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621]"
@@ -1184,7 +1184,7 @@ export function ActaFreeFormBlocks({
                 placeholder="Ej. Multicapa PEX-Al-PEX / Cobre"
                 value={memFont.material_tuberias}
                 onChange={(e) => updateMemFont({ material_tuberias: e.target.value })}
-                className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
               />
             </div>
 
@@ -1193,7 +1193,7 @@ export function ActaFreeFormBlocks({
               placeholder="Diámetros instalados (ej. 20mm montante, 16mm derivaciones)"
               value={memFont.diametros_mm}
               onChange={(e) => updateMemFont({ diametros_mm: e.target.value })}
-              className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
 
             <input
@@ -1201,7 +1201,7 @@ export function ActaFreeFormBlocks({
               placeholder="Ubicación de llaves de corte (ej. Falso techo baño y cocina)"
               value={memFont.ubicacion_llaves_corte}
               onChange={(e) => updateMemFont({ ubicacion_llaves_corte: e.target.value })}
-              className="min-h-[42px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
             />
 
             <div className="space-y-1.5">
@@ -1390,7 +1390,7 @@ export function ActaFreeFormBlocks({
             <span className="text-[11px] font-semibold text-[#6B6860]">
               Plazo de garantía (meses)
             </span>
-            <div className="flex gap-1">
+            <div className="flex gap-2">
               {[12, 24, 36].map((m) => (
                 <button
                   key={m}
@@ -1406,7 +1406,7 @@ export function ActaFreeFormBlocks({
                         : prev.clausula_recepcion_cliente,
                     }))
                   }
-                  className={`rounded-lg px-2.5 py-1 font-mono-nums text-[11px] font-bold cursor-pointer ${
+                  className={`inline-flex min-h-[44px] max-h-[48px] min-w-[44px] items-center justify-center rounded-xl px-3 font-mono-nums text-xs font-bold cursor-pointer ${
                     data.plazo_garantia_meses === m
                       ? "bg-[#4B7094] text-[#FFFDF9]"
                       : "border border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621]"
@@ -1495,7 +1495,7 @@ export function ActaFreeFormBlocks({
               clausula_recepcion_cliente: buildActaRecepcionTemplate(prev.plazo_garantia_meses),
             }))
           }
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-[11px] font-semibold text-[#6B6860] cursor-pointer"
+          className="inline-flex min-h-[44px] max-h-[48px] items-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-xs font-semibold text-[#6B6860] cursor-pointer"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Restaurar plantillas oficiales</span>
@@ -1568,7 +1568,7 @@ export function ActaFreeFormBlocks({
               type="button"
               data-testid="acta-open-installer-signature-btn"
               onClick={onOpenInstallerSignature}
-              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#2C2621] cursor-pointer"
+              className="inline-flex min-h-[44px] max-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#2C2621] cursor-pointer"
             >
               <PenTool className="h-3.5 w-3.5" />
               <span>{firmaInstaladorBase64 ? "Cambiar firma instalador" : "Firmar instalador"}</span>
@@ -1584,7 +1584,7 @@ export function ActaFreeFormBlocks({
                 <button
                   type="button"
                   onClick={onClearClientSignature}
-                  className="text-[10px] font-semibold text-[#DC2626] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center -my-2 px-2 text-xs font-semibold text-[#DC2626] cursor-pointer"
                 >
                   Borrar
                 </button>
@@ -1601,7 +1601,7 @@ export function ActaFreeFormBlocks({
               type="button"
               data-testid="acta-open-client-signature-btn"
               onClick={onOpenClientSignature}
-              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#EA580C]/40 bg-[#FFD6B0] px-3 text-[12px] font-bold text-[#4A2500] cursor-pointer"
+              className="inline-flex min-h-[44px] max-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#EA580C]/40 bg-[#FFD6B0] px-3 text-[12px] font-bold text-[#4A2500] cursor-pointer"
             >
               <PenTool className="h-3.5 w-3.5" />
               <span>{firmaClienteBase64 ? "Repetir firma cliente" : "Recoger firma del cliente"}</span>
