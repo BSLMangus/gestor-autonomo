@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, ClipboardCheck, Eye, FileText, Paperclip, Pencil, Send, Share2, Trash2, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardCheck, Eye, FileText, MoreHorizontal, Paperclip, Pencil, Send, Share2, Trash2, X, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { parseQuoteAttachmentsJson } from "../../core/contracts/schemas";
 import type {
@@ -30,6 +30,7 @@ import {
   resolveQuoteAdvancePolicy,
 } from "../../core/fiscal/fiscalEngine";
 import type { PdfPort } from "../../core/ports/mediaPorts";
+import { BACK_PRIORITY } from "../../core/navigation/routes";
 import { ConfirmDeleteDialog } from "../../ui/ConfirmDeleteDialog";
 import { getBillingModeBadgeLabel } from "../jobs/BillingModeSelector";
 import { DocumentLinesBlocks } from "./DocumentLinesBlocks";
@@ -124,6 +125,7 @@ export function QuoteDetailView({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [assignClientOpen, setAssignClientOpen] = useState(false);
   const [assignMode, setAssignMode] = useState<"existing" | "new">("existing");
   const [assignClientId, setAssignClientId] = useState("");
@@ -175,9 +177,18 @@ export function QuoteDetailView({
     setStatusMsg(null);
     setConfirmDeleteOpen(false);
     setDeleteError(null);
+    setMoreActionsOpen(false);
     void loadQuote();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quoteId, executor, refreshTick]);
+
+  useEffect(() => {
+    if (!moreActionsOpen || !registerBackHandler) return;
+    return registerBackHandler(BACK_PRIORITY.MODAL_SECONDARY, () => {
+      setMoreActionsOpen(false);
+      return true;
+    });
+  }, [moreActionsOpen, registerBackHandler]);
 
   const handleDeleteQuote = async () => {
     if (!quote) return;
@@ -329,6 +340,35 @@ export function QuoteDetailView({
   });
   const isLaborOnly = billingMode === "solo_mano_obra";
   const isDraftOrRejected = quote.status === "borrador" || quote.status === "rechazado";
+  const canAcceptOrReject = quote.status === "borrador" || quote.status === "enviado";
+  const canEditQuote = quote.status === "borrador" && job?.status !== "cancelado";
+  const canShowAdvance = Boolean(
+    quote.status !== "rechazado" &&
+      quote.client_id &&
+      advancePolicy.allowAdvance &&
+      !hasAdvance &&
+      !hasFinal
+  );
+  const canShowInvoice = Boolean(quote.status !== "rechazado" && quote.client_id && !hasFinal);
+  const canShowMarkSent = Boolean(!quote.sent_at_iso && quote.status !== "rechazado");
+  const canShowCreateActa = Boolean(onCreateActa && quote.status !== "rechazado");
+  const invoiceActionLabel = hasAdvance
+    ? "Factura final (resto)"
+    : !advancePolicy.allowAdvance
+      ? "Factura completa (100 %)"
+      : "Facturar";
+
+  const showOpenPdfInQuickRow =
+    quote.status === "enviado" ||
+    (quote.status === "borrador" && !canEditQuote) ||
+    (quote.status === "aceptado" && !canShowAdvance);
+  const showOpenPdfInPrimary = quote.status === "rechazado" || (quote.status === "aceptado" && hasFinal);
+  const showAdvanceInQuickRow = quote.status === "aceptado" && canShowAdvance;
+  const showInvoiceInPrimary = quote.status === "aceptado" && canShowInvoice;
+  const showShareInQuickRow = quote.status !== "rechazado";
+  const showEditInQuickRow = quote.status === "borrador" && canEditQuote;
+  const showAssignInPrimary = quote.status === "aceptado" && !quote.client_id;
+  const showMoreMenuTrigger = quote.status !== "rechazado";
 
   const handleOpenQuotePdf = () => {
     if (onPreviewQuote) {
@@ -345,42 +385,41 @@ export function QuoteDetailView({
       data-testid="quote-detail-view"
       className="cotton-paper flex flex-1 flex-col overflow-y-auto overflow-x-hidden no-scrollbar p-4 pb-8 space-y-4 bg-[#F9F7F2] text-[#2C2621] font-sans text-xs"
     >
-      {/* Barra superior */}
+      {/* Barra superior (sin duplicidad Vista previa / PDF) */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           data-testid="back-to-quotes-btn"
           onClick={onBack}
-          className="paper-cream inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-[12px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer shadow-xs"
+          className="paper-cream inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-[12px] font-semibold text-[#2C2621] whitespace-nowrap hover:border-[#EA580C] cursor-pointer shadow-xs"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>Presupuestos</span>
         </button>
 
-        <div className="flex items-center gap-2">
-          {isDraftOrRejected && (
-            <button
-              type="button"
-              data-testid="quote-detail-preview-btn"
-              disabled={busy}
-              onClick={handleOpenQuotePdf}
-              className="paper-cream inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#EA580C]/50 bg-[#FFF3A1]/70 px-3.5 text-[12px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer shadow-xs"
-            >
-              <Eye className="h-4 w-4 shrink-0 text-[#D04B00]" />
-              <span>Vista previa</span>
-            </button>
-          )}
+        {isDraftOrRejected ? (
+          <button
+            type="button"
+            data-testid="quote-detail-preview-btn"
+            disabled={busy}
+            onClick={handleOpenQuotePdf}
+            className="paper-cream inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-[12px] font-semibold text-[#2C2621] whitespace-nowrap hover:border-[#EA580C] cursor-pointer shadow-xs disabled:opacity-50"
+          >
+            <Eye className="h-4 w-4 shrink-0 text-[#D04B00]" />
+            <span>Vista previa</span>
+          </button>
+        ) : (
           <button
             type="button"
             data-testid="quote-detail-pdf-btn"
             disabled={busy}
             onClick={handleOpenQuotePdf}
-            className="paper-cream inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-4 text-[12px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer shadow-xs"
+            className="paper-cream inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-4 text-[12px] font-semibold text-[#2C2621] whitespace-nowrap hover:border-[#EA580C] cursor-pointer shadow-xs disabled:opacity-50"
           >
             <FileText className="h-4 w-4 shrink-0" />
             <span>PDF</span>
           </button>
-        </div>
+        )}
       </div>
 
       {errorMsg && (
@@ -476,11 +515,173 @@ export function QuoteDetailView({
               <button
                 type="button"
                 onClick={() => onOpenJob(job.id)}
-                className="text-[11px] font-semibold text-[#D04B00] underline-offset-2 hover:underline cursor-pointer"
+                className="inline-flex min-h-[44px] items-center -my-2 text-[11px] font-semibold text-[#D04B00] underline-offset-2 hover:underline cursor-pointer"
               >
                 Ver ficha de obra →
               </button>
             </div>
+          )}
+        </div>
+      </section>
+
+      {/* Barra compacta de acciones arriba (1 CTA primario + 2 rápidas + ···) */}
+      <section
+        data-testid="quote-detail-actions"
+        className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-3 space-y-2"
+      >
+        {canAcceptOrReject ? (
+          <button
+            type="button"
+            data-testid="quote-detail-accept-btn"
+            disabled={busy}
+            onClick={() =>
+              void runAction(
+                async () => {
+                  await new QuotesRepository(executor).acceptOrReject(quote.id, "aceptado");
+                },
+                "Presupuesto marcado como aceptado."
+              )
+            }
+            className="inline-flex min-h-[46px] max-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] px-4 text-[13px] font-bold text-white shadow-xs cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>Aceptar</span>
+          </button>
+        ) : showInvoiceInPrimary ? (
+          <button
+            type="button"
+            data-testid="quote-detail-invoice-btn"
+            disabled={busy}
+            onClick={() =>
+              void onRunQuoteLifecycleAction({
+                action_type: "request_invoice_gate",
+                job_id: quote.job_id,
+                quote_id: quote.id,
+                billing_sub_intent: "final_invoice",
+              })
+            }
+            className="inline-flex min-h-[46px] max-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-4 text-[13px] font-bold text-white shadow-xs cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            <FileText className="h-4 w-4 shrink-0" />
+            <span>{invoiceActionLabel}</span>
+          </button>
+        ) : showAssignInPrimary ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setAssignClientOpen(true)}
+            className="inline-flex min-h-[46px] max-h-[48px] w-full items-center justify-center rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-4 text-[13px] font-bold text-white shadow-xs cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            Asignar cliente para facturar
+          </button>
+        ) : showOpenPdfInPrimary ? (
+          <button
+            type="button"
+            data-testid="quote-detail-open-pdf-btn"
+            disabled={busy}
+            onClick={handleOpenQuotePdf}
+            className="inline-flex min-h-[46px] max-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#4B7094] hover:bg-[#3F5F7E] px-4 text-[13px] font-bold text-[#FFFDF9] shadow-xs cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            <FileText className="h-4 w-4 shrink-0" />
+            <span>Abrir PDF</span>
+          </button>
+        ) : null}
+
+        <div className="flex items-center gap-2">
+          {showEditInQuickRow && (
+            <button
+              type="button"
+              data-testid="quote-detail-edit-btn"
+              disabled={busy}
+              onClick={() => void onStartJobQuote(quote.job_id)}
+              className="inline-flex min-h-[44px] max-h-[48px] flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#2C2621] whitespace-nowrap hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
+            >
+              <Pencil className="h-4 w-4 shrink-0 text-[#6B6860]" />
+              <span>Editar</span>
+            </button>
+          )}
+
+          {showAdvanceInQuickRow && (
+            <button
+              type="button"
+              data-testid="quote-detail-advance-btn"
+              disabled={busy}
+              onClick={() =>
+                void onRunQuoteLifecycleAction({
+                  action_type: "request_advance_gate",
+                  job_id: quote.job_id,
+                  quote_id: quote.id,
+                  billing_sub_intent: "advance_40",
+                })
+              }
+              className="inline-flex min-h-[44px] max-h-[48px] flex-1 min-w-0 items-center justify-center gap-1 rounded-xl border border-[#EA580C]/40 bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#D04B00] whitespace-nowrap hover:bg-[#FFD6B0]/30 cursor-pointer disabled:opacity-50"
+            >
+              <span>Anticipo {formatPercentEs(advancePolicy.advancePercent)}</span>
+            </button>
+          )}
+
+          {showShareInQuickRow && (
+            <button
+              type="button"
+              data-testid="quote-detail-share-btn"
+              disabled={busy}
+              onClick={() =>
+                void onRunQuoteLifecycleAction({
+                  action_type: "request_share_gate",
+                  job_id: quote.job_id,
+                  quote_id: quote.id,
+                  billing_sub_intent: "share",
+                })
+              }
+              className="inline-flex min-h-[44px] max-h-[48px] flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-[12px] font-semibold text-[#2C2621] whitespace-nowrap hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
+            >
+              <Share2 className="h-4 w-4 shrink-0 text-[#4A2500]" />
+              <span>Compartir</span>
+            </button>
+          )}
+
+          {showOpenPdfInQuickRow && !showOpenPdfInPrimary && (
+            <button
+              type="button"
+              data-testid="quote-detail-open-pdf-btn"
+              disabled={busy}
+              onClick={handleOpenQuotePdf}
+              className="inline-flex min-h-[44px] max-h-[48px] flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#2C2621] whitespace-nowrap hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
+            >
+              <FileText className="h-4 w-4 shrink-0 text-[#6B6860]" />
+              <span>Abrir PDF</span>
+            </button>
+          )}
+
+          {quote.status === "rechazado" && (
+            <button
+              type="button"
+              data-testid="quote-detail-delete-btn"
+              disabled={busy}
+              onClick={() => {
+                setDeleteError(null);
+                setConfirmDeleteOpen(true);
+              }}
+              className="inline-flex min-h-[44px] max-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#DC2626] whitespace-nowrap hover:bg-[#FAD2D8] cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4 shrink-0" />
+              <span>Eliminar</span>
+            </button>
+          )}
+
+          {showMoreMenuTrigger && (
+            <button
+              type="button"
+              data-testid="quote-detail-more-btn"
+              aria-label="Más acciones"
+              aria-haspopup="dialog"
+              aria-expanded={moreActionsOpen}
+              disabled={busy}
+              onClick={() => setMoreActionsOpen(true)}
+              className="inline-flex min-h-[44px] max-h-[48px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[#2C2621] hover:border-[#EA580C] hover:bg-[#F5F1E6] cursor-pointer disabled:opacity-50"
+            >
+              <MoreHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
+            </button>
           )}
         </div>
       </section>
@@ -493,7 +694,7 @@ export function QuoteDetailView({
             <button
               type="button"
               onClick={() => onOpenClient(quote.client_id!)}
-              className="text-[11px] font-semibold text-[#D04B00] hover:underline cursor-pointer"
+              className="inline-flex min-h-[44px] items-center -my-2 text-[11px] font-semibold text-[#D04B00] hover:underline cursor-pointer"
             >
               Ver ficha cliente →
             </button>
@@ -502,7 +703,7 @@ export function QuoteDetailView({
               type="button"
               data-testid="quote-detail-assign-client-btn"
               onClick={() => setAssignClientOpen((v) => !v)}
-              className="rounded-lg bg-[#D04B00] hover:bg-[#EA580C] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-[#EA580C]/40 bg-[#FFFDF7] hover:bg-[#FFD6B0]/30 px-3 text-[11px] font-semibold text-[#D04B00] cursor-pointer"
             >
               {assignClientOpen ? "Cerrar" : "+ Asignar cliente"}
             </button>
@@ -540,11 +741,11 @@ export function QuoteDetailView({
             onSubmit={(e) => void handleAssignClientSubmit(e)}
             className="mt-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-3 space-y-2.5"
           >
-            <div className="grid grid-cols-2 gap-1 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] p-1">
+            <div className="grid grid-cols-2 gap-2 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] p-1">
               <button
                 type="button"
                 onClick={() => setAssignMode("existing")}
-                className={`min-h-[34px] rounded-full text-[11px] font-semibold cursor-pointer ${
+                className={`min-h-[44px] rounded-full text-[11px] font-semibold cursor-pointer ${
                   assignMode === "existing" ? "bg-[#4B7094] text-[#FFFDF9]" : "text-[#6B6860]"
                 }`}
               >
@@ -553,7 +754,7 @@ export function QuoteDetailView({
               <button
                 type="button"
                 onClick={() => setAssignMode("new")}
-                className={`min-h-[34px] rounded-full text-[11px] font-semibold cursor-pointer ${
+                className={`min-h-[44px] rounded-full text-[11px] font-semibold cursor-pointer ${
                   assignMode === "new" ? "bg-[#4B7094] text-[#FFFDF9]" : "text-[#6B6860]"
                 }`}
               >
@@ -613,7 +814,7 @@ export function QuoteDetailView({
               type="submit"
               disabled={busy}
               data-testid="quote-detail-assign-confirm-btn"
-              className="min-h-[40px] w-full rounded-xl bg-[#D04B00] hover:bg-[#EA580C] text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] w-full rounded-xl bg-[#D04B00] hover:bg-[#EA580C] text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
             >
               {busy ? "Asignando..." : "Guardar cliente y actualizar PDF"}
             </button>
@@ -839,217 +1040,197 @@ export function QuoteDetailView({
         </section>
       )}
 
-      {/* Acciones del presupuesto */}
-      <section
-        data-testid="quote-detail-actions"
-        className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-2.5"
-      >
-        <h3 className="text-[13px] font-semibold text-[#2C2621]">Acciones del presupuesto</h3>
-
-        <div className="grid grid-cols-2 gap-2">
-          {(quote.status === "borrador" || quote.status === "enviado") && (
-            <>
-              <button
-                type="button"
-                data-testid="quote-detail-accept-btn"
-                disabled={busy}
-                onClick={() =>
-                  void runAction(
-                    async () => {
-                      await new QuotesRepository(executor).acceptOrReject(quote.id, "aceptado");
-                    },
-                    "Presupuesto marcado como aceptado."
-                  )
-                }
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3 font-semibold text-white cursor-pointer disabled:opacity-50"
-              >
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>Aceptar</span>
-              </button>
-              <button
-                type="button"
-                data-testid="quote-detail-reject-btn"
-                disabled={busy}
-                onClick={() =>
-                  void runAction(
-                    async () => {
-                      await new QuotesRepository(executor).acceptOrReject(quote.id, "rechazado");
-                    },
-                    "Presupuesto marcado como rechazado."
-                  )
-                }
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] px-3 font-semibold text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer disabled:opacity-50"
-              >
-                <XCircle className="h-4 w-4 shrink-0" />
-                <span>Rechazar</span>
-              </button>
-            </>
-          )}
-
-          {quote.status === "borrador" && job?.status !== "cancelado" && (
-            <button
-              type="button"
-              data-testid="quote-detail-edit-btn"
-              disabled={busy}
-              onClick={() => void onStartJobQuote(quote.job_id)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
-            >
-              <Pencil className="h-4 w-4 shrink-0" />
-              <span>Editar presupuesto</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            data-testid="quote-detail-open-pdf-btn"
-            disabled={busy}
-            onClick={handleOpenQuotePdf}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
+      {/* Bottom Sheet de acciones secundarias (···) */}
+      {moreActionsOpen && (
+        <div
+          data-testid="quote-detail-more-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Más acciones del presupuesto"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-[#2C2621]/40 backdrop-blur-[1px]"
+          onClick={() => setMoreActionsOpen(false)}
+        >
+          <div
+            className="mx-auto w-full max-w-md rounded-t-[24px] border-t border-[#E5DFD2] bg-[#FFFDF7] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl overscroll-contain space-y-2"
+            onClick={(e) => e.stopPropagation()}
           >
-            <FileText className="h-4 w-4 shrink-0" />
-            <span>Abrir PDF</span>
-          </button>
-
-          {!quote.sent_at_iso && quote.status !== "rechazado" && (
-            <button
-              type="button"
-              data-testid="quote-detail-mark-sent-btn"
-              disabled={busy}
-              onClick={() =>
-                void runAction(
-                  async () => {
-                    await new QuotesRepository(executor).markSentManually(quote.id);
-                  },
-                  "Presupuesto marcado como enviado."
-                )
-              }
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#6B6860] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
-            >
-              <Send className="h-4 w-4 shrink-0" />
-              <span>Marcar enviado</span>
-            </button>
-          )}
-
-          {quote.status !== "rechazado" && (
-            <>
+            <div className="mx-auto h-1 w-10 rounded-full bg-[#E5DFD2]" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <div className="min-w-0">
+                <h3 className="text-[14px] font-bold text-[#2C2621]">Más acciones</h3>
+                <p className="font-mono text-[11px] text-[#6B6860] tabular-nums">{quote.quote_code}</p>
+              </div>
               <button
                 type="button"
-                data-testid="quote-detail-share-btn"
-                disabled={busy}
-                onClick={() =>
-                  void onRunQuoteLifecycleAction({
-                    action_type: "request_share_gate",
-                    job_id: quote.job_id,
-                    quote_id: quote.id,
-                    billing_sub_intent: "share",
-                  })
-                }
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFD6B0] px-3 font-semibold text-[#4A2500] cursor-pointer disabled:opacity-50"
+                aria-label="Cerrar menú de acciones"
+                onClick={() => setMoreActionsOpen(false)}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621] hover:bg-[#EFECE4] cursor-pointer"
               >
-                <Share2 className="h-4 w-4 shrink-0" />
-                <span>Compartir</span>
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
+            </div>
 
-              {!quote.client_id ? (
+            <div className="space-y-2">
+              {!showOpenPdfInQuickRow && !showOpenPdfInPrimary && (
                 <button
                   type="button"
-                  onClick={() => setAssignClientOpen(true)}
-                  className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-xl status-gold px-3 text-[11px] font-semibold cursor-pointer"
+                  data-testid="quote-detail-open-pdf-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setMoreActionsOpen(false);
+                    handleOpenQuotePdf();
+                  }}
+                  className="flex min-h-[46px] max-h-[48px] w-full items-center gap-3 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-left text-[13px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
                 >
-                  Asigna un cliente arriba para poder emitir facturas (RD 1619/2012)
+                  <FileText className="h-4 w-4 shrink-0 text-[#6B6860]" aria-hidden="true" />
+                  <span>Abrir PDF</span>
                 </button>
-              ) : (
-                <>
-                  {advancePolicy.allowAdvance && !hasAdvance && !hasFinal && (
-                    <button
-                      type="button"
-                      data-testid="quote-detail-advance-btn"
-                      disabled={busy}
-                      onClick={() =>
-                        void onRunQuoteLifecycleAction({
-                          action_type: "request_advance_gate",
-                          job_id: quote.job_id,
-                          quote_id: quote.id,
-                          billing_sub_intent: "advance_40",
-                        })
-                      }
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#D04B00] hover:bg-[#EA580C] px-3 font-semibold text-white cursor-pointer disabled:opacity-50"
-                    >
-                      Anticipo {formatPercentEs(advancePolicy.advancePercent)}
-                    </button>
-                  )}
-
-                  {!hasFinal && (
-                    <button
-                      type="button"
-                      data-testid="quote-detail-invoice-btn"
-                      disabled={busy}
-                      onClick={() =>
-                        void onRunQuoteLifecycleAction({
-                          action_type: "request_invoice_gate",
-                          job_id: quote.job_id,
-                          quote_id: quote.id,
-                          billing_sub_intent: "final_invoice",
-                        })
-                      }
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#4B7094] px-3 font-semibold text-[#FFFDF9] cursor-pointer disabled:opacity-50"
-                    >
-                      {hasAdvance
-                        ? "Factura final (resto)"
-                        : !advancePolicy.allowAdvance
-                          ? "Factura completa (100 %)"
-                          : "Facturar"}
-                    </button>
-                  )}
-                </>
               )}
 
-              {onCreateActa && (
+              {canShowMarkSent && (
+                <button
+                  type="button"
+                  data-testid="quote-detail-mark-sent-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setMoreActionsOpen(false);
+                    void runAction(
+                      async () => {
+                        await new QuotesRepository(executor).markSentManually(quote.id);
+                      },
+                      "Presupuesto marcado como enviado."
+                    );
+                  }}
+                  className="flex min-h-[46px] max-h-[48px] w-full items-center gap-3 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-left text-[13px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
+                >
+                  <Send className="h-4 w-4 shrink-0 text-[#6B6860]" aria-hidden="true" />
+                  <span>Marcar enviado</span>
+                </button>
+              )}
+
+              {canShowAdvance && !showAdvanceInQuickRow && (
+                <button
+                  type="button"
+                  data-testid="quote-detail-advance-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setMoreActionsOpen(false);
+                    void onRunQuoteLifecycleAction({
+                      action_type: "request_advance_gate",
+                      job_id: quote.job_id,
+                      quote_id: quote.id,
+                      billing_sub_intent: "advance_40",
+                    });
+                  }}
+                  className="flex min-h-[46px] max-h-[48px] w-full items-center gap-3 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-left text-[13px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
+                >
+                  <FileText className="h-4 w-4 shrink-0 text-[#D04B00]" aria-hidden="true" />
+                  <span>Anticipo {formatPercentEs(advancePolicy.advancePercent)}</span>
+                </button>
+              )}
+
+              {canShowInvoice && !showInvoiceInPrimary && (
+                <button
+                  type="button"
+                  data-testid="quote-detail-invoice-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setMoreActionsOpen(false);
+                    void onRunQuoteLifecycleAction({
+                      action_type: "request_invoice_gate",
+                      job_id: quote.job_id,
+                      quote_id: quote.id,
+                      billing_sub_intent: "final_invoice",
+                    });
+                  }}
+                  className="flex min-h-[46px] max-h-[48px] w-full items-center gap-3 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-left text-[13px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
+                >
+                  <FileText className="h-4 w-4 shrink-0 text-[#4B7094]" aria-hidden="true" />
+                  <span>{invoiceActionLabel}</span>
+                </button>
+              )}
+
+              {!quote.client_id && quote.status !== "aceptado" && quote.status !== "rechazado" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreActionsOpen(false);
+                    setAssignClientOpen(true);
+                  }}
+                  className="flex min-h-[46px] max-h-[48px] w-full items-center gap-3 rounded-xl border border-[#E5DFD2] bg-[#FFF3A1]/45 px-3.5 text-left text-[12px] font-semibold text-[#3E3300] hover:border-[#EA580C] cursor-pointer"
+                >
+                  <span>Asignar cliente para emitir facturas (RD 1619/2012)</span>
+                </button>
+              )}
+
+              {canShowCreateActa && (
                 <button
                   type="button"
                   data-testid="quote-detail-create-acta-btn"
                   disabled={busy}
-                  onClick={() =>
-                    void onCreateActa({
+                  onClick={() => {
+                    setMoreActionsOpen(false);
+                    void onCreateActa?.({
                       jobId: quote.job_id,
                       quoteId: quote.id,
                       clientId: quote.client_id,
-                    })
-                  }
-                  className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#EA580C]/40 bg-[#FFD6B0] px-3 font-semibold text-[#4A2500] cursor-pointer disabled:opacity-50"
+                    });
+                  }}
+                  className="flex min-h-[46px] max-h-[48px] w-full items-center gap-3 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-left text-[13px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
                 >
-                  <ClipboardCheck className="h-4 w-4 shrink-0" />
+                  <ClipboardCheck className="h-4 w-4 shrink-0 text-[#4A2500]" aria-hidden="true" />
                   <span>Crear Acta de Puesta en Marcha</span>
                 </button>
               )}
-            </>
-          )}
-        </div>
-      </section>
 
-      {/* Zona de borrado */}
-      <section className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-2">
-        <button
-          type="button"
-          data-testid="quote-detail-delete-btn"
-          disabled={busy}
-          onClick={() => {
-            setDeleteError(null);
-            setConfirmDeleteOpen(true);
-          }}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] font-semibold text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer disabled:opacity-50"
-        >
-          <Trash2 className="h-4 w-4 shrink-0" />
-          <span>Eliminar presupuesto</span>
-        </button>
-        {invoices.length > 0 && (
-          <p className="text-[11px] text-[#6B6860] text-center">
-            Tiene {invoices.length} factura(s) asociada(s) (
-            {invoices.map((i) => i.invoice_number).join(", ")}). Elimina primero las facturas si
-            quieres borrar este presupuesto.
-          </p>
-        )}
-      </section>
+              {canAcceptOrReject && (
+                <button
+                  type="button"
+                  data-testid="quote-detail-reject-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setMoreActionsOpen(false);
+                    void runAction(
+                      async () => {
+                        await new QuotesRepository(executor).acceptOrReject(quote.id, "rechazado");
+                      },
+                      "Presupuesto marcado como rechazado."
+                    );
+                  }}
+                  className="flex min-h-[46px] max-h-[48px] w-full items-center gap-3 rounded-xl border border-[#DC2626]/25 bg-[#FFFDF7] px-3.5 text-left text-[13px] font-semibold text-[#DC2626] hover:bg-[#FAD2D8]/50 cursor-pointer disabled:opacity-50"
+                >
+                  <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Rechazar presupuesto</span>
+                </button>
+              )}
+
+              <div className="border-t border-dashed border-[#E5DFD2] pt-2">
+                <button
+                  type="button"
+                  data-testid="quote-detail-delete-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setMoreActionsOpen(false);
+                    setDeleteError(null);
+                    setConfirmDeleteOpen(true);
+                  }}
+                  className="flex min-h-[46px] max-h-[48px] w-full items-center gap-3 rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8]/25 px-3.5 text-left text-[13px] font-semibold text-[#DC2626] hover:bg-[#FAD2D8]/60 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Eliminar presupuesto</span>
+                </button>
+                {invoices.length > 0 && (
+                  <p className="mt-1.5 px-1 text-[11px] text-[#6B6860] text-center">
+                    Tiene {invoices.length} factura(s) asociada(s) (
+                    {invoices.map((i) => i.invoice_number).join(", ")}). Elimina primero las
+                    facturas si quieres borrar este presupuesto.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmDeleteDialog
         open={confirmDeleteOpen}
