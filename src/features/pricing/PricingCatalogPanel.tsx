@@ -44,6 +44,7 @@ import {
   formatPricingBreakdown,
 } from "../../core/pricing/pricingEngine";
 import {
+  BILLING_MODE_OPTIONS,
   BillingModeSelector,
   getBillingModeBadgeLabel,
 } from "../jobs/BillingModeSelector";
@@ -495,7 +496,7 @@ export function PricingCatalogPanel({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-1.5">
+          <div className="flex min-h-[44px] items-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-1.5">
             <input
               type="number"
               step="0.5"
@@ -512,7 +513,7 @@ export function PricingCatalogPanel({
             type="submit"
             data-testid="pricing-save-hourly-btn"
             disabled={busy}
-            className="min-h-[46px] flex-1 rounded-xl bg-[#4B7094] hover:bg-[#3d5d7c] px-3 text-[13px] font-semibold text-[#FFFDF9] disabled:opacity-50 cursor-pointer shadow-xs"
+            className="min-h-[44px] max-h-[48px] flex-1 rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-3 text-[13px] font-bold text-[#FFFDF9] disabled:opacity-50 cursor-pointer shadow-xs transition-colors"
           >
             Guardar tarifa y recalcular
           </button>
@@ -546,6 +547,7 @@ export function PricingCatalogPanel({
         </div>
 
         <BillingModeSelector
+          compact
           showLaborInputs={false}
           disabled={busy || savingStructure}
           defaultHourlyRateCents={hourlyRateCents}
@@ -564,6 +566,9 @@ export function PricingCatalogPanel({
             })
           }
         />
+        <p className="text-[11px] leading-snug text-[#6B6860]">
+          {BILLING_MODE_OPTIONS.find((o) => o.id === defaultBillingMode)?.description}
+        </p>
 
         {defaultBillingMode === "partidas_mas_horas" &&
           allCatalogRows.some(
@@ -609,15 +614,19 @@ export function PricingCatalogPanel({
                   default_include_materials: !defaultIncludeMaterials,
                 })
               }
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                defaultIncludeMaterials ? "bg-[#EA580C]" : "bg-[#E5DFD2]"
-              }`}
+              className="inline-flex min-h-[44px] min-w-[48px] shrink-0 items-center justify-center cursor-pointer disabled:opacity-50"
             >
               <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-[#FFFDF7] shadow transition-transform ${
-                  defaultIncludeMaterials ? "translate-x-6" : "translate-x-1"
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${
+                  defaultIncludeMaterials ? "bg-[#EA580C]" : "bg-[#E5DFD2]"
                 }`}
-              />
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-[#FFFDF7] shadow transition-transform ${
+                    defaultIncludeMaterials ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </span>
             </button>
           </div>
         )}
@@ -626,7 +635,7 @@ export function PricingCatalogPanel({
       {/* 1b. Mi Horario Habitual de Trabajo (vinculado al Calendario) */}
       <section
         data-testid="pricing-work-schedule-section"
-        className="relative ruled-notebook overflow-hidden rounded-[20px] border border-[#E5DFD2] p-4 pl-10 flex flex-col gap-3"
+        className="relative ruled-notebook overflow-hidden rounded-[20px] border border-[#E5DFD2] p-3.5 pl-8 flex flex-col gap-3"
       >
         <span className="absolute left-2.5 top-5 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true" />
         <span className="absolute left-2.5 bottom-5 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true" />
@@ -692,7 +701,7 @@ export function PricingCatalogPanel({
           }}
         />
 
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1">
           {WEEKDAY_BUTTONS.map((day) => {
             const active = workSchedule.work_days.includes(day.id);
             return (
@@ -707,7 +716,7 @@ export function PricingCatalogPanel({
                   void handleUpdateWorkSchedule({ ...workSchedule, work_days: nextDays });
                 }}
                 aria-pressed={active}
-                className={`min-h-[42px] rounded-xl font-semibold text-[12px] cursor-pointer transition-colors ${
+                className={`min-h-[44px] max-h-[48px] rounded-xl font-semibold text-[12px] cursor-pointer transition-colors ${
                   active
                     ? "bg-[#4B7094] text-[#FFFDF9]"
                     : "bg-[#FFFDF7] border border-[#E5DFD2] text-[#6B6860]"
@@ -736,7 +745,7 @@ export function PricingCatalogPanel({
                   onChange={(e) =>
                     void handleUpdateWorkSchedule({ ...workSchedule, morning_start: e.target.value })
                   }
-                  className="time-pill-input w-full min-w-0 min-h-[40px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
+                  className="time-pill-input w-full min-w-0 min-h-[44px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
                 />
                 <ChevronDown
                   className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6B6860]"
@@ -752,7 +761,7 @@ export function PricingCatalogPanel({
                   onChange={(e) =>
                     void handleUpdateWorkSchedule({ ...workSchedule, morning_end: e.target.value })
                   }
-                  className="time-pill-input w-full min-w-0 min-h-[40px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
+                  className="time-pill-input w-full min-w-0 min-h-[44px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
                 />
                 <ChevronDown
                   className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6B6860]"
@@ -778,7 +787,7 @@ export function PricingCatalogPanel({
                   onChange={(e) =>
                     void handleUpdateWorkSchedule({ ...workSchedule, afternoon_start: e.target.value })
                   }
-                  className="time-pill-input w-full min-w-0 min-h-[40px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
+                  className="time-pill-input w-full min-w-0 min-h-[44px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
                 />
                 <ChevronDown
                   className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6B6860]"
@@ -794,7 +803,7 @@ export function PricingCatalogPanel({
                   onChange={(e) =>
                     void handleUpdateWorkSchedule({ ...workSchedule, afternoon_end: e.target.value })
                   }
-                  className="time-pill-input w-full min-w-0 min-h-[40px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
+                  className="time-pill-input w-full min-w-0 min-h-[44px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
                 />
                 <ChevronDown
                   className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6B6860]"
@@ -897,14 +906,14 @@ export function PricingCatalogPanel({
           <button
             type="button"
             onClick={() => setShowPredefined((v) => !v)}
-            className="rounded-lg border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 py-1 text-[11px] font-bold text-[#3D352E] cursor-pointer"
+            className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3.5 text-xs font-bold text-[#3D352E] cursor-pointer"
           >
             {showPredefined ? "Ocultar" : "Mostrar"}
           </button>
         </div>
 
         {showPredefined && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {PREDEFINED_CATALOG_TEMPLATES.map((tpl) => {
               const matched = findMatchingCatalogItemForTemplate(tpl, allCatalogRows);
               const isActive = matched !== null && matched.active === 1;
@@ -941,7 +950,7 @@ export function PricingCatalogPanel({
                       title="Pulsa para desactivar"
                       disabled={busy}
                       onClick={() => void handleDeactivateItem(matched.id)}
-                      className="status-emerald shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:opacity-85 transition-opacity"
+                      className="status-emerald inline-flex min-h-[44px] max-h-[48px] min-w-[76px] shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-bold cursor-pointer hover:opacity-85 transition-opacity"
                     >
                       Activa
                     </button>
@@ -951,7 +960,7 @@ export function PricingCatalogPanel({
                       data-testid={`activate-tpl-${tpl.template_id}`}
                       disabled={busy}
                       onClick={() => setTemplatePendingActivate(tpl)}
-                      className="shrink-0 rounded-lg bg-[#4B7094] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFDF9] cursor-pointer"
+                      className="inline-flex min-h-[44px] max-h-[48px] min-w-[76px] shrink-0 items-center justify-center rounded-xl border border-[#4B7094]/35 bg-[#F5F1E6] hover:bg-[#EBF2F7] px-3.5 text-xs font-bold text-[#143552] cursor-pointer transition-colors"
                     >
                       Activar
                     </button>
@@ -983,10 +992,10 @@ export function PricingCatalogPanel({
                 setShowCustomForm(true);
               }
             }}
-            className="inline-flex items-center gap-1 rounded-xl bg-[#D04B00] hover:bg-[#EA580C] px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+            className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] hover:bg-[#FFE8D6] px-3 text-xs font-bold text-[#9A3412] cursor-pointer whitespace-nowrap transition-colors"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Partida personalizada</span>
+            <Plus className="h-4 w-4 shrink-0" />
+            <span>Nueva partida</span>
           </button>
         </div>
 
@@ -1071,13 +1080,13 @@ export function PricingCatalogPanel({
               placeholder="Descripción técnica de la partida *"
               value={formDesc}
               onValueChange={setFormDesc}
-              className="w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
             />
             <div className="grid grid-cols-3 gap-2">
               <select
                 value={formCat}
                 onChange={(e) => setFormCat(e.target.value as CatalogCategory)}
-                className="rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -1090,7 +1099,7 @@ export function PricingCatalogPanel({
                 placeholder="Unidad (ud, m2...)"
                 value={formUnit}
                 onChange={(e) => setFormUnit(e.target.value)}
-                className="rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
               />
               <input
                 type="number"
@@ -1100,16 +1109,16 @@ export function PricingCatalogPanel({
                 placeholder="IVA %"
                 value={formVatInput}
                 onChange={(e) => setFormVatInput(e.target.value)}
-                className="rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 font-mono tabular-nums text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                className="min-h-[44px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 font-mono tabular-nums text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
               />
             </div>
 
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               <button
                 type="button"
                 data-testid="pricing-mode-hourly-btn"
                 onClick={() => setFormMode("hourly_plus_materials")}
-                className={`flex-1 rounded-xl px-2.5 py-2 text-[11px] font-bold cursor-pointer ${
+                className={`min-h-[44px] max-h-[48px] flex-1 rounded-xl px-2.5 text-[11px] font-bold cursor-pointer ${
                   formMode === "hourly_plus_materials"
                     ? "bg-[#4B7094] text-[#FFFDF9]"
                     : "border border-[#E5DFD2] bg-[#FFFDF7] text-[#6B6860]"
@@ -1121,7 +1130,7 @@ export function PricingCatalogPanel({
                 type="button"
                 data-testid="pricing-mode-fixed-btn"
                 onClick={() => setFormMode("fixed")}
-                className={`flex-1 rounded-xl px-2.5 py-2 text-[11px] font-bold cursor-pointer ${
+                className={`min-h-[44px] max-h-[48px] flex-1 rounded-xl px-2.5 text-[11px] font-bold cursor-pointer ${
                   formMode === "fixed"
                     ? "bg-[#4B7094] text-[#FFFDF9]"
                     : "border border-[#E5DFD2] bg-[#FFFDF7] text-[#6B6860]"
@@ -1142,7 +1151,7 @@ export function PricingCatalogPanel({
                     data-testid="pricing-custom-hours-input"
                     value={formHoursInput}
                     onChange={(e) => setFormHoursInput(e.target.value)}
-                    className="mt-0.5 w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono tabular-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                    className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono tabular-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1154,7 +1163,7 @@ export function PricingCatalogPanel({
                     data-testid="pricing-custom-materials-input"
                     value={formMaterialsInput}
                     onChange={(e) => setFormMaterialsInput(e.target.value)}
-                    className="mt-0.5 w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono tabular-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                    className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono tabular-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-col justify-end text-right">
@@ -1174,12 +1183,12 @@ export function PricingCatalogPanel({
                   data-testid="pricing-custom-fixed-input"
                   value={formFixedPriceInput}
                   onChange={(e) => setFormFixedPriceInput(e.target.value)}
-                  className="mt-0.5 w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 font-mono tabular-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                  className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-2 font-mono tabular-nums text-xs font-bold text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
                 />
               </div>
             )}
 
-            <label className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 cursor-pointer">
+            <label className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 cursor-pointer">
               <span className="text-[11px] font-semibold text-[#2C2621]">
                 Mostrar unidades por defecto
               </span>
@@ -1197,7 +1206,7 @@ export function PricingCatalogPanel({
               <button
                 type="button"
                 onClick={resetCustomForm}
-                className="min-h-10 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#6B6860] cursor-pointer"
+                className="min-h-[44px] max-h-[48px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#6B6860] cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1205,7 +1214,7 @@ export function PricingCatalogPanel({
                 type="submit"
                 data-testid="pricing-custom-save-btn"
                 disabled={busy}
-                className="min-h-10 flex-1 rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer"
+                className="min-h-[44px] max-h-[48px] flex-1 rounded-xl bg-[#4B7094] font-bold text-[#FFFDF9] cursor-pointer"
               >
                 {editingItemId ? "Guardar cambios" : "Guardar partida"}
               </button>
@@ -1219,7 +1228,7 @@ export function PricingCatalogPanel({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar en tu tarifario..."
-          className="min-h-10 w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
+          className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none"
         />
 
         <div className="space-y-2.5">
@@ -1270,11 +1279,11 @@ export function PricingCatalogPanel({
                       {formatCentsEs(item.unit_price_cents)}
                     </div>
                   </div>
-                  <div className="flex justify-end gap-1.5">
+                  <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => handleEditItem(item)}
-                      className="rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
+                      className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-xs font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer"
                     >
                       Editar
                     </button>
@@ -1282,7 +1291,7 @@ export function PricingCatalogPanel({
                       type="button"
                       disabled={busy}
                       onClick={() => void handleDeactivateItem(item.id)}
-                      className="rounded-lg border border-[#DC2626]/30 bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-semibold text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
+                      className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] px-3.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer"
                     >
                       Desactivar
                     </button>
