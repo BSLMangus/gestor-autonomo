@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, FileText, RotateCcw, Send, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileText, MoreHorizontal, RotateCcw, Send, Share2, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   InvoiceRow,
@@ -20,6 +20,7 @@ import {
   formatPercentEs,
 } from "../../core/fiscal/fiscalEngine";
 import type { PdfPort } from "../../core/ports/mediaPorts";
+import { BACK_PRIORITY } from "../../core/navigation/routes";
 import { ConfirmDeleteDialog } from "../../ui/ConfirmDeleteDialog";
 import { DocumentLinesBlocks } from "../quotes/DocumentLinesBlocks";
 
@@ -87,6 +88,7 @@ export function InvoiceDetailView({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadInvoice = async () => {
@@ -129,10 +131,19 @@ export function InvoiceDetailView({
     setErrorMsg(null);
     setStatusMsg(null);
     setConfirmDeleteOpen(false);
+    setMoreSheetOpen(false);
     setDeleteError(null);
     void loadInvoice();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoiceId, executor, refreshTick]);
+
+  useEffect(() => {
+    if (!moreSheetOpen || !registerBackHandler) return;
+    return registerBackHandler(BACK_PRIORITY.MODAL_SECONDARY, () => {
+      setMoreSheetOpen(false);
+      return true;
+    });
+  }, [moreSheetOpen, registerBackHandler]);
 
   const handleDeleteInvoice = async () => {
     if (!invoice) return;
@@ -217,7 +228,7 @@ export function InvoiceDetailView({
   return (
     <div
       data-testid="invoice-detail-view"
-      className="cotton-paper flex flex-1 flex-col overflow-y-auto overflow-x-hidden no-scrollbar p-4 pb-8 space-y-4 bg-[#F9F7F2] text-[#2C2621] font-sans text-xs"
+      className="cotton-paper flex flex-1 flex-col overflow-y-auto overflow-x-hidden no-scrollbar p-4 pb-8 space-y-3 bg-[#F9F7F2] text-[#2C2621] font-sans text-xs"
     >
       {/* Barra superior */}
       <div className="flex items-center justify-between gap-2">
@@ -225,7 +236,7 @@ export function InvoiceDetailView({
           type="button"
           data-testid="back-from-invoice-btn"
           onClick={onBack}
-          className="paper-cream inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-[12px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer shadow-xs"
+          className="paper-cream inline-flex min-h-[44px] max-h-[48px] items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-[12px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer shadow-xs"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>Volver</span>
@@ -236,7 +247,7 @@ export function InvoiceDetailView({
           data-testid="invoice-detail-pdf-btn"
           disabled={busy}
           onClick={handleOpenPdf}
-          className="paper-cream inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-4 text-[12px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer shadow-xs"
+          className="paper-cream inline-flex min-h-[44px] max-h-[48px] items-center gap-1.5 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-4 text-[12px] font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer shadow-xs"
         >
           <FileText className="h-4 w-4 shrink-0" />
           <span>PDF</span>
@@ -302,6 +313,71 @@ export function InvoiceDetailView({
         </div>
       </section>
 
+      {/* Barra compacta de acciones above the fold */}
+      <section
+        data-testid="invoice-detail-actions"
+        className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-3"
+      >
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="invoice-detail-toggle-paid-btn"
+            disabled={busy}
+            onClick={() =>
+              void runAction(
+                async () => {
+                  await new InvoicesRepository(executor).markPaid(
+                    invoice.id,
+                    isPaid ? null : paidDateInput || getLocalTodayIso()
+                  );
+                },
+                isPaid ? "Factura marcada nuevamente como pendiente." : "Cobro registrado."
+              )
+            }
+            className={`inline-flex min-h-[44px] max-h-[48px] flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap transition-colors ${
+              isPaid
+                ? "status-gold border border-[#D97706]/35"
+                : "bg-[#059669] hover:bg-[#047857] text-white"
+            }`}
+          >
+            {isPaid ? (
+              <>
+                <RotateCcw className="h-4 w-4 shrink-0" />
+                <span>Revertir cobro</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>Marcar cobrada</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            data-testid="invoice-detail-share-btn"
+            disabled={busy}
+            onClick={() => void onShareInvoice(invoice)}
+            className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] hover:bg-[#EFE8D8] px-3 text-[12px] font-semibold text-[#2C2621] cursor-pointer disabled:opacity-50 whitespace-nowrap transition-colors"
+          >
+            <Share2 className="h-4 w-4 shrink-0" />
+            <span>Compartir</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="invoice-detail-more-btn"
+            aria-label="Más acciones de factura"
+            aria-expanded={moreSheetOpen}
+            disabled={busy}
+            onClick={() => setMoreSheetOpen(true)}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] hover:bg-[#F5F1E6] text-[#2C2621] cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            <MoreHorizontal className="h-5 w-5" />
+          </button>
+        </div>
+      </section>
+
       {/* Emisor y Cliente (datos fiscales RD 1619/2012) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <section className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-1.5">
@@ -336,7 +412,7 @@ export function InvoiceDetailView({
             <button
               type="button"
               onClick={() => onOpenClient(invoice.client_id)}
-              className="text-[11px] font-semibold text-[#D04B00] hover:underline cursor-pointer"
+              className="inline-flex min-h-[44px] items-center -my-2 px-1 text-[11px] font-semibold text-[#D04B00] hover:underline cursor-pointer"
             >
               Ver ficha →
             </button>
@@ -364,12 +440,12 @@ export function InvoiceDetailView({
           <div className="break-words [overflow-wrap:anywhere] font-semibold text-[#2C2621]">
             {job ? `${job.job_code} · ${job.title}` : invoice.job_id}
           </div>
-          <div className="flex flex-wrap gap-3 pt-0.5">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             {job && (
               <button
                 type="button"
                 onClick={() => onOpenJob(job.id)}
-                className="text-[11px] font-semibold text-[#D04B00] hover:underline cursor-pointer"
+                className="inline-flex min-h-[44px] max-h-[48px] items-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[11px] font-semibold text-[#D04B00] hover:border-[#EA580C] cursor-pointer"
               >
                 Ver obra →
               </button>
@@ -384,7 +460,7 @@ export function InvoiceDetailView({
                     onOpenQuote(quote.id);
                   }
                 }}
-                className="text-[11px] font-semibold text-[#D04B00] hover:underline cursor-pointer"
+                className="inline-flex min-h-[44px] max-h-[48px] items-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[11px] font-semibold text-[#D04B00] hover:border-[#EA580C] cursor-pointer"
               >
                 Ver presupuesto {quote.quote_code} →
               </button>
@@ -430,7 +506,7 @@ export function InvoiceDetailView({
                   <button
                     type="button"
                     onClick={() => onOpenInvoice(advanceInvoice.id)}
-                    className="font-mono font-semibold text-[#D04B00] underline cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center -my-2 px-1 font-mono font-semibold text-[#D04B00] underline cursor-pointer"
                   >
                     ({advanceInvoice.invoice_number})
                   </button>
@@ -456,123 +532,81 @@ export function InvoiceDetailView({
         </p>
       </section>
 
-      {/* Acciones */}
-      <section
-        data-testid="invoice-detail-actions"
-        className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-3"
-      >
-        <h3 className="text-[13px] font-semibold text-[#2C2621]">Acciones de factura</h3>
+      {/* Bottom sheet de acciones secundarias */}
+      {moreSheetOpen && (
+        <div
+          data-testid="invoice-detail-more-sheet"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#2C2621]/45 p-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMoreSheetOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-2.5 shadow-xl">
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <h3 className="text-[15px] font-bold text-[#2C2621]">Más acciones</h3>
+              <button
+                type="button"
+                aria-label="Cerrar acciones"
+                onClick={() => setMoreSheetOpen(false)}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#6B6860] hover:bg-[#EFECE4] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
 
-        {!isPaid && (
-          <label className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-2">
-            <span className="text-[11px] font-semibold text-[#6B6860]">
-              Fecha de cobro
-            </span>
-            <input
-              type="date"
-              aria-label="Fecha de cobro"
-              value={paidDateInput}
-              onChange={(e) => setPaidDateInput(e.target.value)}
-              className="rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 py-1 font-mono tabular-nums text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
-            />
-          </label>
-        )}
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            data-testid="invoice-detail-toggle-paid-btn"
-            disabled={busy}
-            onClick={() =>
-              void runAction(
-                async () => {
-                  await new InvoicesRepository(executor).markPaid(
-                    invoice.id,
-                    isPaid ? null : paidDateInput || getLocalTodayIso()
-                  );
-                },
-                isPaid ? "Factura marcada nuevamente como pendiente." : "Cobro registrado."
-              )
-            }
-            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 font-semibold cursor-pointer disabled:opacity-50 ${
-              isPaid
-                ? "status-gold"
-                : "bg-[#059669] text-white"
-            }`}
-          >
-            {isPaid ? (
-              <>
-                <RotateCcw className="h-4 w-4 shrink-0" />
-                <span>Revertir cobro</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>Marcar cobrada</span>
-              </>
+            {!isPaid && (
+              <label className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-1.5">
+                <span className="text-[12px] font-semibold text-[#6B6860]">
+                  Fecha de cobro
+                </span>
+                <input
+                  type="date"
+                  aria-label="Fecha de cobro"
+                  value={paidDateInput}
+                  onChange={(e) => setPaidDateInput(e.target.value)}
+                  className="min-h-[38px] rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2 font-mono tabular-nums text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                />
+              </label>
             )}
-          </button>
 
-          <button
-            type="button"
-            data-testid="invoice-detail-open-pdf-btn"
-            disabled={busy}
-            onClick={handleOpenPdf}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#2C2621] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
-          >
-            <FileText className="h-4 w-4 shrink-0" />
-            <span>Abrir PDF</span>
-          </button>
+            {!invoice.sent_at_iso && (
+              <button
+                type="button"
+                data-testid="invoice-detail-mark-sent-btn"
+                disabled={busy}
+                onClick={() => {
+                  setMoreSheetOpen(false);
+                  void runAction(
+                    async () => {
+                      await new InvoicesRepository(executor).markSentManually(invoice.id);
+                    },
+                    "Factura marcada como enviada."
+                  );
+                }}
+                className="inline-flex min-h-[44px] max-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] hover:bg-[#F5F1E6] px-3 text-xs font-semibold text-[#2C2621] cursor-pointer disabled:opacity-50"
+              >
+                <Send className="h-4 w-4 shrink-0" />
+                <span>Marcar enviada</span>
+              </button>
+            )}
 
-          {!invoice.sent_at_iso && (
             <button
               type="button"
-              data-testid="invoice-detail-mark-sent-btn"
+              data-testid="invoice-detail-delete-btn"
               disabled={busy}
-              onClick={() =>
-                void runAction(
-                  async () => {
-                    await new InvoicesRepository(executor).markSentManually(invoice.id);
-                  },
-                  "Factura marcada como enviada."
-                )
-              }
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#6B6860] hover:border-[#EA580C] cursor-pointer disabled:opacity-50"
+              onClick={() => {
+                setMoreSheetOpen(false);
+                setDeleteError(null);
+                setConfirmDeleteOpen(true);
+              }}
+              className="inline-flex min-h-[44px] max-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] hover:bg-[#FAD2D8] px-3 text-xs font-semibold text-[#DC2626] cursor-pointer disabled:opacity-50"
             >
-              <Send className="h-4 w-4 shrink-0" />
-              <span>Marcar enviada</span>
+              <Trash2 className="h-4 w-4 shrink-0" />
+              <span>Eliminar factura</span>
             </button>
-          )}
-
-          <button
-            type="button"
-            data-testid="invoice-detail-share-btn"
-            disabled={busy}
-            onClick={() => void onShareInvoice(invoice)}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFD6B0] px-3 font-semibold text-[#4A2500] cursor-pointer disabled:opacity-50"
-          >
-            <Share2 className="h-4 w-4 shrink-0" />
-            <span>Compartir</span>
-          </button>
+          </div>
         </div>
-      </section>
-
-      {/* Zona de borrado */}
-      <section className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-4">
-        <button
-          type="button"
-          data-testid="invoice-detail-delete-btn"
-          disabled={busy}
-          onClick={() => {
-            setDeleteError(null);
-            setConfirmDeleteOpen(true);
-          }}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] font-semibold text-[#DC2626] hover:bg-[#FAD2D8] cursor-pointer disabled:opacity-50"
-        >
-          <Trash2 className="h-4 w-4 shrink-0" />
-          <span>Eliminar factura</span>
-        </button>
-      </section>
+      )}
 
       <ConfirmDeleteDialog
         open={confirmDeleteOpen}
