@@ -445,23 +445,23 @@ export function OnboardingWizard({
   return (
     <div
       data-testid="onboarding-wizard"
-      className="min-h-dvh w-full cotton-paper text-[#2C2621] flex flex-col overflow-x-hidden"
+      className="min-h-dvh w-full cotton-paper text-[#2C2621] flex flex-col overflow-x-clip"
     >
       {/* Cabecera fija con progreso */}
-      <header className="sticky top-0 z-20 border-b border-[#E5DFD2] bg-[#FFFDF7] px-4 py-3">
-        <div className="mx-auto flex w-full max-w-md md:max-w-xl flex-col gap-2">
+      <header className="sticky top-0 z-20 border-b border-[#E5DFD2] bg-[#FFFDF7] px-4 py-2.5">
+        <div className="mx-auto flex w-full max-w-md md:max-w-xl flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
             <img
               src="/icons/brand-logo-main.png"
               alt="Gestor Autónomo"
-              className="h-24 w-auto object-contain"
+              className="h-14 sm:h-20 w-auto object-contain"
             />
             <button
               type="button"
               data-testid="onboarding-skip-btn"
               disabled={busy}
               onClick={() => void handleSkip()}
-              className="min-h-[38px] shrink-0 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[11px] font-semibold text-[#6B6860] hover:text-[#2C2621] cursor-pointer"
+              className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-xs font-semibold text-[#6B6860] hover:text-[#2C2621] cursor-pointer"
             >
               Más tarde
             </button>
@@ -477,13 +477,13 @@ export function OnboardingWizard({
         </div>
 
         {/* Barra de progreso */}
-        <div className="mx-auto mt-2.5 grid w-full max-w-md md:max-w-xl grid-cols-2 gap-1.5">
+        <div className="mx-auto mt-2 grid w-full max-w-md md:max-w-xl grid-cols-2 gap-1.5">
           <div className="h-1.5 rounded-full bg-[#EA580C]" />
           <div className={`h-1.5 rounded-full ${step === 2 ? "bg-[#EA580C]" : "bg-[#EFECE4]"}`} />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md md:max-w-xl flex-1 overflow-y-auto px-4 py-5 pb-10 space-y-4 text-xs">
+      <main className="mx-auto w-full max-w-md md:max-w-xl flex-1 px-4 pt-4 pb-0 space-y-4 text-xs">
         {errorMsg && (
           <div
             role="alert"
@@ -644,7 +644,7 @@ export function OnboardingWizard({
                     <button
                       type="button"
                       onClick={() => setLogoDataUrl(null)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] px-3 py-1.5 text-[11px] font-semibold text-[#DC2626] cursor-pointer"
+                      className="inline-flex min-h-[44px] max-h-[48px] items-center gap-1 rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] px-3 text-xs font-semibold text-[#DC2626] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Quitar</span>
@@ -680,6 +680,7 @@ export function OnboardingWizard({
                   </p>
                 </div>
                 <PdfPalettePicker
+                  compact
                   value={pdfColorPalette}
                   onChange={(next) => {
                     editedFieldsRef.current.add("pdfColorPalette");
@@ -691,15 +692,17 @@ export function OnboardingWizard({
               </div>
             </div>
 
-            <button
-              type="submit"
-              data-testid="onboarding-next-btn"
-              disabled={busy}
-              className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#D04B00] hover:bg-[#EA580C] px-4 text-[14px] font-semibold text-[#FFFDF9] shadow-sm cursor-pointer disabled:opacity-50 transition-colors"
-            >
-              <span>Guardar y continuar</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-[#E5DFD2] bg-[#FFFDF7]/95 backdrop-blur-xs px-4 py-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]">
+              <button
+                type="submit"
+                data-testid="onboarding-next-btn"
+                disabled={busy}
+                className="inline-flex min-h-[48px] max-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#EA580C] hover:bg-[#D04B00] px-4 text-[14px] font-semibold text-[#FFFDF9] shadow-sm cursor-pointer disabled:opacity-50 transition-colors"
+              >
+                <span>Guardar y continuar</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </form>
         ) : (
           <div data-testid="onboarding-step-2" className="space-y-4">
@@ -730,7 +733,7 @@ export function OnboardingWizard({
                       editedFieldsRef.current.add("hourlyRate");
                       setHourlyRateInput(e.target.value);
                     }}
-                    className="mt-1 w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono text-[14px] font-bold text-[#2C2621] tabular-nums"
+                    className="mt-1 min-h-[44px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono text-[14px] font-bold text-[#2C2621] tabular-nums"
                   />
                 </div>
                 <div className="rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-2.5">
@@ -750,7 +753,7 @@ export function OnboardingWizard({
                       editedFieldsRef.current.add("defaultVat");
                       setDefaultVatInput(e.target.value);
                     }}
-                    className="mt-1 w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono text-[14px] font-bold text-[#2C2621] tabular-nums"
+                    className="mt-1 min-h-[44px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono text-[14px] font-bold text-[#2C2621] tabular-nums"
                   />
                 </div>
                 <div className="rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] p-2.5">
@@ -770,7 +773,7 @@ export function OnboardingWizard({
                       editedFieldsRef.current.add("irpfRate");
                       setIrpfRateInput(e.target.value);
                     }}
-                    className="mt-1 w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono text-[14px] font-bold text-[#2C2621] tabular-nums"
+                    className="mt-1 min-h-[44px] w-full rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 font-mono text-[14px] font-bold text-[#2C2621] tabular-nums"
                   />
                 </div>
               </div>
@@ -790,7 +793,7 @@ export function OnboardingWizard({
                 </span>
               </div>
 
-              <div className="grid grid-cols-7 gap-1.5">
+              <div className="grid grid-cols-7 gap-1">
                 {WEEKDAY_BUTTONS.map((day) => {
                   const active = workSchedule.work_days.includes(day.id);
                   return (
@@ -803,7 +806,7 @@ export function OnboardingWizard({
                           : [...workSchedule.work_days, day.id].sort((a, b) => a - b);
                         setWorkSchedule((p) => ({ ...p, work_days: nextDays }));
                       }}
-                      className={`min-h-[40px] rounded-xl text-[12px] font-semibold cursor-pointer ${
+                      className={`min-h-[44px] max-h-[48px] rounded-xl text-[12px] font-semibold cursor-pointer ${
                         active
                           ? "bg-[#4B7094] text-[#FFFDF9]"
                           : "border border-[#E5DFD2] bg-[#F5F1E6] text-[#6B6860]"
@@ -832,7 +835,7 @@ export function OnboardingWizard({
                         onChange={(e) =>
                           setWorkSchedule((p) => ({ ...p, morning_start: e.target.value }))
                         }
-                        className="time-pill-input w-full min-w-0 min-h-[40px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
+                        className="time-pill-input w-full min-w-0 min-h-[44px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
                       />
                       <ChevronDown
                         className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6B6860]"
@@ -848,7 +851,7 @@ export function OnboardingWizard({
                         onChange={(e) =>
                           setWorkSchedule((p) => ({ ...p, morning_end: e.target.value }))
                         }
-                        className="time-pill-input w-full min-w-0 min-h-[40px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
+                        className="time-pill-input w-full min-w-0 min-h-[44px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
                       />
                       <ChevronDown
                         className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6B6860]"
@@ -873,7 +876,7 @@ export function OnboardingWizard({
                         onChange={(e) =>
                           setWorkSchedule((p) => ({ ...p, afternoon_start: e.target.value }))
                         }
-                        className="time-pill-input w-full min-w-0 min-h-[40px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
+                        className="time-pill-input w-full min-w-0 min-h-[44px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
                       />
                       <ChevronDown
                         className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6B6860]"
@@ -889,7 +892,7 @@ export function OnboardingWizard({
                         onChange={(e) =>
                           setWorkSchedule((p) => ({ ...p, afternoon_end: e.target.value }))
                         }
-                        className="time-pill-input w-full min-w-0 min-h-[40px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
+                        className="time-pill-input w-full min-w-0 min-h-[44px] appearance-none rounded-xl bg-[#FFFDF7] border border-[#E5DFD2] pl-2.5 pr-6 py-2 font-mono text-[12px] font-medium text-[#2C2621] tabular-nums text-center focus:border-[#EA580C] focus:outline-none"
                       />
                       <ChevronDown
                         className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6B6860]"
@@ -960,14 +963,14 @@ export function OnboardingWizard({
                 <button
                   type="button"
                   onClick={() => setShowTemplates((v) => !v)}
-                  className="rounded-lg border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-semibold text-[#6B6860] cursor-pointer"
+                  className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#6B6860] cursor-pointer"
                 >
                   {showTemplates ? "Ocultar" : "Mostrar"}
                 </button>
               </div>
 
               {showTemplates && (
-                <div className="max-h-56 overflow-y-auto space-y-1.5 pr-0.5">
+                <div className="max-h-56 overflow-y-auto space-y-2 pr-0.5">
                   {PREDEFINED_CATALOG_TEMPLATES.map((tpl) => {
                     const matched = findMatchingCatalogItemForTemplate(tpl, catalogRows);
                     const isActive = matched !== null && matched.active === 1;
@@ -993,7 +996,7 @@ export function OnboardingWizard({
                           </div>
                         </div>
                         {isActive ? (
-                          <span className="status-emerald shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold">
+                          <span className="status-emerald inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold">
                             Activa
                           </span>
                         ) : (
@@ -1002,7 +1005,7 @@ export function OnboardingWizard({
                             data-testid={`onboarding-activate-tpl-${tpl.template_id}`}
                             disabled={busy}
                             onClick={() => void handleActivateTemplate(tpl)}
-                            className="shrink-0 rounded-lg bg-[#4B7094] px-2.5 py-1.5 text-[11px] font-semibold text-[#FFFDF9] cursor-pointer"
+                            className="inline-flex min-h-[44px] max-h-[48px] min-w-[76px] shrink-0 items-center justify-center rounded-xl border border-[#4B7094]/35 bg-[#FFFDF7] hover:bg-[#EBF2F7] px-3 text-xs font-bold text-[#143552] cursor-pointer transition-colors"
                           >
                             Activar
                           </button>
@@ -1028,7 +1031,7 @@ export function OnboardingWizard({
                 placeholder="Contraseña de la copia, si tiene"
                 value={backupPassword}
                 onChange={(e) => setBackupPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 text-xs text-[#2C2621] placeholder:text-[#6B6860]/70 focus:border-[#EA580C] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 py-2 text-xs text-[#2C2621] placeholder:text-[#6B6860]/70 focus:border-[#EA580C] focus:outline-none"
               />
               <label className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] font-semibold text-[#2C2621] hover:border-[#EA580C]">
                 Restaurar copia de seguridad
@@ -1047,7 +1050,7 @@ export function OnboardingWizard({
               </label>
             </section>
 
-            <div className="flex gap-2 pt-1">
+            <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-[#E5DFD2] bg-[#FFFDF7]/95 backdrop-blur-xs px-4 py-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] flex gap-2">
               <button
                 type="button"
                 data-testid="onboarding-back-btn"
@@ -1057,7 +1060,7 @@ export function OnboardingWizard({
                   setStatusMsg(null);
                   setStep(1);
                 }}
-                className="inline-flex min-h-[50px] items-center justify-center gap-1.5 rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] px-4 text-[13px] font-semibold text-[#2C2621] cursor-pointer"
+                className="inline-flex min-h-[48px] max-h-[48px] items-center justify-center gap-1.5 rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] px-4 text-[13px] font-semibold text-[#2C2621] cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>Volver</span>
@@ -1067,7 +1070,7 @@ export function OnboardingWizard({
                 data-testid="onboarding-finish-btn"
                 disabled={busy}
                 onClick={() => void handleFinish()}
-                className="inline-flex min-h-[50px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#D04B00] hover:bg-[#EA580C] px-4 text-[14px] font-semibold text-[#FFFDF9] shadow-sm cursor-pointer disabled:opacity-50 transition-colors"
+                className="inline-flex min-h-[48px] max-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#EA580C] hover:bg-[#D04B00] px-4 text-[14px] font-semibold text-[#FFFDF9] shadow-sm cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <Check className="h-4 w-4" />
                 <span>{busy ? "Guardando..." : "Finalizar y empezar"}</span>
