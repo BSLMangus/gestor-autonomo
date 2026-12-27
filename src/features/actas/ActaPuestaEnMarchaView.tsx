@@ -417,11 +417,12 @@ export function ActaPuestaEnMarchaView({
           <button
             type="button"
             data-testid="acta-back-btn"
+            aria-label="Volver a Actas"
             onClick={() => void handleBack()}
-            className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center gap-1 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#2C2621] cursor-pointer"
+            className="inline-flex h-11 w-11 sm:w-auto sm:px-3 shrink-0 items-center justify-center gap-1 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] text-[12px] font-semibold text-[#2C2621] cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Actas</span>
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline">Actas</span>
           </button>
 
           <div className="flex items-center gap-1.5 min-w-0">
