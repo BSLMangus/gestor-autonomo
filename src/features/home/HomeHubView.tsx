@@ -400,7 +400,9 @@ export function HomeHubView({
               <p className="text-[11px] leading-tight text-[#4A2500] truncate">
                 {metrics && metrics.pendingConfirmationsCount > 0
                   ? `${metrics.pendingConfirmationsCount} por revisar`
-                  : `${metrics?.threadsCount ?? 0} chats · Voz/texto`}
+                  : metrics?.threadsCount === 1
+                    ? "1 chat · Voz/texto"
+                    : `${metrics?.threadsCount ?? 0} chats · Voz/texto`}
               </p>
             </div>
           </button>

@@ -128,7 +128,7 @@ export function DocumentosPage({
       <div className="space-y-3">
         {/* Cabecera con acción primaria arriba y buscador en tiempo real */}
         <section className="space-y-2.5">
-          <div className="relative flex items-center justify-between gap-2">
+          <div className="relative z-40 flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-[18px] font-bold tracking-[-0.25px] text-[#2C2621]">
                 Documentos
@@ -306,27 +306,29 @@ export function DocumentosPage({
                       className={`postit-note ${cat.cardClass} ${tiltClass} min-h-[60px] px-2.5 py-2 pt-3 flex items-center gap-2 text-left active:scale-[0.98] transition-transform cursor-pointer`}
                     >
                       <span className={`washi-tape ${cat.washiClass}`} aria-hidden="true" />
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2C2621]/10 text-[#2C2621]">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2C2621]/10 text-[#2C2621]">
                         <Icon className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h4 className="text-[13px] font-bold leading-tight truncate text-[#2C2621]">
+                        <h4 className="text-[12px] font-bold leading-tight text-[#2C2621] whitespace-nowrap truncate">
                           {cat.label}
                         </h4>
-                        <p className={`text-[11px] font-medium truncate ${cat.accentTextClass}`}>
-                          {count === 0
-                            ? "Vacía"
-                            : count === 1
-                              ? "1 doc."
-                              : `${count} docs.`}
+                        <p className={`mt-0.5 flex items-center gap-1 text-[11px] font-medium ${cat.accentTextClass}`}>
+                          <span
+                            data-testid={`documents-folder-count-${cat.id}`}
+                            className="font-mono font-bold tabular-nums"
+                          >
+                            {count}
+                          </span>
+                          <span className="truncate">
+                            {count === 0
+                              ? "· Vacía"
+                              : count === 1
+                                ? "· doc."
+                                : "· docs."}
+                          </span>
                         </p>
                       </div>
-                      <span
-                        data-testid={`documents-folder-count-${cat.id}`}
-                        className={`font-mono text-[13px] font-bold tabular-nums shrink-0 ${cat.accentTextClass}`}
-                      >
-                        {count}
-                      </span>
                     </button>
                   );
                 })}
