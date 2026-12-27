@@ -880,7 +880,7 @@ export function QuoteBuilderWidget({
   return (
     <section
       data-testid="quote-builder-widget"
-      className="mt-1 w-full max-w-full overflow-x-hidden paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 text-[#2C2621] font-sans"
+      className="mt-1 w-full max-w-full overflow-x-clip paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-3.5 text-[#2C2621] font-sans"
     >
       <div className="flex items-start justify-between gap-2 border-b border-[#E5DFD2] pb-2.5">
         <div className="min-w-0 flex-1">
@@ -899,16 +899,42 @@ export function QuoteBuilderWidget({
             {draft.job_title || "Nuevo presupuesto"}
           </h3>
         </div>
-        <div className="shrink-0 text-right">
-          <div className="text-[11px] text-[#6B6860]">Total c/IVA ({draft.vat_rate} %)</div>
-          <div
-            data-testid="quote-total-display"
-            className="text-base font-extrabold font-mono-nums tabular-nums text-[#2C2621] highlighter-yellow"
-          >
-            {formatCentsEs(totals.totalCents)}
+        {!canAct && (
+          <div className="shrink-0 text-right">
+            <div className="text-[11px] text-[#6B6860]">Total c/IVA ({draft.vat_rate} %)</div>
+            <div
+              data-testid="quote-total-display"
+              className="text-base font-extrabold font-mono-nums tabular-nums text-[#2C2621] highlighter-yellow"
+            >
+              {formatCentsEs(totals.totalCents)}
+            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      {canAct && (
+        <div className="mt-2.5 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            data-testid="quote-builder-preview-btn"
+            disabled={isSubmitting || !runtime.onOpenDocumentPreview}
+            onClick={handleOpenPreview}
+            className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 text-xs font-semibold text-[#2C2621] whitespace-nowrap hover:border-[#EA580C] disabled:opacity-50 cursor-pointer"
+          >
+            <Eye className="h-4 w-4 shrink-0 text-[#D04B00]" aria-hidden="true" />
+            <span>Vista previa</span>
+          </button>
+          <button
+            type="button"
+            data-testid="quote-reject-btn"
+            disabled={isSubmitting}
+            onClick={() => void handleReject()}
+            className="inline-flex min-h-[44px] max-h-[48px] items-center justify-center rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] px-3 text-xs font-semibold text-[#9A2D08] whitespace-nowrap hover:bg-[#FAD2D8]/50 disabled:opacity-50 cursor-pointer"
+          >
+            Rechazar
+          </button>
+        </div>
+      )}
 
       <div className="mt-3 space-y-3">
 
@@ -929,10 +955,10 @@ export function QuoteBuilderWidget({
         </div>
 
         <div className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold text-[#2C2621]">Cliente (opcional)</span>
             {canAct && (
-              <div className="flex gap-1 text-[11px]">
+              <div className="grid w-full grid-cols-3 gap-2 text-xs">
                 <button
                   type="button"
                   data-testid="quote-client-mode-none"
@@ -941,7 +967,7 @@ export function QuoteBuilderWidget({
                     setUseNewClient(false);
                     setDraft((p) => ({ ...p, client_id: null, new_client: undefined }));
                   }}
-                  className={`rounded-lg px-2 py-1 font-medium ${
+                  className={`min-h-[44px] max-h-[48px] rounded-xl px-2 font-semibold whitespace-nowrap cursor-pointer ${
                     clientSelectorMode === "none"
                       ? "bg-[#4B7094] text-[#FFFDF9]"
                       : "bg-[#FFFDF7] text-[#2C2621] border border-[#E5DFD2]"
@@ -957,7 +983,7 @@ export function QuoteBuilderWidget({
                     setUseNewClient(false);
                     setDraft((p) => ({ ...p, new_client: undefined }));
                   }}
-                  className={`rounded-lg px-2 py-1 font-medium ${
+                  className={`min-h-[44px] max-h-[48px] rounded-xl px-2 font-semibold whitespace-nowrap cursor-pointer ${
                     clientSelectorMode === "existing"
                       ? "bg-[#4B7094] text-[#FFFDF9]"
                       : "bg-[#FFFDF7] text-[#2C2621] border border-[#E5DFD2]"
@@ -977,13 +1003,13 @@ export function QuoteBuilderWidget({
                       new_client: p.new_client ?? { name: "", phone: "", nif: "", fiscal_address: "" },
                     }));
                   }}
-                  className={`rounded-lg px-2 py-1 font-medium ${
+                  className={`min-h-[44px] max-h-[48px] rounded-xl px-2 font-semibold whitespace-nowrap cursor-pointer ${
                     clientSelectorMode === "new"
                       ? "bg-[#4B7094] text-[#FFFDF9]"
                       : "bg-[#FFFDF7] text-[#2C2621] border border-[#E5DFD2]"
                   }`}
                 >
-                  Nuevo cliente
+                  Nuevo
                 </button>
               </div>
             )}
@@ -1100,7 +1126,7 @@ export function QuoteBuilderWidget({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[#2C2621]">Tipo de IVA aplicable</span>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             {([10, 21] as QuoteVatRate[]).map((rate) => (
               <button
                 key={rate}
@@ -1108,7 +1134,7 @@ export function QuoteBuilderWidget({
                 data-testid={`quote-vat-${rate}`}
                 disabled={!canAct || isSubmitting}
                 onClick={() => setDraft((p) => ({ ...p, vat_rate: rate }))}
-                className={`min-h-9 rounded-xl px-3 text-xs font-bold font-mono-nums ${
+                className={`min-h-[44px] max-h-[48px] min-w-[52px] rounded-xl px-3 text-xs font-bold font-mono-nums cursor-pointer ${
                   draft.vat_rate === rate
                     ? "bg-[#EA580C] text-white"
                     : "bg-[#F5F1E6] border border-[#E5DFD2] text-[#2C2621]"
@@ -1117,7 +1143,7 @@ export function QuoteBuilderWidget({
                 {rate} %
               </button>
             ))}
-            <div className="flex items-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2">
+            <div className="flex min-h-[44px] max-h-[48px] items-center rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2.5">
               <input
                 type="number"
                 step="0.5"
@@ -1136,7 +1162,7 @@ export function QuoteBuilderWidget({
                     }));
                   }
                 }}
-                className="w-12 py-1.5 text-right text-xs font-bold font-mono-nums text-[#2C2621] focus:outline-none disabled:bg-transparent"
+                className="w-12 py-2 text-right text-xs font-bold font-mono-nums text-[#2C2621] focus:outline-none disabled:bg-transparent"
               />
               <span className="text-xs font-bold text-[#6B6860]">%</span>
             </div>
@@ -1218,7 +1244,7 @@ export function QuoteBuilderWidget({
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => removeLine(idx)}
-                      className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#9A2D08] hover:bg-[#FAD2D8]/50 cursor-pointer"
+                      className="inline-flex min-h-[44px] max-h-[48px] min-w-[44px] shrink-0 items-center justify-center rounded-xl px-2.5 text-xs font-semibold text-[#9A2D08] hover:bg-[#FAD2D8]/50 cursor-pointer"
                     >
                       Quitar
                     </button>
@@ -1519,8 +1545,8 @@ export function QuoteBuilderWidget({
 
                   {canAct && (
                     <div
-                      className={`grid grid-cols-1 gap-2.5 ${
-                        catalogItems.length > 0 ? "sm:grid-cols-2" : ""
+                      className={`grid gap-2 ${
+                        catalogItems.length > 0 ? "grid-cols-2" : "grid-cols-1"
                       }`}
                     >
                       {catalogItems.length > 0 && (
@@ -1532,7 +1558,7 @@ export function QuoteBuilderWidget({
                             setShowMaterialsPicker(false);
                             setShowCatalogPicker((v) => !v);
                           }}
-                          className="min-h-[48px] w-full rounded-xl border border-[#EA580C]/40 bg-[#FFD6B0] hover:bg-[#FFC794] px-4 py-3 text-sm font-bold text-[#4A2500] cursor-pointer transition-colors shadow-xs"
+                          className="inline-flex min-h-[48px] max-h-[48px] w-full items-center justify-center rounded-xl border border-[#EA580C]/40 bg-[#FFD6B0] hover:bg-[#FFC794] px-3 py-2 text-xs font-bold text-[#4A2500] whitespace-nowrap cursor-pointer transition-colors shadow-xs"
                         >
                           + Tarifario
                         </button>
@@ -1542,7 +1568,7 @@ export function QuoteBuilderWidget({
                         data-testid="quote-add-line"
                         disabled={isSubmitting}
                         onClick={() => addEmptyLine("service")}
-                        className="min-h-[48px] w-full rounded-xl bg-[#4B7094] hover:bg-[#3d5d7c] px-4 py-3 text-sm font-bold text-[#FFFDF9] cursor-pointer transition-colors shadow-xs"
+                        className="inline-flex min-h-[48px] max-h-[48px] w-full items-center justify-center rounded-xl bg-[#4B7094] hover:bg-[#3d5d7c] px-3 py-2 text-xs font-bold text-[#FFFDF9] whitespace-nowrap cursor-pointer transition-colors shadow-xs"
                       >
                         {isLaborOnly ? "+ Añadir tarea" : "+ Partida manual"}
                       </button>
@@ -1633,7 +1659,7 @@ export function QuoteBuilderWidget({
                     )}
 
                     {canAct && (
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           data-testid="quote-materials-picker-btn"
@@ -1642,7 +1668,7 @@ export function QuoteBuilderWidget({
                             setShowCatalogPicker(false);
                             setShowMaterialsPicker((v) => !v);
                           }}
-                          className="min-h-[48px] w-full rounded-xl border border-[#4B7094]/40 bg-[#CBE4F9] hover:bg-[#B4D8F6] px-4 py-3 text-sm font-bold text-[#143552] cursor-pointer transition-colors shadow-xs"
+                          className="inline-flex min-h-[46px] max-h-[48px] w-full items-center justify-center rounded-xl border border-[#4B7094]/40 bg-[#CBE4F9] hover:bg-[#B4D8F6] px-3 py-2 text-xs font-bold text-[#143552] whitespace-nowrap cursor-pointer transition-colors shadow-xs"
                         >
                           + Materiales
                         </button>
@@ -1651,9 +1677,9 @@ export function QuoteBuilderWidget({
                           data-testid="quote-add-material-line"
                           disabled={isSubmitting}
                           onClick={() => addEmptyLine("material")}
-                          className="min-h-[48px] w-full rounded-xl border border-[#4B7094]/40 bg-[#FFFDF7] hover:bg-[#F5F1E6] px-4 py-3 text-sm font-bold text-[#143552] cursor-pointer transition-colors shadow-xs"
+                          className="inline-flex min-h-[46px] max-h-[48px] w-full items-center justify-center rounded-xl border border-[#4B7094]/40 bg-[#FFFDF7] hover:bg-[#F5F1E6] px-3 py-2 text-xs font-bold text-[#143552] whitespace-nowrap cursor-pointer transition-colors shadow-xs"
                         >
-                          + Material manual
+                          + Manual
                         </button>
                       </div>
                     )}
@@ -1814,7 +1840,7 @@ export function QuoteBuilderWidget({
             type="button"
             data-testid="quote-toggle-document-conditions-btn"
             onClick={() => setShowDocumentConditions((v) => !v)}
-            className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left cursor-pointer"
           >
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold text-[#2C2621]">
@@ -2059,9 +2085,9 @@ export function QuoteBuilderWidget({
                         data-testid="quote-add-attachment-btn"
                         disabled={isSubmitting || extractingAttachment}
                         onClick={() => attachmentInputRef.current?.click()}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#4B7094]/40 bg-[#E0F2FE] px-2.5 py-1 text-[11px] font-semibold text-[#0369A1] hover:bg-[#BAE6FD]/70 cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-[44px] max-h-[48px] items-center gap-1.5 rounded-xl border border-[#4B7094]/40 bg-[#E0F2FE] px-3 text-[11px] font-semibold text-[#0369A1] hover:bg-[#BAE6FD]/70 cursor-pointer disabled:opacity-50"
                       >
-                        <Paperclip className="h-3 w-3" />
+                        <Paperclip className="h-3.5 w-3.5 shrink-0" />
                         <span>
                           {extractingAttachment
                             ? "Extrayendo texto..."
@@ -2076,9 +2102,9 @@ export function QuoteBuilderWidget({
                           data-testid="quote-scan-attachment-btn"
                           disabled={isSubmitting || extractingAttachment}
                           onClick={() => void handleScanAttachment()}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#EA580C]/40 bg-[#FFD6B0]/70 px-2.5 py-1 text-[11px] font-semibold text-[#4A2500] hover:bg-[#FFD6B0] cursor-pointer disabled:opacity-50"
+                          className="inline-flex min-h-[44px] max-h-[48px] items-center gap-1.5 rounded-xl border border-[#EA580C]/40 bg-[#FFD6B0]/70 px-3 text-[11px] font-semibold text-[#4A2500] hover:bg-[#FFD6B0] cursor-pointer disabled:opacity-50"
                         >
-                          <ScanLine className="h-3 w-3" />
+                          <ScanLine className="h-3.5 w-3.5 shrink-0" />
                           <span>Escanear papel</span>
                         </button>
                       )}
@@ -2133,9 +2159,9 @@ export function QuoteBuilderWidget({
                             aria-label={`Quitar anexo ${att.name}`}
                             disabled={isSubmitting}
                             onClick={() => handleRemoveAttachment(idx)}
-                            className="shrink-0 rounded p-1 text-[#9A2D08] hover:bg-[#FAD2D8]/50 cursor-pointer"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#9A2D08] hover:bg-[#FAD2D8]/50 cursor-pointer"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         )}
                       </div>
@@ -2150,7 +2176,7 @@ export function QuoteBuilderWidget({
                   type="button"
                   data-testid="quote-toggle-payment-validity-btn"
                   onClick={() => setShowPaymentOptions((v) => !v)}
-                  className="flex w-full items-center justify-between gap-2 text-left text-[11px] font-bold text-[#2C2621] cursor-pointer"
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-[11px] font-bold text-[#2C2621] cursor-pointer"
                 >
                   <span>
                     Métodos de pago y fraccionamiento automático
@@ -2207,7 +2233,7 @@ export function QuoteBuilderWidget({
                 data-testid="quote-toggle-structure-override-btn"
                 aria-expanded={showStructureOverride}
                 onClick={() => setShowStructureOverride((v) => !v)}
-                className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+                className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left cursor-pointer"
               >
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-[#2C2621]">
@@ -2301,38 +2327,29 @@ export function QuoteBuilderWidget({
         )}
 
         {canAct && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              type="button"
-              data-testid="quote-reject-btn"
-              disabled={isSubmitting}
-              onClick={() => void handleReject()}
-              className="min-h-12 rounded-xl border border-[#DC2626]/40 bg-[#FFFDF7] px-3.5 text-xs font-bold text-[#9A2D08]"
-            >
-              Rechazar
-            </button>
-            <button
-              type="button"
-              data-testid="quote-builder-preview-btn"
-              disabled={isSubmitting || !runtime.onOpenDocumentPreview}
-              onClick={handleOpenPreview}
-              className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3.5 text-xs font-bold text-[#2C2621] hover:border-[#EA580C] disabled:opacity-50 cursor-pointer"
-            >
-              <Eye className="h-4 w-4 shrink-0 text-[#D04B00]" aria-hidden="true" />
-              <span>Vista previa</span>
-            </button>
+          <div
+            data-testid="quote-builder-sticky-bar"
+            className="sticky bottom-0 z-20 -mx-3.5 -mb-3.5 mt-4 flex items-center justify-between gap-2 rounded-b-2xl border-t border-[#E5DFD2] bg-[#FFFDF7]/95 px-3.5 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_14px_rgba(44,38,33,0.08)] backdrop-blur-xs"
+          >
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold leading-tight text-[#6B6860]">
+                Total c/IVA ({draft.vat_rate} %)
+              </div>
+              <div
+                data-testid="quote-total-display"
+                className="truncate text-[16px] leading-tight font-extrabold font-mono-nums tabular-nums text-[#2C2621] highlighter-yellow"
+              >
+                {formatCentsEs(totals.totalCents)}
+              </div>
+            </div>
             <button
               type="button"
               data-testid="quote-approve-btn"
               disabled={isSubmitting}
               onClick={handleConfirm}
-              className="min-h-12 flex-1 rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-4 text-sm font-bold text-white shadow-sm disabled:opacity-50"
+              className="inline-flex min-h-[46px] max-h-[48px] shrink-0 items-center justify-center rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-4 text-[13px] font-bold text-white shadow-xs whitespace-nowrap disabled:opacity-50 cursor-pointer transition-colors"
             >
-              {isSubmitting
-                ? "Guardando PDF..."
-                : isDirty
-                  ? "Guardar edición y crear PDF"
-                  : "Aprobar y generar PDF"}
+              {isSubmitting ? "Guardando…" : "Guardar y crear PDF"}
             </button>
           </div>
         )}
