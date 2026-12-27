@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, FileText, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileText, MoreHorizontal, Save, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LocalInferenceAdapterImpl } from "../../agent/inference/localInferenceAdapter";
 import type {
@@ -18,6 +18,7 @@ import type { DocumentOpenerService } from "../../core/files/documentOpener";
 import type { CameraAdapter } from "../../core/hardware/cameraAdapter";
 import type { VoiceInputAdapter } from "../../core/hardware/voiceAdapter";
 import type { PdfActaDocumentInput, PdfPort } from "../../core/ports/mediaPorts";
+import { BACK_PRIORITY } from "../../core/navigation/routes";
 import { ConfirmDeleteDialog } from "../../ui/ConfirmDeleteDialog";
 import type { DocumentPreviewRequest } from "../pdf/DocumentPreviewModal";
 import { ActaFreeFormBlocks } from "./ActaFreeFormBlocks";
@@ -97,6 +98,7 @@ export function ActaPuestaEnMarchaView({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -125,7 +127,16 @@ export function ActaPuestaEnMarchaView({
 
   useEffect(() => {
     setMode(initialMode);
+    setMoreSheetOpen(false);
   }, [initialMode, actaId]);
+
+  useEffect(() => {
+    if (!moreSheetOpen || !registerBackHandler) return;
+    return registerBackHandler(BACK_PRIORITY.MODAL_SECONDARY, () => {
+      setMoreSheetOpen(false);
+      return true;
+    });
+  }, [moreSheetOpen, registerBackHandler]);
 
   useEffect(() => {
     let active = true;
@@ -401,13 +412,13 @@ export function ActaPuestaEnMarchaView({
       className="flex flex-1 flex-col w-full max-w-full overflow-hidden cotton-paper bg-[#F9F7F2] text-[#2C2621] text-xs font-sans"
     >
       {/* Cabecera fija con selector de modo */}
-      <div className="shrink-0 border-b border-[#E5DFD2] bg-[#F5F1E6] px-4 py-3 space-y-2.5">
+      <div className="shrink-0 border-b border-[#E5DFD2] bg-[#F5F1E6] px-3.5 py-2.5 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             data-testid="acta-back-btn"
             onClick={() => void handleBack()}
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#2C2621] cursor-pointer"
+            className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center gap-1 rounded-full border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-[12px] font-semibold text-[#2C2621] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Actas</span>
@@ -420,33 +431,31 @@ export function ActaPuestaEnMarchaView({
             >
               {actaRow.codigo_acta}
             </span>
-            <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badge.cls}`}>
+            <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badge.cls}`}>
               {badge.label}
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               data-testid="acta-preview-pdf-btn"
               disabled={pdfBusy}
               onClick={() => void handlePreviewPdf()}
               aria-label="Vista previa PDF"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] disabled:opacity-50 cursor-pointer"
             >
               <FileText className="h-4 w-4" />
             </button>
             <button
               type="button"
-              data-testid="acta-delete-btn"
-              onClick={() => {
-                setDeleteError(null);
-                setConfirmDeleteOpen(true);
-              }}
-              aria-label="Eliminar acta"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DC2626]/30 bg-[#FFFDF7] text-[#DC2626] cursor-pointer"
+              data-testid="acta-more-btn"
+              onClick={() => setMoreSheetOpen(true)}
+              aria-label="Más acciones del acta"
+              aria-expanded={moreSheetOpen}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E5DFD2] bg-[#FFFDF7] text-[#2C2621] cursor-pointer"
             >
-              <Trash2 className="h-4 w-4" />
+              <MoreHorizontal className="h-5 w-5" />
             </button>
           </div>
         </div>
@@ -454,59 +463,53 @@ export function ActaPuestaEnMarchaView({
         {/* Segmented Control */}
         <div
           data-testid="acta-mode-segmented"
-          className="grid grid-cols-2 gap-1 rounded-full border border-[#E5DFD2] bg-[#EFECE4] p-1"
+          className="grid grid-cols-2 gap-2 rounded-full border border-[#E5DFD2] bg-[#EFECE4] p-1"
         >
           <button
             type="button"
             data-testid="acta-mode-guided-btn"
+            aria-label="Modo Guiado (Asistente)"
             onClick={() => void handleModeSwitch("guided")}
-            className={`min-h-[38px] rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] max-h-[48px] rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
               mode === "guided"
                 ? "bg-[#4B7094] text-[#FFFDF9]"
                 : "text-[#6B6860]"
             }`}
           >
-            Modo Guiado (Asistente)
+            Guiado
           </button>
           <button
             type="button"
             data-testid="acta-mode-free-btn"
+            aria-label="Rellenar Libremente"
             onClick={() => void handleModeSwitch("free")}
-            className={`min-h-[38px] rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] max-h-[48px] rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
               mode === "free"
                 ? "bg-[#4B7094] text-[#FFFDF9]"
                 : "text-[#6B6860]"
             }`}
           >
-            Rellenar Libremente
+            Libre
           </button>
         </div>
 
-        {/* Indicador de progreso y autoguardado */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span data-testid="acta-progress-label" className="font-semibold text-[#2C2621]">
-              <span className="font-mono-nums">{completion.completedBlocks}/{completion.totalBlocks}</span> bloques completados
-            </span>
-            <button
-              type="button"
-              data-testid="acta-save-now-btn"
-              disabled={saving}
-              onClick={() => void flushSave(true)}
-              className="inline-flex items-center gap-1 font-semibold text-[#D04B00] cursor-pointer disabled:opacity-50"
-            >
-              <Save className="h-3 w-3" />
-              <span>
-                {saving ? "Guardando..." : dirty ? "Guardar cambios" : "Guardado local"}
-              </span>
-            </button>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE4]">
+        {/* Indicador compacto de progreso */}
+        <div className="flex items-center gap-2">
+          <span
+            data-testid="acta-progress-label"
+            className="shrink-0 font-mono-nums text-[11px] font-semibold text-[#2C2621]"
+          >
+            {completion.completedBlocks}/{completion.totalBlocks} bloques
+          </span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#EFECE4]">
             <div
               className="h-full rounded-full bg-[#EA580C] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
+          <span className="shrink-0 text-[10px] font-semibold text-[#6B6860]">
+            {saving ? "Guardando..." : dirty ? "Sin guardar" : "Guardado"}
+          </span>
         </div>
       </div>
 
@@ -531,8 +534,9 @@ export function ActaPuestaEnMarchaView({
                   </span>
                   <button
                     type="button"
+                    aria-label="Cerrar aviso"
                     onClick={() => setStatusMsg(null)}
-                    className="font-bold cursor-pointer"
+                    className="inline-flex h-11 w-11 -my-2 -mr-2 shrink-0 items-center justify-center font-bold cursor-pointer"
                   >
                     ✕
                   </button>
@@ -591,8 +595,9 @@ export function ActaPuestaEnMarchaView({
               </span>
               <button
                 type="button"
+                aria-label="Cerrar aviso"
                 onClick={() => setStatusMsg(null)}
-                className="font-bold cursor-pointer"
+                className="inline-flex h-11 w-11 -my-2 -mr-2 shrink-0 items-center justify-center font-bold cursor-pointer"
               >
                 ✕
               </button>
@@ -702,6 +707,59 @@ export function ActaPuestaEnMarchaView({
           }
         }}
       />
+
+      {/* Bottom sheet de acciones secundarias del acta */}
+      {moreSheetOpen && (
+        <div
+          data-testid="acta-more-sheet"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#2C2621]/45 p-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMoreSheetOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-2.5 shadow-xl">
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <h3 className="text-[15px] font-bold text-[#2C2621]">Acciones del acta</h3>
+              <button
+                type="button"
+                aria-label="Cerrar acciones del acta"
+                onClick={() => setMoreSheetOpen(false)}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#6B6860] hover:bg-[#EFECE4] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-testid="acta-save-now-btn"
+              disabled={saving}
+              onClick={() => {
+                setMoreSheetOpen(false);
+                void flushSave(true);
+              }}
+              className="inline-flex min-h-[44px] max-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] hover:bg-[#EFE8D8] px-3 text-xs font-semibold text-[#2C2621] cursor-pointer disabled:opacity-50"
+            >
+              <Save className="h-4 w-4 shrink-0" />
+              <span>{saving ? "Guardando..." : dirty ? "Guardar cambios" : "Guardado local"}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="acta-delete-btn"
+              onClick={() => {
+                setMoreSheetOpen(false);
+                setDeleteError(null);
+                setConfirmDeleteOpen(true);
+              }}
+              className="inline-flex min-h-[44px] max-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FFFDF7] hover:bg-[#FAD2D8] px-3 text-xs font-semibold text-[#DC2626] cursor-pointer"
+            >
+              <Trash2 className="h-4 w-4 shrink-0" />
+              <span>Eliminar acta</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <ConfirmDeleteDialog
         open={confirmDeleteOpen}
