@@ -76,7 +76,7 @@ export function ClientsView({
       data-testid="clients-view"
       className="flex flex-1 flex-col w-full max-w-full overflow-y-auto overflow-x-hidden no-scrollbar px-4 py-4 space-y-3.5 cotton-paper text-[#2C2621]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 w-full min-w-0">
+      <div className="flex items-center justify-between gap-2 w-full min-w-0">
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-sans text-[18px] font-bold text-[#2C2621]">
             Clientes
@@ -89,7 +89,7 @@ export function ClientsView({
           type="button"
           data-testid="clients-new-btn"
           onClick={onOpenNewClientWidget}
-          className="min-h-[48px] w-full sm:w-auto shrink-0 rounded-2xl bg-[#4B7094] hover:bg-[#3F5F7E] px-4 text-[13px] font-semibold text-[#FFFDF9] shadow-xs cursor-pointer transition-colors"
+          className="inline-flex min-h-[44px] max-h-[48px] shrink-0 items-center justify-center rounded-xl bg-[#EA580C] hover:bg-[#D04B00] px-3.5 text-[12px] font-bold text-[#FFFDF9] shadow-xs cursor-pointer transition-colors whitespace-nowrap"
         >
           + Nuevo cliente
         </button>
@@ -105,11 +105,11 @@ export function ClientsView({
             setPageOffset(0);
           }}
           placeholder="Buscar por nombre, NIF, teléfono..."
-          className="min-h-[48px] w-full min-w-0 rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-[14px] text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none shadow-xs"
+          className="min-h-[44px] w-full min-w-0 rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] px-3.5 text-[14px] text-[#2C2621] placeholder:text-[#6B6860] focus:border-[#EA580C] focus:outline-none shadow-xs"
         />
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {clients.map((cl, idx) => {
           const theme = INDEX_CARD_THEMES[idx % INDEX_CARD_THEMES.length]!;
           const initials = getClientInitials(cl.name);
@@ -122,10 +122,10 @@ export function ClientsView({
               onClick={() => onSelectClient(cl.id)}
               className="relative flex w-full max-w-full items-stretch text-left hover:translate-x-0.5 transition-transform cursor-pointer"
             >
-              <div className="flex-1 min-w-0 ruled-index border border-[#E5DFD2] rounded-l-2xl p-4 space-y-2.5">
+              <div className="flex-1 min-w-0 ruled-index border border-[#E5DFD2] rounded-l-2xl p-3 space-y-1.5">
                 <div className="flex min-w-0 items-center gap-3">
                   <div
-                    className={`w-11 h-11 rounded-full border border-[#FFFDF7] font-sans text-[14px] font-bold flex items-center justify-center shrink-0 ${theme.avatar}`}
+                    className={`w-10 h-10 rounded-full border border-[#FFFDF7] font-sans text-[13px] font-bold flex items-center justify-center shrink-0 ${theme.avatar}`}
                   >
                     {initials}
                   </div>
@@ -178,7 +178,7 @@ export function ClientsView({
             type="button"
             disabled={pageOffset === 0}
             onClick={() => setPageOffset((p) => Math.max(0, p - pageLimit))}
-            className="min-h-10 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
+            className="min-h-[44px] max-h-[48px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
           >
             Anterior
           </button>
@@ -189,7 +189,7 @@ export function ClientsView({
             type="button"
             disabled={pageOffset + pageLimit >= totalCount}
             onClick={() => setPageOffset((p) => p + pageLimit)}
-            className="min-h-10 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
+            className="min-h-[44px] max-h-[48px] rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 font-semibold text-[#2C2621] disabled:opacity-40 cursor-pointer"
           >
             Siguiente
           </button>
