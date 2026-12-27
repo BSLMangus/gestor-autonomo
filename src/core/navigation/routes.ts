@@ -408,6 +408,42 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
     return false;
   }, [navigate, syncCanGoBack]);
 
+  const goBackOrFallback = useCallback(
+    (fallbackRoute: AppRoute): boolean => {
+      const sorted = [...backHandlersRef.current].sort((a, b) => b.priority - a.priority);
+      for (const entry of sorted) {
+        if (entry.handler()) {
+          return true;
+        }
+      }
+
+      if (historyStackRef.current.length > 1) {
+        const stack = [...historyStackRef.current];
+        stack.pop();
+        const target = stack[stack.length - 1] ?? fallbackRoute;
+        historyStackRef.current = stack;
+        currentRouteRef.current = target;
+        setRoute(target);
+        syncCanGoBack(target);
+        if (typeof window !== "undefined") {
+          const nextHash = routeToHash(target);
+          if (window.location.hash !== nextHash) {
+            syncingFromHashRef.current = true;
+            window.location.hash = nextHash;
+            setTimeout(() => {
+              syncingFromHashRef.current = false;
+            }, 0);
+          }
+        }
+        return true;
+      }
+
+      navigate(fallbackRoute, { replace: true });
+      return true;
+    },
+    [navigate, syncCanGoBack]
+  );
+
   const registerBackHandler = useCallback(
     (priority: number, handler: () => boolean) => {
       const id = `bh_${crypto.randomUUID().slice(0, 8)}`;
@@ -477,6 +513,7 @@ export function useAppRouter(initialRoute: AppRoute = { name: "home" }) {
     route,
     navigate,
     goBack,
+    goBackOrFallback,
     canGoBack,
     registerBackHandler,
   };

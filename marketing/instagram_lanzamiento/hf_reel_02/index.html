@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Gestor Autónomo · Reel 2 · Dictado a PDF</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #F9F7F2;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #F9F7F2;
+      }
+      .scene-host {
+        position: absolute;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="37.600"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+    >
+      <div
+        id="bg"
+        class="scene-host"
+        style="z-index: 1;"
+        data-composition-id="bg"
+        data-composition-src="compositions/bg.html"
+        data-track-kind="graphics"
+        data-start="0"
+        data-duration="37.600"
+        data-track-index="0"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="demo"
+        class="scene-host"
+        style="z-index: 10;"
+        data-composition-id="demo"
+        data-composition-src="compositions/demo.html"
+        data-track-kind="graphics"
+        data-start="0"
+        data-duration="31.900"
+        data-track-index="1"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="hook"
+        class="scene-host"
+        style="z-index: 20;"
+        data-composition-id="hook"
+        data-composition-src="compositions/hook.html"
+        data-track-kind="graphics"
+        data-start="0"
+        data-duration="2.400"
+        data-track-index="2"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="outro"
+        class="scene-host"
+        style="z-index: 30;"
+        data-composition-id="outro"
+        data-composition-src="compositions/outro.html"
+        data-track-kind="graphics"
+        data-start="31.450"
+        data-duration="6.150"
+        data-track-index="2"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="captions"
+        class="scene-host"
+        style="z-index: 40;"
+        data-composition-id="captions"
+        data-composition-src="compositions/captions.html"
+        data-track-kind="captions"
+        data-start="0"
+        data-duration="37.600"
+        data-track-index="3"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <audio
+        id="voiceover"
+        class="clip"
+        src="assets/voiceover.wav"
+        data-start="0"
+        data-duration="36.754"
+        data-volume="1"
+        data-track-index="4"
+      ></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

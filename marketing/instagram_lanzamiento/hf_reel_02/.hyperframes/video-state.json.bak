@@ -1,0 +1,1131 @@
+{
+  "version": 1,
+  "historyId": "f35087c6-f878-403b-9b4f-0b4e60160dbc",
+  "currentRevision": "210a04e2-0a4b-48f8-aafe-8bec8d0dbf83",
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\7a\\7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8"
+    },
+    "CLAUDE.md": {
+      "hash": "90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\90\\90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc"
+    },
+    "hyperframes.json": {
+      "hash": "77365415f936e8275f327e9020b16ab31a6a634625a5c8e05807d28f85cf070c",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\77\\77365415f936e8275f327e9020b16ab31a6a634625a5c8e05807d28f85cf070c"
+    },
+    "index.html": {
+      "hash": "8892cc7cc9bd47c719ba27c100ec8e6299cb153441a539ca99bdf16fc847658a",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\88\\8892cc7cc9bd47c719ba27c100ec8e6299cb153441a539ca99bdf16fc847658a"
+    },
+    "meta.json": {
+      "hash": "b3bd94c97ba46963ad236f2e4f69014b588a699f4522ec5534e28d6ac727e3bc",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\b3\\b3bd94c97ba46963ad236f2e4f69014b588a699f4522ec5534e28d6ac727e3bc"
+    },
+    "package.json": {
+      "hash": "f19a80d46aef5e03ab981a620866e06b7e6f07d0805e3f65ba4ed7aeefc6561f",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\f1\\f19a80d46aef5e03ab981a620866e06b7e6f07d0805e3f65ba4ed7aeefc6561f"
+    },
+    "compositions/components/caption-pill-karaoke.html": {
+      "hash": "cdbbc72af7fbac440c0bf5750cf9e3d4ded20f26588b00ac79399342ca60b3e3",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\cd\\cdbbc72af7fbac440c0bf5750cf9e3d4ded20f26588b00ac79399342ca60b3e3"
+    },
+    "hyperframes.lock.json": {
+      "hash": "3bd576b5c5e0f9391de9527d7c3a7c85658f4b851d33134d424ae2ade42e1133",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\3b\\3bd576b5c5e0f9391de9527d7c3a7c85658f4b851d33134d424ae2ade42e1133"
+    },
+    "compositions/components/ui-focus-zoom.html": {
+      "hash": "137fca93541c222f37026c8636111a1fe0d79e459546f25050d04c35638d9981",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\13\\137fca93541c222f37026c8636111a1fe0d79e459546f25050d04c35638d9981"
+    },
+    "compositions/components/kinetic-center-build.html": {
+      "hash": "774f75b80d82fbc0c6226b85743804fb7a2229fb038eb0d38fa2e9503072c2e0",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\77\\774f75b80d82fbc0c6226b85743804fb7a2229fb038eb0d38fa2e9503072c2e0"
+    },
+    "assets/brand-icon.png": {
+      "hash": "e58881cc872c0c189b82620e2221bbe7e17c21da1fa35dd0466b51c727ce98c8",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\e5\\e58881cc872c0c189b82620e2221bbe7e17c21da1fa35dd0466b51c727ce98c8"
+    },
+    "assets/demo.mp4": {
+      "hash": "0cbe77197206da0720e57c6c61368f65724e32b8d53a1c46bc93a3a2a2252110",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\0c\\0cbe77197206da0720e57c6c61368f65724e32b8d53a1c46bc93a3a2a2252110"
+    },
+    "assets/fonts/inter-latin-400-normal.woff2": {
+      "hash": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\89\\8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+    },
+    "assets/fonts/inter-latin-500-normal.woff2": {
+      "hash": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\f3\\f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f"
+    },
+    "assets/fonts/inter-latin-600-normal.woff2": {
+      "hash": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\f9\\f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a"
+    },
+    "assets/fonts/inter-latin-700-normal.woff2": {
+      "hash": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\6f\\6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+    },
+    "assets/fonts/inter-latin-800-normal.woff2": {
+      "hash": "a7d0a50f15d389cad679238466bdb5fc9787aa0715719064ce25abaff042820d",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\a7\\a7d0a50f15d389cad679238466bdb5fc9787aa0715719064ce25abaff042820d"
+    },
+    "assets/fonts/inter-latin-ext-400-normal.woff2": {
+      "hash": "6744a7f509ebc6ab220a6cd4ea77e898adf014f03d88dcda5d45d8a9feefb4e9",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\67\\6744a7f509ebc6ab220a6cd4ea77e898adf014f03d88dcda5d45d8a9feefb4e9"
+    },
+    "assets/fonts/inter-latin-ext-500-normal.woff2": {
+      "hash": "2c6fbc42d315528beb06c1096df45487bf4186c4b78b8111d12c9c951f8acca2",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\2c\\2c6fbc42d315528beb06c1096df45487bf4186c4b78b8111d12c9c951f8acca2"
+    },
+    "assets/fonts/inter-latin-ext-600-normal.woff2": {
+      "hash": "e4bdf67b0cd15ca9e184509275be95db942195d3cc2b17f6a0452f2adf75d0bf",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\e4\\e4bdf67b0cd15ca9e184509275be95db942195d3cc2b17f6a0452f2adf75d0bf"
+    },
+    "assets/fonts/inter-latin-ext-700-normal.woff2": {
+      "hash": "143f9504f1377012aa3e39c90c4354ef429cb0494b9ac0e1437f1a81e5412236",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\14\\143f9504f1377012aa3e39c90c4354ef429cb0494b9ac0e1437f1a81e5412236"
+    },
+    "assets/fonts/inter-latin-ext-800-normal.woff2": {
+      "hash": "eade55593308b9e4916dd7f47826929ce3e40cad85a2b338d56e5fd1e7bf8e5e",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\ea\\eade55593308b9e4916dd7f47826929ce3e40cad85a2b338d56e5fd1e7bf8e5e"
+    },
+    "assets/fonts/jetbrains-mono-latin-500-normal.woff2": {
+      "hash": "cb182feeed4d798ff6961d3c79f7026279448fca0676438aaecb21f3fc39553a",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\cb\\cb182feeed4d798ff6961d3c79f7026279448fca0676438aaecb21f3fc39553a"
+    },
+    "assets/fonts/jetbrains-mono-latin-700-normal.woff2": {
+      "hash": "d0d4e818808f2a0ba39b2b09d1989366f63494e295f003c7ef436697378507e8",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\d0\\d0d4e818808f2a0ba39b2b09d1989366f63494e295f003c7ef436697378507e8"
+    },
+    "assets/voiceover.wav": {
+      "hash": "61db481189dc61489db778598355946a68f005354dc7fc059470565fafcf1c2d",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\61\\61db481189dc61489db778598355946a68f005354dc7fc059470565fafcf1c2d"
+    },
+    "compositions/bg.html": {
+      "hash": "7b5360872716ecf883311efedf1595943dd67a2ab590d7b61690a71cd1633209",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\7b\\7b5360872716ecf883311efedf1595943dd67a2ab590d7b61690a71cd1633209"
+    },
+    "compositions/captions.html": {
+      "hash": "c8f6b8db208d704e21759f96f9aea381d5e24dad161acf28c4f1c1db04519800",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\c8\\c8f6b8db208d704e21759f96f9aea381d5e24dad161acf28c4f1c1db04519800"
+    },
+    "compositions/demo.html": {
+      "hash": "53dc429dfb0b4d2f8d4f84c689cf078d575dedda16517c04377ddcbf485fc180",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\53\\53dc429dfb0b4d2f8d4f84c689cf078d575dedda16517c04377ddcbf485fc180"
+    },
+    "compositions/hook.html": {
+      "hash": "b5afce2228e9bb2ba962202aec960abb9ddabb8d6e39584008cb86f1d32c1b25",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\b5\\b5afce2228e9bb2ba962202aec960abb9ddabb8d6e39584008cb86f1d32c1b25"
+    },
+    "compositions/outro.html": {
+      "hash": "01d7e57e896103218a11ffc7cee1e7f3a47b6790b9e1008f6c59d5618982dc30",
+      "content": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\01\\01d7e57e896103218a11ffc7cee1e7f3a47b6790b9e1008f6c59d5618982dc30"
+    }
+  },
+  "revisions": {
+    "d8145ba6-99b1-4fac-82a7-a8fa4ba90282": {
+      "actor": {
+        "kind": "person",
+        "name": "You"
+      },
+      "label": "hyperframes add caption-pill-karaoke",
+      "startedAt": 1798064743003,
+      "endedAt": 1798064743707,
+      "files": {
+        "compositions/components/caption-pill-karaoke.html": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\cd\\cdbbc72af7fbac440c0bf5750cf9e3d4ded20f26588b00ac79399342ca60b3e3"
+        },
+        "hyperframes.json": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\35\\35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\01\\01c2c76d6d014cfef56b4c68ac67ef02f5c1602cb77019cdf7f546dc1430bd0c"
+        },
+        "hyperframes.lock.json": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\74\\74eb8d038c93a232f1ec7ccca63e35718cab1c4530baa594818fd9dae6055aa7"
+        }
+      }
+    },
+    "55ee6cbb-5603-4ea4-abbb-083df3860b37": {
+      "actor": {
+        "kind": "person",
+        "name": "You"
+      },
+      "label": "hyperframes add ui-focus-zoom",
+      "startedAt": 1798064751201,
+      "endedAt": 1798064751754,
+      "files": {
+        "compositions/components/ui-focus-zoom.html": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\13\\137fca93541c222f37026c8636111a1fe0d79e459546f25050d04c35638d9981"
+        },
+        "hyperframes.json": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\01\\01c2c76d6d014cfef56b4c68ac67ef02f5c1602cb77019cdf7f546dc1430bd0c",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\9e\\9e300ae8e27683f04e0c5fbca9b8a229b361be4aa9234974a2e3e63f5ae7a58e"
+        },
+        "hyperframes.lock.json": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\74\\74eb8d038c93a232f1ec7ccca63e35718cab1c4530baa594818fd9dae6055aa7",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\97\\973c3d3f8eda7ef750d37968785bf78afe23d347700bd957b0d7c7f23fad2d26"
+        }
+      }
+    },
+    "3729ab2e-e2fd-46f2-8c87-59b8ec0cb4a8": {
+      "actor": {
+        "kind": "person",
+        "name": "You"
+      },
+      "label": "hyperframes add kinetic-center-build",
+      "startedAt": 1798064759356,
+      "endedAt": 1798064760028,
+      "files": {
+        "compositions/components/kinetic-center-build.html": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\77\\774f75b80d82fbc0c6226b85743804fb7a2229fb038eb0d38fa2e9503072c2e0"
+        },
+        "hyperframes.json": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\9e\\9e300ae8e27683f04e0c5fbca9b8a229b361be4aa9234974a2e3e63f5ae7a58e",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\77\\77365415f936e8275f327e9020b16ab31a6a634625a5c8e05807d28f85cf070c"
+        },
+        "hyperframes.lock.json": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\97\\973c3d3f8eda7ef750d37968785bf78afe23d347700bd957b0d7c7f23fad2d26",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\3b\\3bd576b5c5e0f9391de9527d7c3a7c85658f4b851d33134d424ae2ade42e1133"
+        }
+      }
+    },
+    "e62a8c93-375e-42ff-9811-094152dee268": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798064893950,
+      "endedAt": 1798064895674,
+      "files": {
+        "assets/brand-icon.png": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\e5\\e58881cc872c0c189b82620e2221bbe7e17c21da1fa35dd0466b51c727ce98c8"
+        },
+        "assets/demo.mp4": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\b4\\b41c786e2fd70614833219dd4c56ff2056662bb0c317b1e287aec06c02be2b07"
+        },
+        "assets/fonts/inter-latin-400-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\89\\8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+        },
+        "assets/fonts/inter-latin-500-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\f3\\f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f"
+        },
+        "assets/fonts/inter-latin-600-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\f9\\f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a"
+        },
+        "assets/fonts/inter-latin-700-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\6f\\6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+        },
+        "assets/fonts/inter-latin-800-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\a7\\a7d0a50f15d389cad679238466bdb5fc9787aa0715719064ce25abaff042820d"
+        },
+        "assets/fonts/inter-latin-ext-400-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\67\\6744a7f509ebc6ab220a6cd4ea77e898adf014f03d88dcda5d45d8a9feefb4e9"
+        },
+        "assets/fonts/inter-latin-ext-500-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\2c\\2c6fbc42d315528beb06c1096df45487bf4186c4b78b8111d12c9c951f8acca2"
+        },
+        "assets/fonts/inter-latin-ext-600-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\e4\\e4bdf67b0cd15ca9e184509275be95db942195d3cc2b17f6a0452f2adf75d0bf"
+        },
+        "assets/fonts/inter-latin-ext-700-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\14\\143f9504f1377012aa3e39c90c4354ef429cb0494b9ac0e1437f1a81e5412236"
+        },
+        "assets/fonts/inter-latin-ext-800-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\ea\\eade55593308b9e4916dd7f47826929ce3e40cad85a2b338d56e5fd1e7bf8e5e"
+        },
+        "assets/fonts/jetbrains-mono-latin-500-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\cb\\cb182feeed4d798ff6961d3c79f7026279448fca0676438aaecb21f3fc39553a"
+        },
+        "assets/fonts/jetbrains-mono-latin-700-normal.woff2": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\d0\\d0d4e818808f2a0ba39b2b09d1989366f63494e295f003c7ef436697378507e8"
+        },
+        "assets/voiceover.wav": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\61\\61db481189dc61489db778598355946a68f005354dc7fc059470565fafcf1c2d"
+        },
+        "compositions/bg.html": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\7b\\7b5360872716ecf883311efedf1595943dd67a2ab590d7b61690a71cd1633209"
+        },
+        "compositions/captions.html": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\d0\\d0a03272a25dc2bd31dbca68c650c15e0263ba1ad08c5443221050d263b8a8d7"
+        },
+        "compositions/demo.html": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\de\\def908591066259d1acc2bf53a81dbabbc1b18ec1e032089f5602215fd795c4f"
+        },
+        "compositions/hook.html": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\f0\\f0239c71b7e082e5947e5e25cbcdff4c933c02d68f9eb6586c676806ec8a72ad"
+        },
+        "compositions/outro.html": {
+          "before": null,
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\2c\\2ca66c1d352513bcdf34ec870876ebf78d979c5ac2a110c3d745a7557cbd26ea"
+        },
+        "index.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\bb\\bb26a8f483c4b8ed34f95e1a3fd8bd97e06440351dcb1c24c71d2abdbb1a1d15",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\88\\8892cc7cc9bd47c719ba27c100ec8e6299cb153441a539ca99bdf16fc847658a"
+        }
+      }
+    },
+    "f8bc658d-a3e7-4705-b961-bab46621ee58": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798065078327,
+      "endedAt": 1798065078350,
+      "files": {
+        "compositions/captions.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\d0\\d0a03272a25dc2bd31dbca68c650c15e0263ba1ad08c5443221050d263b8a8d7",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\9f\\9f8520898c5f7cc43711e917902d4993faeb2b22d1b173d3bcc14d9a63d5bf8d"
+        },
+        "compositions/demo.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\de\\def908591066259d1acc2bf53a81dbabbc1b18ec1e032089f5602215fd795c4f",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\02\\029ba8d3fda55b80b0699779b3eb8c76ac8631ed465677589aa66cd3b2a66b46"
+        },
+        "compositions/hook.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\f0\\f0239c71b7e082e5947e5e25cbcdff4c933c02d68f9eb6586c676806ec8a72ad",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\14\\14efbca70760be649b8c5c9896fd2234d104c56507e797b56822861e6b41b19f"
+        },
+        "compositions/outro.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\2c\\2ca66c1d352513bcdf34ec870876ebf78d979c5ac2a110c3d745a7557cbd26ea",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\cf\\cf916645dc59a3977d95964ef3c587128d4451dd313af337a49ad300f56f91f7"
+        }
+      }
+    },
+    "7aa4fc46-c917-4855-99a3-ff73916b8204": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798065274479,
+      "endedAt": 1798065274500,
+      "files": {
+        "compositions/demo.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\02\\029ba8d3fda55b80b0699779b3eb8c76ac8631ed465677589aa66cd3b2a66b46",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\94\\94619795177b11d16b909c6deb49b65694f1c5c6802528404dc390a2809e660a"
+        },
+        "compositions/hook.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\14\\14efbca70760be649b8c5c9896fd2234d104c56507e797b56822861e6b41b19f",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\c0\\c016abf4c7b6ced9a51514afe784cb23a44f92f29ca359ee9ddb67f14b006b00"
+        },
+        "compositions/outro.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\cf\\cf916645dc59a3977d95964ef3c587128d4451dd313af337a49ad300f56f91f7",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\70\\7084afbcb9f9a103021b7e067f5450c460ddf913c6d388a2c97ef49754f49df2"
+        }
+      }
+    },
+    "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798066781838,
+      "endedAt": 1798066781858,
+      "files": {
+        "assets/demo.mp4": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\b4\\b41c786e2fd70614833219dd4c56ff2056662bb0c317b1e287aec06c02be2b07",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\0c\\0cbe77197206da0720e57c6c61368f65724e32b8d53a1c46bc93a3a2a2252110"
+        },
+        "compositions/demo.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\94\\94619795177b11d16b909c6deb49b65694f1c5c6802528404dc390a2809e660a",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\99\\99f76e2467c8d1c8209614fc34c2fb70a31c028aa9b87037ca998cf5e4ed18a8"
+        }
+      }
+    },
+    "994d8916-696e-41ed-8ab2-b0f8d13b3da4": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798096038781,
+      "endedAt": 1798096038799,
+      "files": {
+        "compositions/captions.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\9f\\9f8520898c5f7cc43711e917902d4993faeb2b22d1b173d3bcc14d9a63d5bf8d",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\c8\\c8f6b8db208d704e21759f96f9aea381d5e24dad161acf28c4f1c1db04519800"
+        },
+        "compositions/demo.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\99\\99f76e2467c8d1c8209614fc34c2fb70a31c028aa9b87037ca998cf5e4ed18a8",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\4c\\4c9184c8c0ef3290da9cfc309a4d0f33003a6ec6fbaffaf5b6d9adf46e023714"
+        },
+        "compositions/hook.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\c0\\c016abf4c7b6ced9a51514afe784cb23a44f92f29ca359ee9ddb67f14b006b00",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\eb\\eb54416ebf933a09a7ebd0ae00e4b71345321308376e78a130d4d6e5b03c22f7"
+        },
+        "compositions/outro.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\70\\7084afbcb9f9a103021b7e067f5450c460ddf913c6d388a2c97ef49754f49df2",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\01\\01d7e57e896103218a11ffc7cee1e7f3a47b6790b9e1008f6c59d5618982dc30"
+        }
+      }
+    },
+    "13695054-4fbf-4eba-b021-4b8d155424cf": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798096163681,
+      "endedAt": 1798096163687,
+      "files": {
+        "compositions/demo.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\4c\\4c9184c8c0ef3290da9cfc309a4d0f33003a6ec6fbaffaf5b6d9adf46e023714",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\57\\5718b707a554d11b9ae814ca715376b8e80953645504594015143bfde3be4a07"
+        }
+      }
+    },
+    "210a04e2-0a4b-48f8-aafe-8bec8d0dbf83": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798097220887,
+      "endedAt": 1798097222015,
+      "files": {
+        "compositions/demo.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\57\\5718b707a554d11b9ae814ca715376b8e80953645504594015143bfde3be4a07",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\53\\53dc429dfb0b4d2f8d4f84c689cf078d575dedda16517c04377ddcbf485fc180"
+        },
+        "compositions/hook.html": {
+          "before": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\eb\\eb54416ebf933a09a7ebd0ae00e4b71345321308376e78a130d4d6e5b03c22f7",
+          "after": "C:\\Users\\Facu\\.cache\\hyperframes\\history\\f35087c6-f878-403b-9b4f-0b4e60160dbc\\blobs\\b5\\b5afce2228e9bb2ba962202aec960abb9ddabb8d6e39584008cb86f1d32c1b25"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "210a04e2-0a4b-48f8-aafe-8bec8d0dbf83",
+      "id": "9a2ac62d-22cf-4543-a051-d8e94aa7943a"
+    },
+    "revisions": {
+      "e62a8c93-375e-42ff-9811-094152dee268": [
+        {
+          "id": "7a9db6d2-407c-4511-9668-f8906005b46e",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "reels"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798064921218,
+          "contentHash": "54db8140f3fb85f524dcbac8a2358722f5d7bbb0299e019fa38a5fbfa53d9862",
+          "revision": "e62a8c93-375e-42ff-9811-094152dee268",
+          "inputFingerprint": "d2c9c36f40947db2874afc6b9a0b36689b0078487093ac855acd73a691f64b60",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e59972d6-cc1a-4090-b2fe-1e1197eec7b2"
+        }
+      ],
+      "f8bc658d-a3e7-4705-b961-bab46621ee58": [
+        {
+          "id": "f1979b28-ebfe-45d3-bb92-2a75bd276c86",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "reels"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798065100826,
+          "contentHash": "0d84cdede6e7abc45cd2189e45d13ccbf56a58928acc306d87cd4fe6012845df",
+          "revision": "f8bc658d-a3e7-4705-b961-bab46621ee58",
+          "inputFingerprint": "86a4258c8d3a4dfca1932896769b01c9972931e7131752bd9f5596b90abbd60d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e59972d6-cc1a-4090-b2fe-1e1197eec7b2"
+        }
+      ],
+      "7aa4fc46-c917-4855-99a3-ff73916b8204": [
+        {
+          "id": "2fc427ac-2a8e-43f2-a581-174c50a38e05",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "reels"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798065298030,
+          "contentHash": "05338577b664a087c3ccf6c19ee16faeb1d5ec1fd77180c78f96109be090531a",
+          "revision": "7aa4fc46-c917-4855-99a3-ff73916b8204",
+          "inputFingerprint": "4817d3c1fd92d54ff83a33021adcb2395b2f01541ead9d2ef7b651392ae43257",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "d149808f-72cd-4c4c-ab25-c9b50ec5959c"
+        }
+      ],
+      "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed": [
+        {
+          "id": "eaf6550d-950e-4f14-b84e-17ba78dafe3b",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "reels"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798066808517,
+          "contentHash": "05338577b664a087c3ccf6c19ee16faeb1d5ec1fd77180c78f96109be090531a",
+          "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+          "inputFingerprint": "157fc050c01d3282a1ac2ad22719a468e97bfd091878d358b69c639771922c0c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "371c3cf1-618f-46a6-9c32-e8f7c3313b3b"
+        }
+      ],
+      "994d8916-696e-41ed-8ab2-b0f8d13b3da4": [
+        {
+          "id": "852fa8df-05cf-4b2d-a95b-cdd5dd590a63",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "reels"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798096057080,
+          "contentHash": "9c37823becadcf273dd15df922cadc09db50bda1019f1f9bb9254f0c20df34cc",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "d149808f-72cd-4c4c-ab25-c9b50ec5959c"
+        }
+      ],
+      "210a04e2-0a4b-48f8-aafe-8bec8d0dbf83": [
+        {
+          "id": "9a2ac62d-22cf-4543-a051-d8e94aa7943a",
+          "scope": "project",
+          "report": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\hf_reel_02\\.hyperframes\\artifacts\\checks\\9a2ac62d-22cf-4543-a051-d8e94aa7943a.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "reels"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798097245681,
+          "contentHash": "b94400e41d5e70e8e8b77ffd104edb3f45ccd3db4875eb34d4461cec5430f850",
+          "revision": "210a04e2-0a4b-48f8-aafe-8bec8d0dbf83",
+          "inputFingerprint": "f37099cf1e241678320c53961a3b3542d989100737f138e872fe8972995011e0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": {
+      "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+      "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-7"
+    },
+    "revisions": {
+      "f8bc658d-a3e7-4705-b961-bab46621ee58": [
+        {
+          "scope": "full",
+          "id": "4accfa80-03e3-4ca4-98d2-5b3e63903bd7-0",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps\\frame-00-at-0.2s.png",
+          "time": 0.2,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798065121359,
+          "contentHash": "bc3f45cd603de9cbbc9b30c6121e09936b459e67d0598d3d846b4a5191e141fe",
+          "revision": "f8bc658d-a3e7-4705-b961-bab46621ee58",
+          "inputFingerprint": "86a4258c8d3a4dfca1932896769b01c9972931e7131752bd9f5596b90abbd60d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "4accfa80-03e3-4ca4-98d2-5b3e63903bd7-1",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps\\frame-01-at-2.8s.png",
+          "time": 2.8,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798065121359,
+          "contentHash": "f2952ca56b5b009a15eb90beb69910fdf92ae421f1ac3e9c38c6c2d5bbad1b5a",
+          "revision": "f8bc658d-a3e7-4705-b961-bab46621ee58",
+          "inputFingerprint": "86a4258c8d3a4dfca1932896769b01c9972931e7131752bd9f5596b90abbd60d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "4accfa80-03e3-4ca4-98d2-5b3e63903bd7-2",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps\\frame-02-at-14s.png",
+          "time": 14,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798065121360,
+          "contentHash": "18ac93073c61d5827bb4117538a1fabf57760683cd662fa8bf9291b432276f5a",
+          "revision": "f8bc658d-a3e7-4705-b961-bab46621ee58",
+          "inputFingerprint": "86a4258c8d3a4dfca1932896769b01c9972931e7131752bd9f5596b90abbd60d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "4accfa80-03e3-4ca4-98d2-5b3e63903bd7-3",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps\\frame-03-at-25.5s.png",
+          "time": 25.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798065121360,
+          "contentHash": "4496e3c0c06d5a8a0e18afb0390596eb32a7b09bf5a5bed97ff609d1c10e7778",
+          "revision": "f8bc658d-a3e7-4705-b961-bab46621ee58",
+          "inputFingerprint": "86a4258c8d3a4dfca1932896769b01c9972931e7131752bd9f5596b90abbd60d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "4accfa80-03e3-4ca4-98d2-5b3e63903bd7-4",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps\\frame-04-at-29.5s.png",
+          "time": 29.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798065121361,
+          "contentHash": "b24b8a56c8d514e36fd4562fc01f0365aad1dea40043cb4cb166c8e2952a2a09",
+          "revision": "f8bc658d-a3e7-4705-b961-bab46621ee58",
+          "inputFingerprint": "86a4258c8d3a4dfca1932896769b01c9972931e7131752bd9f5596b90abbd60d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "4accfa80-03e3-4ca4-98d2-5b3e63903bd7-5",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps\\frame-05-at-33.5s.png",
+          "time": 33.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798065121362,
+          "contentHash": "a86547fb0700cecf74e722b9118982b0ba2cc62402f9a659c234f04764883420",
+          "revision": "f8bc658d-a3e7-4705-b961-bab46621ee58",
+          "inputFingerprint": "86a4258c8d3a4dfca1932896769b01c9972931e7131752bd9f5596b90abbd60d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "4accfa80-03e3-4ca4-98d2-5b3e63903bd7-6",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps\\frame-06-at-37.35s.png",
+          "time": 37.35,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798065121363,
+          "contentHash": "0c57d4a906aa0201727e6bd9400d6f0f6215d0dfcd97346902fb973aed00d44b",
+          "revision": "f8bc658d-a3e7-4705-b961-bab46621ee58",
+          "inputFingerprint": "86a4258c8d3a4dfca1932896769b01c9972931e7131752bd9f5596b90abbd60d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed": [
+        {
+          "scope": "full",
+          "id": "dda779f6-6177-451e-87fe-349679d3f014-0",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_edit\\frame-00-at-25.2s.png",
+          "time": 25.2,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798066826298,
+          "contentHash": "e624898518e8434f06507a71d74593d3c56c7ce4e38f00e08771cc0831b9a3ff",
+          "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+          "inputFingerprint": "157fc050c01d3282a1ac2ad22719a468e97bfd091878d358b69c639771922c0c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "dda779f6-6177-451e-87fe-349679d3f014-1",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_edit\\frame-01-at-26.8s.png",
+          "time": 26.8,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798066826300,
+          "contentHash": "4b7354f325a264267e6237c01183f0fc328aa554d1adbe6327ec6f7737d4ca20",
+          "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+          "inputFingerprint": "157fc050c01d3282a1ac2ad22719a468e97bfd091878d358b69c639771922c0c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "dda779f6-6177-451e-87fe-349679d3f014-2",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_edit\\frame-02-at-27.3s.png",
+          "time": 27.3,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798066826301,
+          "contentHash": "0dce95ceeb92d11996a2ada29addf33ddfcb9596a148548fd51c553a6cb950a2",
+          "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+          "inputFingerprint": "157fc050c01d3282a1ac2ad22719a468e97bfd091878d358b69c639771922c0c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "dda779f6-6177-451e-87fe-349679d3f014-3",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_edit\\frame-03-at-27.52s.png",
+          "time": 27.52,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798066826302,
+          "contentHash": "c0b5fc8cca2a325b9b601e1d08d75f6ca854c8ce1887d38dfa092161e95f657a",
+          "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+          "inputFingerprint": "157fc050c01d3282a1ac2ad22719a468e97bfd091878d358b69c639771922c0c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "dda779f6-6177-451e-87fe-349679d3f014-4",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_edit\\frame-04-at-27.8s.png",
+          "time": 27.8,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798066826304,
+          "contentHash": "5b08f7c13df01b5bb743df7dc87190bb42c3bcf4ab852c9d8710f7d976f57630",
+          "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+          "inputFingerprint": "157fc050c01d3282a1ac2ad22719a468e97bfd091878d358b69c639771922c0c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "dda779f6-6177-451e-87fe-349679d3f014-5",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_edit\\frame-05-at-29.5s.png",
+          "time": 29.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798066826305,
+          "contentHash": "a605dbee1bcfd62454a301f8bf068da86b0a3e324b145fa16961d716a9b01129",
+          "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+          "inputFingerprint": "157fc050c01d3282a1ac2ad22719a468e97bfd091878d358b69c639771922c0c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "dda779f6-6177-451e-87fe-349679d3f014-6",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_edit\\frame-06-at-37.35s.png",
+          "time": 37.35,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798066826308,
+          "contentHash": "b69426f2a5c1cbc2814d7ea86850bdab095b86220f2051077faef0a45514c51b",
+          "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+          "inputFingerprint": "157fc050c01d3282a1ac2ad22719a468e97bfd091878d358b69c639771922c0c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "994d8916-696e-41ed-8ab2-b0f8d13b3da4": [
+        {
+          "scope": "full",
+          "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-0",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_centered\\frame-00-at-0.2s.png",
+          "time": 0.2,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798096072391,
+          "contentHash": "ed38e7b61266363902bb03e5a5562c79ce37886f639a96b79e0c5870da12a1f1",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-1",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_centered\\frame-01-at-3s.png",
+          "time": 3,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798096072393,
+          "contentHash": "71e06cfa0274c362bd7c35f537e43dbbb32b6f47acc3ff31bf86083ffba4e915",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-2",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_centered\\frame-02-at-14s.png",
+          "time": 14,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798096072395,
+          "contentHash": "3c987d86cbd70c5ff5303ea2042db83d6f10bc351771d94b4ae890a1c38251a6",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-3",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_centered\\frame-03-at-25.5s.png",
+          "time": 25.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798096072396,
+          "contentHash": "6a4e50fab7fde9a055564c98e6264d62036f2a078b2cbea72257e3bf5ca7363e",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-4",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_centered\\frame-04-at-28.2s.png",
+          "time": 28.2,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798096072398,
+          "contentHash": "2d203e0f8730a6a42445925b088001e0cd73d20511023a456d45db9663a8b923",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-5",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_centered\\frame-05-at-31.2s.png",
+          "time": 31.2,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798096072400,
+          "contentHash": "4c695c6a9a8be5eaee76405d9321ecaeca268128433523ba13ce3f063c3fe5dd",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-6",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_centered\\frame-06-at-34.5s.png",
+          "time": 34.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798096072402,
+          "contentHash": "2b235973150e3acdb86ff11faf2aa05bba41b22478039013eec84f8630c4b7b7",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "da74001d-ae8b-4f77-b9ce-ab7d0bcaa774-7",
+          "image": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\hf_snaps_centered\\frame-07-at-37.35s.png",
+          "time": 37.35,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798096072404,
+          "contentHash": "c6afc30a0ab87d7e310923f465e4a555463b876a8f24c8a3124a9741ae5209a0",
+          "revision": "994d8916-696e-41ed-8ab2-b0f8d13b3da4",
+          "inputFingerprint": "87811f38e5e6026611fe953262a14143891b8fbb9767163b9e2cb54bef4723bd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "371c3cf1-618f-46a6-9c32-e8f7c3313b3b",
+      "completedAt": 1798097328196,
+      "output": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\reel_02_hf_raw.mp4",
+      "status": "completed",
+      "revision": "210a04e2-0a4b-48f8-aafe-8bec8d0dbf83"
+    },
+    "retainedRevisions": [
+      "210a04e2-0a4b-48f8-aafe-8bec8d0dbf83",
+      "13695054-4fbf-4eba-b021-4b8d155424cf"
+    ]
+  },
+  "pendingArtifactCleanup": [
+    {
+      "path": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\hf_reel_02\\.hyperframes\\artifacts\\checks\\eaf6550d-950e-4f14-b84e-17ba78dafe3b.json",
+      "hash": "05338577b664a087c3ccf6c19ee16faeb1d5ec1fd77180c78f96109be090531a",
+      "revision": "4aaeda15-b70e-4329-ae0f-aa28d8c8c9ed",
+      "id": "eaf6550d-950e-4f14-b84e-17ba78dafe3b",
+      "kind": "checks"
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 6
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 3,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 10.713,
+        "selector": "div.dock-badge-line > span:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 577.05,
+          "top": 1409.21,
+          "right": 882.55,
+          "bottom": 1443.21,
+          "width": 305.5,
+          "height": 34
+        },
+        "containerSelector": "#badge-0 > div:nth-of-type(1) > span:nth-of-type(2)",
+        "text": "Voz → PDF · Al instante",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/demo.html",
+        "bbox": {
+          "x": 577.05,
+          "y": 1409.21,
+          "width": 305.5,
+          "height": 34
+        },
+        "firstSeen": 10.713,
+        "lastSeen": 10.713,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10.713
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 24.997,
+        "selector": "#badge-0 > div:nth-of-type(1) > span:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 640.25,
+          "top": 1393.23,
+          "right": 817.33,
+          "bottom": 1428.23,
+          "width": 177.08,
+          "height": 35
+        },
+        "containerSelector": "#badge-1 > div:nth-of-type(1) > span:nth-of-type(2)",
+        "text": "Dictado local",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/demo.html",
+        "bbox": {
+          "x": 640.25,
+          "y": 1393.23,
+          "width": 177.08,
+          "height": 35
+        },
+        "firstSeen": 24.997,
+        "lastSeen": 24.997,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          24.997
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 24.997,
+        "selector": "#badge-0 > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 624.89,
+          "top": 1424.54,
+          "right": 809.7,
+          "bottom": 1461.54,
+          "width": 184.81,
+          "height": 37
+        },
+        "containerSelector": "#badge-1 > div:nth-of-type(2)",
+        "text": "Sin teclear",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/demo.html",
+        "bbox": {
+          "x": 624.89,
+          "y": 1424.54,
+          "width": 184.81,
+          "height": 37
+        },
+        "firstSeen": 24.997,
+        "lastSeen": 24.997,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          24.997
+        ]
+      }
+    ],
+    "duration": 37.6,
+    "samples": [
+      2.089,
+      6.267,
+      10.444,
+      14.622,
+      18.8,
+      22.978,
+      27.156,
+      31.333,
+      35.511,
+      37.567
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 3,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 8,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      2.089,
+      10.444,
+      18.8,
+      27.156,
+      35.511
+    ],
+    "checked": 38,
+    "passed": 38
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 301
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

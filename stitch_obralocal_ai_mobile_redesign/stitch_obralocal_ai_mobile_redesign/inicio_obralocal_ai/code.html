@@ -1,0 +1,580 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio (Cuaderno y Notas) — ObraLocal AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'terracotta': '#EA580C',
+        'terracotta-soft': '#FFD6B0',
+        'slate-ink': '#2C2621',
+        'warm-canvas': '#F9F7F2',
+        'card-white': '#FFFDF7',
+        'border-subtle': '#E5DFD2',
+        'emerald-free': '#059669',
+        'emerald-soft': '#D4EDDA',
+        'amber-tax': '#D97706',
+        'amber-soft': '#FFF3A1',
+        'coral-alert': '#DC2626',
+        'coral-soft': '#FAD2D8',
+        'primary': '#D04B00',
+        'on-primary': '#060606',
+        'primary-container': '#FFD6B0',
+        'on-primary-container': '#4A2500',
+        'secondary': '#4B7094',
+        'on-secondary': '#FFFDF9',
+        'secondary-container': '#EAE5D9',
+        'on-secondary-container': '#3D352E',
+        'surface': '#F9F7F2',
+        'surface-container-lowest': '#FFFDF7',
+        'surface-warm-card': '#FFFDF7',
+        'surface-container-low': '#F5F1E6',
+        'surface-container': '#EFECE4',
+        'on-surface': '#2C2621',
+        'on-surface-variant': '#6B6860',
+        'outline': '#6B6860',
+        'outline-variant': '#E5DFD2',
+        'success': '#059669',
+        'on-success': '#1C1C1C',
+        'success-container': '#D4EDDA',
+        'on-success-container': '#1B3A24',
+        'warning': '#D97706',
+        'on-warning': '#1A1C1A',
+        'warning-container': '#FFF3A1',
+        'on-warning-container': '#3E3300',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FAD2D8',
+        'on-error-container': '#5A121C',
+        'info': '#2563EB',
+        'on-info': '#FFFFFF',
+        'info-container': '#CBE4F9',
+        'on-info-container': '#143552',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.35px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    /* Textured cotton paper canvas */
+    .cotton-paper {
+      background-color: #F9F7F2;
+      background-image:
+        radial-gradient(rgba(107, 104, 96, 0.06) 1px, transparent 0),
+        radial-gradient(rgba(180, 165, 140, 0.05) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    .ink-charcoal { color: #2C2621; }
+    .ink-muted { color: #6B6860; }
+    .ink-sub-yellow { color: #4A473E; }
+    .ink-sub-peach { color: #4A433C; }
+    .ink-sub-blue { color: #3B4652; }
+    .ink-sub-green { color: #354B3B; }
+    .ink-sub-lavender { color: #463D52; }
+    .ink-sub-rose { color: #523B40; }
+
+    .paper-cream { background-color: #FFFDF7; border-color: #E6E1D6; }
+    .paper-avatar { background-color: #E8DFCE; border-color: #FFFDF7; }
+    .paper-hole { background-color: #E9E4D8; border-color: #D4CEC0; }
+    .paper-grid { border-color: #EFECE4; }
+    .paper-divider { border-color: #EAE4D8; }
+    .avatar-ring { border-color: #F9F7F2; }
+
+    .stamp-gold { background-color: #FEF3C7; color: #B45309; }
+
+    /* Post-it pastel colors */
+    .postit-yellow { background-color: #FFF3A1; }
+    .postit-peach { background-color: #FFD6B0; }
+    .postit-blue { background-color: #CBE4F9; }
+    .postit-green { background-color: #D4EDDA; }
+    .postit-lavender { background-color: #E5D4F3; }
+    .postit-rose { background-color: #FAD2D8; }
+    .postit-icon-bg { background-color: rgba(30, 30, 30, 0.07); }
+
+    /* Post-it card shadow & subtle curled bottom-right corner */
+    .postit-card {
+      position: relative;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+      border-radius: 4px 4px 14px 4px;
+    }
+
+    .postit-card::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 18px;
+      height: 18px;
+      background: linear-gradient(135deg, rgba(0, 0, 0, 0.08) 0%, rgba(255, 255, 255, 0.45) 55%, rgba(249, 247, 242, 0.95) 56%);
+      border-top-left-radius: 6px;
+      pointer-events: none;
+    }
+
+    /* Translucent washi tape */
+    .washi-tape {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 52px;
+      height: 18px;
+      backdrop-filter: blur(1px);
+      border-left: 1px dashed rgba(0, 0, 0, 0.08);
+      border-right: 1px dashed rgba(0, 0, 0, 0.08);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      pointer-events: none;
+    }
+
+    .washi-lavender { background-color: rgba(196, 181, 253, 0.55); }
+    .washi-rose { background-color: rgba(249, 168, 212, 0.55); }
+
+    /* Clean sans-serif accent font */
+    .font-hand {
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.015em;
+    }
+
+    /* Stacked paper sheet thickness for spiral calendar */
+    .calendar-stack {
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.06),
+        0 3px 0 -1px #EFECE4,
+        0 4px 0 -1px rgba(0, 0, 0, 0.07),
+        0 6px 0 -2px #E7E3D9,
+        0 7px 0 -2px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Soft yellow highlighter stroke */
+    .highlighter-yellow {
+      background: linear-gradient(180deg, transparent 35%, rgba(255, 236, 102, 0.72) 36%, rgba(255, 236, 102, 0.72) 88%, transparent 89%);
+    }
+
+    /* Bottom navigation bar */
+    .nav-cream {
+      background-color: #F5F1E6;
+      border-color: #E2DDD0;
+    }
+
+    .sticky-note-mini {
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .sticky-note-legend {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+  </style>
+</head>
+<body class="cotton-paper ink-charcoal font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto cotton-paper flex flex-col relative pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. Top Header -->
+    <header class="px-5 pt-5 pb-3 flex items-center justify-between gap-3">
+      <div class="flex flex-col">
+        <h1 class="font-headline text-headline-lg ink-charcoal">¡Hola, Facu!</h1>
+        <p class="font-body text-body-md ink-muted">Tu día de un vistazo</p>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" aria-label="Notificaciones" class="w-11 h-11 rounded-full paper-cream border ink-charcoal inline-flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.05)] active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;wght&#39; 350;" aria-hidden="true">notifications</span>
+        </button>
+
+        <button type="button" aria-label="Perfil de Facu" class="relative w-11 h-11 rounded-full paper-avatar border-2 shadow-[0_2px_6px_rgba(0,0,0,0.08)] inline-flex items-center justify-center font-title text-label-lg font-bold ink-charcoal active:scale-95 transition-transform">
+          <span>FA</span>
+          <span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-coral-alert border-2 avatar-ring" aria-label="1 aviso sin leer"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-5 pt-2 flex flex-col gap-6">
+
+      <!-- 2. KPI Summary Banner (Torn Notebook Strip) -->
+      <section aria-label="Resumen de facturación" class="relative drop-shadow-[0_4px_10px_rgba(0,0,0,0.06)]">
+        <div class="relative paper-cream border-t border-x rounded-t-sm pl-9 pr-4 py-3.5 flex items-center justify-between gap-3">
+          <!-- Punched binder holes on the left edge -->
+          <div class="absolute left-2.5 top-0 bottom-0 flex flex-col justify-around py-2 pointer-events-none" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner"></span>
+            <span class="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner"></span>
+            <span class="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner"></span>
+          </div>
+
+          <!-- Left: KPI Label & Bold Figure -->
+          <div class="flex flex-col">
+            <span class="font-body text-label-md font-medium ink-muted">Facturado este mes:</span>
+            <span class="font-mono text-display-lg-mobile font-bold ink-charcoal tabular-nums">2.450 €</span>
+          </div>
+
+          <!-- Right: Warm Gold Stamp/Badge Icon -->
+          <div class="w-12 h-12 rounded-full stamp-gold border-2 border-dashed border-amber-tax flex items-center justify-center shrink-0 rotate-[6deg]" aria-hidden="true">
+            <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1, &#39;wght&#39; 400;">verified</span>
+          </div>
+        </div>
+
+        <!-- Soft torn-paper bottom border -->
+        <svg class="w-full h-2 block" viewBox="0 0 350 10" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,0 L350,0 L350,5 L340,8 L330,4 L318,9 L306,5 L295,8 L283,4 L270,9 L258,5 L246,8 L234,4 L222,9 L210,5 L198,8 L186,4 L174,9 L162,5 L150,8 L138,4 L126,9 L114,5 L102,8 L90,4 L78,9 L66,5 L54,8 L42,4 L30,9 L18,5 L8,8 L0,5 Z" fill="#FFFDF7"></path>
+          <path d="M0,5 L8,8 L18,5 L30,9 L42,4 L54,8 L66,5 L78,9 L90,4 L102,8 L114,5 L126,9 L138,4 L150,8 L162,5 L174,9 L186,4 L198,8 L210,5 L222,9 L234,4 L246,8 L258,5 L270,9 L283,4 L295,8 L306,5 L318,9 L330,4 L340,8 L350,5" fill="none" stroke="#E5DFD2" stroke-width="1"></path>
+        </svg>
+      </section>
+
+      <!-- 3. 2x3 Module Grid (Color-Coded Post-it Notes) -->
+      <section aria-label="Módulos principales" class="pt-1">
+        <div class="grid grid-cols-2 gap-4 items-stretch">
+
+          <!-- Card 1: Obras (Butter Yellow + Pushpin top-right) -->
+          <a href="#obras" class="postit-card postit-yellow p-4 pt-5 min-h-[126px] flex flex-col justify-between gap-3 -rotate-[1deg] active:scale-[0.98] transition-transform">
+            <!-- Red/terracotta pushpin top-right -->
+            <svg class="absolute -top-2 right-3 w-5 h-6 drop-shadow-[0_2px_2px_rgba(0,0,0,0.2)]" viewBox="0 0 24 28" aria-hidden="true">
+              <circle cx="12" cy="8" r="6" fill="#D9534F"></circle>
+              <circle cx="10.5" cy="6.5" r="2" fill="#F29B99"></circle>
+              <rect x="10.5" y="13" width="3" height="6" rx="1" fill="#A93226"></rect>
+              <path d="M12,19 L12,26" stroke="#6B6860" stroke-width="1.6" stroke-linecap="round"></path>
+            </svg>
+
+            <div class="w-9 h-9 rounded-sm postit-icon-bg flex items-center justify-center ink-charcoal">
+              <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;wght&#39; 350;" aria-hidden="true">construction</span>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md font-bold ink-charcoal">Obras</h2>
+              <p class="font-body text-label-md font-medium ink-sub-yellow">4 activas • 2 pendientes</p>
+            </div>
+          </a>
+
+          <!-- Card 2: Presupuestos (Peach/Apricot + Translucent Tape top-center) -->
+          <a href="#presupuestos" class="postit-card postit-peach p-4 pt-5 min-h-[126px] flex flex-col justify-between gap-3 rotate-[0.9deg] active:scale-[0.98] transition-transform">
+            <span class="washi-tape bg-card-white/55" aria-hidden="true"></span>
+
+            <div class="w-9 h-9 rounded-sm postit-icon-bg flex items-center justify-center ink-charcoal">
+              <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;wght&#39; 350;" aria-hidden="true">fact_check</span>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md font-bold ink-charcoal">Presupuestos</h2>
+              <p class="font-body text-label-md font-medium ink-sub-peach">3 por aprobar • 1.890 €</p>
+            </div>
+          </a>
+
+          <!-- Card 3: Clientes (Sky Blue + Blue Pushpin top-right) -->
+          <a href="#clientes" class="postit-card postit-blue p-4 pt-5 min-h-[126px] flex flex-col justify-between gap-3 rotate-[0.7deg] active:scale-[0.98] transition-transform">
+            <!-- Blue pushpin top-right -->
+            <svg class="absolute -top-2 right-3 w-5 h-6 drop-shadow-[0_2px_2px_rgba(0,0,0,0.2)]" viewBox="0 0 24 28" aria-hidden="true">
+              <circle cx="12" cy="8" r="6" fill="#2563EB"></circle>
+              <circle cx="10.5" cy="6.5" r="2" fill="#93C5FD"></circle>
+              <rect x="10.5" y="13" width="3" height="6" rx="1" fill="#1D4ED8"></rect>
+              <path d="M12,19 L12,26" stroke="#6B6860" stroke-width="1.6" stroke-linecap="round"></path>
+            </svg>
+
+            <div class="w-9 h-9 rounded-sm postit-icon-bg flex items-center justify-center ink-charcoal">
+              <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;wght&#39; 350;" aria-hidden="true">group</span>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md font-bold ink-charcoal">Clientes</h2>
+              <p class="font-body text-label-md font-medium ink-sub-blue">28 activos • Agenda</p>
+            </div>
+          </a>
+
+          <!-- Card 4: Fiscal & Impuestos (Sage/Mint Green + Silver Paperclip top-right) -->
+          <a href="#hucha-fiscal" class="postit-card postit-green p-4 pt-5 min-h-[126px] flex flex-col justify-between gap-3 -rotate-[0.9deg] active:scale-[0.98] transition-transform">
+            <!-- Silver metallic paperclip top-right -->
+            <svg class="absolute -top-2.5 right-3 w-5 h-8 drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]" viewBox="0 0 20 34" fill="none" aria-hidden="true">
+              <path d="M6,18 L6,7 C6,4 8.5,2 11,2 C13.5,2 16,4 16,7 L16,24 C16,28 13,31 9.5,31 C6,31 3,28 3,24 L3,10" stroke="#7A8288" stroke-width="2.1" stroke-linecap="round"></path>
+              <path d="M6,18 L6,7 C6,4 8.5,2 11,2 C13.5,2 16,4 16,7" stroke="#D1D5DB" stroke-width="0.9" stroke-linecap="round"></path>
+            </svg>
+
+            <div class="w-9 h-9 rounded-sm postit-icon-bg flex items-center justify-center ink-charcoal">
+              <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;wght&#39; 350;" aria-hidden="true">calculate</span>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md font-bold ink-charcoal">Fiscal &amp; Impuestos</h2>
+              <p class="font-body text-label-md font-medium ink-sub-green">Trimestre 4 • Al día</p>
+            </div>
+          </a>
+
+          <!-- Card 5: Facturas (Lavender + Purple Translucent Tape top-center) -->
+          <a href="#facturas" class="postit-card postit-lavender p-4 pt-5 min-h-[126px] flex flex-col justify-between gap-3 -rotate-[0.6deg] active:scale-[0.98] transition-transform">
+            <span class="washi-tape washi-lavender" aria-hidden="true"></span>
+
+            <div class="w-9 h-9 rounded-sm postit-icon-bg flex items-center justify-center ink-charcoal">
+              <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;wght&#39; 350;" aria-hidden="true">receipt_long</span>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md font-bold ink-charcoal">Facturas</h2>
+              <p class="font-body text-label-md font-medium ink-sub-lavender">5 emitidas este mes</p>
+            </div>
+          </a>
+
+          <!-- Card 6: Gastos (Rose/Blush + Pink Translucent Tape top-center) -->
+          <a href="#gastos" class="postit-card postit-rose p-4 pt-5 min-h-[126px] flex flex-col justify-between gap-3 rotate-[1deg] active:scale-[0.98] transition-transform">
+            <span class="washi-tape washi-rose" aria-hidden="true"></span>
+
+            <div class="w-9 h-9 rounded-sm postit-icon-bg flex items-center justify-center ink-charcoal">
+              <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;wght&#39; 350;" aria-hidden="true">savings</span>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md font-bold ink-charcoal">Gastos</h2>
+              <p class="font-body text-label-md font-medium ink-sub-rose">Registrar ticket</p>
+            </div>
+          </a>
+
+        </div>
+      </section>
+
+      <!-- 4. Spiral Desk Calendar Widget (Bottom Section) -->
+      <section aria-label="Mi Calendario" class="relative pt-3 pb-2">
+        <!-- Metallic double-loop wire binding along the top edge -->
+        <div class="absolute top-0 left-4 right-4 z-20 flex items-center justify-between px-1 pointer-events-none" aria-hidden="true">
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+          <svg class="w-4 h-6" viewBox="0 0 16 24"><circle cx="8" cy="18" r="2.8" fill="#D4CFC4"></circle><path d="M5,18 L5,6 C5,3 11,3 11,6 L11,18" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round"></path><path d="M5,16 L5,6 C5,4 11,4 11,6" fill="none" stroke="#E5E7EB" stroke-width="0.9" stroke-linecap="round"></path></svg>
+        </div>
+
+        <div class="paper-cream border rounded-md pt-6 pb-4 px-3.5 calendar-stack">
+          <!-- Calendar Header -->
+          <div class="flex items-center justify-between px-1 pb-3 border-b paper-divider">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[19px] ink-muted" style="font-variation-settings: &#39;wght&#39; 350;" aria-hidden="true">calendar_today</span>
+              <h2 class="font-title text-title-md font-bold ink-charcoal">Mi Calendario</h2>
+            </div>
+            <span class="font-label text-label-md font-semibold ink-muted">Noviembre 2026</span>
+          </div>
+
+          <!-- Weekday labels -->
+          <div class="grid grid-cols-7 text-center pt-2.5 pb-1.5 border-b paper-grid">
+            <span class="font-label text-label-sm font-semibold ink-muted">Lun</span>
+            <span class="font-label text-label-sm font-semibold ink-muted">Mar</span>
+            <span class="font-label text-label-sm font-semibold ink-muted">Mié</span>
+            <span class="font-label text-label-sm font-semibold ink-muted">Jue</span>
+            <span class="font-label text-label-sm font-semibold ink-muted">Vie</span>
+            <span class="font-label text-label-sm font-semibold ink-muted">Sáb</span>
+            <span class="font-label text-label-sm font-semibold ink-muted">Dom</span>
+          </div>
+
+          <!-- 7-Column Calendar Grid (Nov 2026 starts on Sunday: 6 blank cells, then 1..30) -->
+          <div class="grid grid-cols-7 border-l paper-grid text-mono-sm font-mono tabular-nums">
+            <!-- Row 1: Mon-Sat Oct (muted) + Sun 1 Nov -->
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">26</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">27</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">28</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">29</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">30</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">31</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">1</div>
+
+            <!-- Row 2: 2..8 -->
+            <div class="h-10 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span>2</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <div class="h-10 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span>3</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-charcoal">4</div>
+            <div class="h-10 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span>5</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-charcoal">6</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">7</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">8</div>
+
+            <!-- Row 3: 9..15 -->
+            <div class="h-10 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span>9</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <div class="h-10 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span>10</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-charcoal">11</div>
+            <div class="h-10 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span>12</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-charcoal">13</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">14</div>
+            <div class="h-10 border-r border-b paper-grid p-1 ink-muted">15</div>
+
+            <!-- Row 4: 16..22 (yellow highlighter across 16-18, pink sticky note on 20, hand-drawn circle on 22) -->
+            <div class="h-12 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span class="highlighter-yellow px-0.5">16</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <div class="h-12 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span class="highlighter-yellow px-0.5">17</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <div class="h-12 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span class="highlighter-yellow px-0.5">18</span>
+            </div>
+            <div class="h-12 border-r border-b paper-grid p-1 relative ink-charcoal">
+              <span>19</span>
+              <span class="material-symbols-outlined text-[12px] text-emerald-free absolute bottom-0.5 right-0.5" aria-label="Completado">check</span>
+            </div>
+            <!-- Day 20 with tiny pink sticky-note overlay -->
+            <div class="h-12 border-r border-b paper-grid p-0.5 relative ink-charcoal overflow-visible">
+              <span class="text-label-sm pl-0.5">20</span>
+              <div class="mt-0.5 postit-rose rounded-sm px-1 py-0.5 sticky-note-mini -rotate-[2deg] relative z-10 w-[52px]">
+                <p class="font-hand text-label-sm font-bold ink-charcoal">IVA nov</p>
+              </div>
+            </div>
+            <div class="h-12 border-r border-b paper-grid p-1 ink-muted">21</div>
+            <!-- Day 22 (Today) with hand-drawn circle -->
+            <div class="h-12 border-r border-b paper-grid p-1 relative flex items-center justify-center ink-charcoal font-bold">
+              <svg class="w-8 h-8 absolute inset-0 m-auto pointer-events-none" viewBox="0 0 36 36" aria-hidden="true">
+                <path d="M18,4 C27,3.5 33,10 32.5,18.5 C32,27 25.5,32 17,31.5 C8.5,31 4,25 4.5,16.5 C5,9 11.5,4.5 19.5,5" fill="none" stroke="#EA580C" stroke-width="2" stroke-linecap="round"></path>
+              </svg>
+              <span class="relative z-10">22</span>
+            </div>
+
+            <!-- Row 5: 23..29 (yellow sticky note on 24) -->
+            <div class="h-12 border-r border-b paper-grid p-1 ink-charcoal">
+              <span class="highlighter-yellow px-0.5">23</span>
+            </div>
+            <div class="h-12 border-r border-b paper-grid p-0.5 relative ink-charcoal overflow-visible">
+              <span class="text-label-sm pl-0.5">24</span>
+              <div class="mt-0.5 postit-yellow rounded-sm px-1 py-0.5 sticky-note-mini rotate-[1.5deg] relative z-10 w-14">
+                <p class="font-hand text-label-sm font-bold ink-charcoal">14h Juan</p>
+              </div>
+            </div>
+            <div class="h-12 border-r border-b paper-grid p-1 ink-charcoal">25</div>
+            <div class="h-12 border-r border-b paper-grid p-1 ink-charcoal">26</div>
+            <div class="h-12 border-r border-b paper-grid p-1 ink-charcoal">27</div>
+            <div class="h-12 border-r border-b paper-grid p-1 ink-muted">28</div>
+            <div class="h-12 border-r border-b paper-grid p-1 ink-muted">29</div>
+          </div>
+
+          <!-- Mini sticky-note annotations legend strip inside calendar footer -->
+          <div class="mt-3 pt-2.5 border-t border-dashed paper-divider flex flex-wrap items-center gap-2">
+            <div class="min-w-0 inline-flex items-center gap-1.5 postit-yellow px-2.5 py-1 rounded-sm sticky-note-legend -rotate-[0.8deg]">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-tax shrink-0"></span>
+              <span class="font-hand text-body-md font-bold ink-charcoal">14:00 - Cita con Juan (Obra Centro)</span>
+            </div>
+            <div class="min-w-0 inline-flex items-center gap-1.5 postit-rose px-2.5 py-1 rounded-sm sticky-note-legend rotate-[0.8deg]">
+              <span class="w-1.5 h-1.5 rounded-full bg-coral-alert shrink-0"></span>
+              <span class="font-hand text-body-md font-bold ink-charcoal">Límite IVA 20 de nov</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 5. Bottom Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] h-[68px] nav-cream border-t px-4 flex items-center justify-around z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+      <a href="#inicio" aria-current="page" class="relative min-w-[68px] min-h-[48px] px-3 py-1.5 rounded-sm postit-yellow shadow-[0_2px_5px_rgba(0,0,0,0.08)] flex flex-col items-center justify-center gap-0.5 ink-charcoal">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1, &#39;wght&#39; 400;" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm font-bold">Inicio</span>
+      </a>
+
+      <a href="#calendario" class="min-w-[68px] min-h-[48px] px-3 py-1.5 flex flex-col items-center justify-center gap-0.5 ink-muted hover:text-on-surface transition-colors">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;wght&#39; 300;" aria-hidden="true">calendar_month</span>
+        <span class="font-label text-label-sm font-semibold">Calendario</span>
+      </a>
+
+      <a href="#mensajes" class="min-w-[68px] min-h-[48px] px-3 py-1.5 flex flex-col items-center justify-center gap-0.5 ink-muted hover:text-on-surface transition-colors">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;wght&#39; 300;" aria-hidden="true">chat_bubble</span>
+        <span class="font-label text-label-sm font-semibold">Mensajes</span>
+      </a>
+
+      <a href="#ajustes" class="min-w-[68px] min-h-[48px] px-3 py-1.5 flex flex-col items-center justify-center gap-0.5 ink-muted hover:text-on-surface transition-colors">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;wght&#39; 300;" aria-hidden="true">settings</span>
+        <span class="font-label text-label-sm font-semibold">Ajustes</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

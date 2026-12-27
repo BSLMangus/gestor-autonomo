@@ -1,5 +1,6 @@
 import { Flag, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { DOCUMENT_SCANNER_UI_ENABLED } from "../../core/config/featureFlags";
 import type {
   ActiveWidgetEnvelope,
   AiContentReportReason,
@@ -8,6 +9,7 @@ import type {
   PendingGate,
   QuickAction,
 } from "../../core/contracts/types";
+import { useIsDesktopWeb } from "../../ui/useIsDesktopWeb";
 import { getOverlayMetaForWidget } from "./widgets/widgetTypes";
 
 interface ChatTimelineViewProps {
@@ -47,6 +49,7 @@ export function ChatTimelineView({
   onQuickAction,
   onOpenWidget,
 }: ChatTimelineViewProps) {
+  const isDesktopWeb = useIsDesktopWeb();
   const [reportTarget, setReportTarget] = useState<ChatMessageRecord | null>(null);
   const [reportReason, setReportReason] = useState<AiContentReportReason>("offensive_or_inappropriate");
   const [reportDetails, setReportDetails] = useState("");
@@ -125,7 +128,11 @@ export function ChatTimelineView({
           className="paper-sheet rounded-[20px] border border-[#E5DFD2] bg-[#FFFDF7] p-4 text-[14px] leading-relaxed text-[#2C2621]"
         >
           <p className="font-semibold text-[#2C2621]">
-            Conversación lista. Escribe abajo, pulsa el micrófono para dictar o usa la cámara para escanear un documento.
+            {isDesktopWeb
+              ? "Conversación lista. Escribe abajo, pulsa el micrófono para dictar o usa «Subir documento» para importar un archivo."
+              : DOCUMENT_SCANNER_UI_ENABLED
+                ? "Conversación lista. Escribe abajo, pulsa el micrófono para dictar o usa la cámara para escanear un documento."
+                : "Conversación lista. Escribe abajo o pulsa el micrófono para dictar."}
           </p>
           <p className="mt-1.5 text-[12px] text-[#6B6860]">
             Cuando generes un presupuesto, parte de agenda, ticket, ficha de cliente o entrada de diario se abrirá directamente en pantalla completa para que lo revises y confirmes.

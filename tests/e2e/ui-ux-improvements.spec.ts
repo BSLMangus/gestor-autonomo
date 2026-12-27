@@ -73,10 +73,8 @@ test.describe("Mejoras UI/UX móvil 360x800 — Horario, Modal de Activación, C
     await captureBtn.click();
     const cameraSheet = page.getByTestId("global-camera-choice-sheet");
     await expect(cameraSheet).toBeVisible();
-    await expect(page.getByTestId("camera-choice-ticket-btn")).toBeVisible();
-    await expect(page.getByTestId("camera-choice-ticket-btn")).toContainText(
-      "Escanear ticket o factura"
-    );
+    await expect(page.getByTestId("camera-choice-ticket-btn")).toHaveCount(0);
+    await expect(page.getByTestId("camera-choice-document-btn")).toHaveCount(0);
     await expect(page.getByTestId("camera-choice-sitelog-btn")).toBeVisible();
     await expect(page.getByTestId("camera-choice-sitelog-btn")).toContainText(
       "Foto para Diario de Obra"

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es-ES">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eliminar cuenta — Gestor Autónomo</title>
+  <meta name="description" content="Instrucciones para eliminar tu cuenta de Gestor Autónomo (es.gestorautonomo.app) desde la app o por correo electrónico, datos eliminados y gestión de suscripción en Google Play.">
+  <link rel="canonical" href="https://{{DOMINIO}}/eliminar-cuenta/">
+  <style>
+    :root {
+      --bg: #F9F7F2;
+      --surface: #FFFDF7;
+      --surface-muted: #F5F1E6;
+      --border: #E5DFD2;
+      --text: #2C2621;
+      --text-muted: #6B6860;
+      --accent: #4B7094;
+      --emphasis: #D04B00;
+      --callout-bg: #FFF4EC;
+      --callout-border: #EA580C;
+      --danger-bg: #FAD2D8;
+      --danger-text: #5A121C;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page-wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+    .site-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-pkg {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-links a {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .nav-links a:hover {
+      background: var(--surface-muted);
+    }
+    .nav-links a[aria-current="page"] {
+      background: var(--accent);
+      color: #FFFDF9;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: 0 2px 10px rgba(44, 38, 33, 0.04);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+      line-height: 1.25;
+      color: var(--text);
+    }
+    .meta-updated {
+      margin: 0 0 20px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    h2 {
+      margin: 28px 0 10px;
+      font-size: 1.22rem;
+      line-height: 1.35;
+      color: var(--text);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    p {
+      margin: 0 0 12px;
+    }
+    ul, ol {
+      margin: 0 0 14px;
+      padding-left: 22px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    a {
+      color: var(--accent);
+      text-underline-offset: 3px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--surface-muted);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .method-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin: 14px 0 18px;
+    }
+    .method-box h3 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    .method-box ol, .method-box p:last-child {
+      margin-bottom: 0;
+    }
+    .btn-link {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 16px;
+      background: var(--emphasis);
+      color: #FFFDF9;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      border-radius: 12px;
+    }
+    .btn-link:hover {
+      background: #B84000;
+    }
+    .callout {
+      background: var(--callout-bg);
+      border: 1px solid var(--callout-border);
+      border-left: 4px solid var(--emphasis);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin: 18px 0;
+    }
+    .callout strong {
+      color: #9A3412;
+    }
+    .callout ul {
+      margin-top: 8px;
+      margin-bottom: 0;
+    }
+    .site-footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    @media (max-width: 600px) {
+      .card {
+        padding: 22px 16px;
+        border-radius: 18px;
+      }
+      h1 {
+        font-size: 1.45rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-title">Gestor Autónomo</span>
+        <span class="brand-pkg">Paquete Android: es.gestorautonomo.app</span>
+      </div>
+      <nav class="nav-links" aria-label="Navegación legal">
+        <a href="https://{{DOMINIO}}/privacidad/">Privacidad</a>
+        <a href="https://{{DOMINIO}}/terminos/">Términos</a>
+        <a href="https://{{DOMINIO}}/eliminar-cuenta/" aria-current="page">Eliminar cuenta</a>
+      </nav>
+    </header>
+
+    <main class="card">
+      <h1>Eliminar tu cuenta de Gestor Autónomo</h1>
+      <p class="meta-updated">
+        <strong>Aplicación:</strong> Gestor Autónomo (<code>es.gestorautonomo.app</code>) ·
+        <strong>Desarrollador:</strong> {{NOMBRE_DESARROLLADOR}} ·
+        <strong>Última actualización:</strong> 15 de diciembre de 2026
+      </p>
+
+      <p>
+        Puedes solicitar en cualquier momento la eliminación permanente de tu cuenta de usuario en <strong>Gestor Autónomo</strong> utilizando cualquiera de los dos métodos siguientes:
+      </p>
+
+      <div class="method-box">
+        <h3>Método 1: Directamente desde dentro de la aplicación (inmediato)</h3>
+        <ol>
+          <li>Abre <strong>Gestor Autónomo</strong> en tu dispositivo e inicia sesión con tu cuenta.</li>
+          <li>Ve a <strong>Ajustes → General y Fiscal → Cuenta y suscripción → Eliminar cuenta permanentemente</strong>.</li>
+          <li>Decide si deseas marcar también la casilla para borrar tus datos locales del teléfono y confirma la operación (introduciendo tu contraseña si el sistema solicita reautenticación por seguridad).</li>
+        </ol>
+      </div>
+
+      <div class="method-box">
+        <h3>Método 2: Por correo electrónico (si ya desinstalaste la app o no puedes acceder)</h3>
+        <p>
+          Si ya has desinstalado Gestor Autónomo o no puedes iniciar sesión, envía un correo a <a href="mailto:{{EMAIL_SOPORTE}}">{{EMAIL_SOPORTE}}</a> desde la <strong>misma dirección de correo con la que te registraste</strong> indicando en el asunto:
+        </p>
+        <p><code>Solicitud de eliminación de cuenta - Gestor Autónomo</code></p>
+        <p>
+          <strong>Plazo máximo de atención por correo:</strong> procesaremos tu solicitud en un plazo <strong>máximo de 7 días hábiles</strong> desde la verificación de la titularidad de la cuenta y te enviaremos confirmación por correo electrónico al completarse.
+        </p>
+        <a
+          class="btn-link"
+          href="mailto:{{EMAIL_SOPORTE}}?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta%20-%20Gestor%20Aut%C3%B3nomo"
+        >
+          Solicitar eliminación por correo
+        </a>
+      </div>
+
+      <h2>Qué datos se eliminan</h2>
+      <ul>
+        <li><strong>Cuenta en Firebase Authentication:</strong> se elimina de forma permanente tu registro de acceso, incluyendo tu dirección de correo electrónico, nombre o alias e identificador único de usuario (<code>UID</code>).</li>
+        <li><strong>Registros técnicos asociados:</strong> si así lo solicitas o cuando existan registros técnicos vinculados a tu cuenta de acceso (por ejemplo, la vinculación técnica de suscriptor en RevenueCat si llegara a estar activa), también se suprimirán o desvincularán en el mismo plazo.</li>
+      </ul>
+
+      <div class="callout">
+        <strong>Qué NO se borra automáticamente al eliminar la cuenta:</strong>
+        <ul>
+          <li>
+            <strong>Suscripción activa en Google Play:</strong> eliminar tu cuenta en Gestor Autónomo <strong>no cancela automáticamente</strong> una suscripción activa facturada por Google Play. Para evitar renovaciones o cobros futuros, debes cancelarla directamente en <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener noreferrer">https://play.google.com/store/account/subscriptions</a> (Google Play Store → Pagos y suscripciones → Suscripciones).
+          </li>
+          <li>
+            <strong>Datos locales del dispositivo:</strong> tus presupuestos, facturas, clientes, obras, tickets, fotografías, IBAN, actas técnicas y reportes de IA se guardan únicamente en la memoria local de tu teléfono bajo tu control y no están en nuestros servidores. Si utilizas el Método 2 (por correo tras desinstalar), o si en el Método 1 no marcas la casilla de borrado local, la aplicación no puede acceder remotamente a los archivos que permanezcan en tu dispositivo; puedes eliminarlos en cualquier momento borrando los datos de la app en los ajustes de Android o desinstalándola.
+          </li>
+          <li>
+            <strong>Registros transaccionales legales:</strong> en caso de existir compras o suscripciones previas, Google Play y la normativa fiscal aplicable pueden exigir la conservación bloqueada de justificantes mínimos de facturación durante los plazos legales correspondientes.
+          </li>
+        </ul>
+      </div>
+
+      <p>
+        Para cualquier duda adicional sobre el tratamiento o supresión de tus datos, consulta nuestra <a href="https://{{DOMINIO}}/privacidad/">Política de Privacidad</a> o escríbenos a <a href="mailto:{{EMAIL_SOPORTE}}">{{EMAIL_SOPORTE}}</a>.
+      </p>
+    </main>
+
+    <footer class="site-footer">
+      Gestor Autónomo (<code>es.gestorautonomo.app</code>) · {{NOMBRE_DESARROLLADOR}} · <a href="mailto:{{EMAIL_SOPORTE}}">{{EMAIL_SOPORTE}}</a>
+    </footer>
+  </div>
+</body>
+</html>

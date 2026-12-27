@@ -1,0 +1,494 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parte de Jornada — ObraLocal AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'terracotta': '#EA580C',
+        'terracotta-soft': '#FFD6B0',
+        'slate-ink': '#2C2621',
+        'warm-canvas': '#F9F7F2',
+        'card-white': '#FFFDF7',
+        'border-subtle': '#E5DFD2',
+        'emerald-free': '#059669',
+        'emerald-soft': '#D4EDDA',
+        'amber-tax': '#D97706',
+        'amber-soft': '#FFF3A1',
+        'coral-alert': '#DC2626',
+        'coral-soft': '#FAD2D8',
+        'primary': '#D04B00',
+        'on-primary': '#060606',
+        'primary-container': '#FFD6B0',
+        'on-primary-container': '#4A2500',
+        'secondary': '#4B7094',
+        'on-secondary': '#FFFDF9',
+        'secondary-container': '#EAE5D9',
+        'on-secondary-container': '#3D352E',
+        'surface': '#F9F7F2',
+        'surface-container-lowest': '#FFFDF7',
+        'surface-warm-card': '#FFFDF7',
+        'surface-container-low': '#F5F1E6',
+        'surface-container': '#EFECE4',
+        'on-surface': '#2C2621',
+        'on-surface-variant': '#6B6860',
+        'outline': '#6B6860',
+        'outline-variant': '#E5DFD2',
+        'success': '#059669',
+        'on-success': '#1C1C1C',
+        'success-container': '#D4EDDA',
+        'on-success-container': '#1B3A24',
+        'warning': '#D97706',
+        'on-warning': '#1A1C1A',
+        'warning-container': '#FFF3A1',
+        'on-warning-container': '#3E3300',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FAD2D8',
+        'on-error-container': '#5A121C',
+        'info': '#2563EB',
+        'on-info': '#FFFFFF',
+        'info-container': '#CBE4F9',
+        'on-info-container': '#143552',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.35px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <style>/* ObraLocal AI — Tactile Stationery & Desk-Organizer Layer */
+body.cotton-paper,
+.cotton-paper {
+  background-color: #F9F7F2;
+  background-image:
+    radial-gradient(rgba(107, 104, 96, 0.06) 1px, transparent 0),
+    radial-gradient(rgba(180, 165, 140, 0.05) 1px, transparent 0);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+.paper-sheet,
+[class*="shadow-[0_2px_10px"] {
+  position: relative;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+
+.paper-sheet::after,
+[class*="shadow-[0_2px_10px"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0%, rgba(255, 255, 255, 0.45) 55%, rgba(249, 247, 242, 0.92) 56%);
+  border-top-left-radius: 6px;
+  pointer-events: none;
+}
+
+/* Sticky note curl & pastel fills */
+.postit-note {
+  position: relative;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+  border-radius: 4px 4px 14px 4px;
+}
+
+.postit-note::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.08) 0%, rgba(255, 255, 255, 0.45) 55%, rgba(249, 247, 242, 0.95) 56%);
+  border-top-left-radius: 6px;
+  pointer-events: none;
+}
+
+.postit-yellow { background-color: #FFF3A1; }
+.postit-peach { background-color: #FFD6B0; }
+.postit-blue { background-color: #CBE4F9; }
+.postit-green { background-color: #D4EDDA; }
+.postit-lavender { background-color: #E5D4F3; }
+.postit-rose { background-color: #FAD2D8; }
+
+/* Cream ruled-notebook & index-card texture */
+.ruled-notebook {
+  position: relative;
+  background-color: #FFFDF7;
+  background-image:
+    linear-gradient(to right, transparent 28px, rgba(220, 100, 90, 0.16) 28px, rgba(220, 100, 90, 0.16) 29px, transparent 29px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(180, 170, 150, 0.22) 28px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ruled-index {
+  position: relative;
+  background-color: #FFFDF7;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 25px, rgba(180, 170, 150, 0.20) 26px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.paper-hole {
+  background-color: #E9E4D8;
+  border-color: #D4CEC0;
+}
+
+.paper-cream {
+  background-color: #FFFDF7;
+}
+
+/* Soft yellow highlighter stroke */
+.highlighter-yellow {
+  background: linear-gradient(180deg, transparent 32%, rgba(255, 236, 102, 0.78) 33%, rgba(255, 236, 102, 0.78) 88%, transparent 89%);
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+/* Unified semantic chart & expense colors */
+.chart-emerald { background-color: #1E8E5A; }
+.chart-cobalt { background-color: #2B6CB0; }
+.chart-violet { background-color: #8B5CF6; }
+.chart-gold { background-color: #D99B26; }
+.chart-mustard { background-color: #E6B84C; }
+.chart-tangerine { background-color: #E85D2A; }
+
+.badge-expense {
+  background-color: #FFEAE2;
+  color: #9A2D08;
+  border: 1px solid rgba(232, 93, 42, 0.28);
+}
+
+.nav-cream,
+nav.fixed.bottom-0 {
+  background-color: #F5F1E6 !important;
+  border-color: #E2DDD0 !important;
+}
+
+/* Translucent washi tape fasteners */
+.washi-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  width: 54px;
+  height: 16px;
+  backdrop-filter: blur(1px);
+  border-left: 1px dashed rgba(0, 0, 0, 0.08);
+  border-right: 1px dashed rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.washi-amber { background-color: rgba(255, 243, 161, 0.78); }
+.washi-peach { background-color: rgba(255, 214, 176, 0.78); }
+.washi-blue { background-color: rgba(203, 228, 249, 0.78); }
+.washi-green { background-color: rgba(212, 237, 218, 0.78); }
+.washi-lavender { background-color: rgba(229, 212, 243, 0.78); }
+.washi-rose { background-color: rgba(250, 210, 216, 0.78); }
+
+/* Clean sans-serif margin annotation */
+.font-hand {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+/* Tiny alternating paper tilts */
+.tilt-left { transform: rotate(-0.65deg); }
+.tilt-right { transform: rotate(0.65deg); }
+.tilt-subtle-left { transform: rotate(-0.4deg); }
+.tilt-subtle-right { transform: rotate(0.4deg); }
+
+/* Physical paper receipt / slip with serrated zig-zag edges */
+.receipt-slip {
+  position: relative;
+  background-color: #FFFDF7;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.receipt-slip::before,
+.receipt-slip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background-size: 16px 8px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+.receipt-slip::before {
+  top: -7px;
+  background-image: linear-gradient(135deg, #FFFDF7 50%, transparent 50%), linear-gradient(225deg, #FFFDF7 50%, transparent 50%);
+  background-position: 0 0;
+}
+.receipt-slip::after {
+  bottom: -7px;
+  background-image: linear-gradient(315deg, #FFFDF7 50%, transparent 50%), linear-gradient(45deg, #FFFDF7 50%, transparent 50%);
+  background-position: 0 0;
+}
+
+/* Pinned clipboard panel for modals, drawers & AI overlays */
+.clipboard-panel {
+  position: relative;
+  background-color: #FFFDF7;
+  border: 1px solid #DFD9CA;
+  box-shadow: 0 10px 28px rgba(30, 30, 30, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+/* Rubber-stamp style approval & status badges */
+.paper-stamp {
+  border: 1.5px dashed currentColor;
+  transform: rotate(-1.5deg);
+  letter-spacing: 0.03em;
+}
+
+/* Unified semantic status pills (zero black) */
+.status-emerald {
+  background-color: #D4EDDA;
+  color: #14532D;
+  border: 1px solid rgba(30, 142, 90, 0.30);
+}
+.status-cobalt {
+  background-color: #CBE4F9;
+  color: #1E3A8A;
+  border: 1px solid rgba(43, 108, 176, 0.30);
+}
+.status-gold {
+  background-color: #FEF3C7;
+  color: #78350F;
+  border: 1px solid rgba(217, 155, 38, 0.35);
+}
+.status-mustard {
+  background-color: #FFF3A1;
+  color: #713F12;
+  border: 1px solid rgba(230, 184, 76, 0.45);
+}
+.status-tangerine {
+  background-color: #FFEAE2;
+  color: #9A2D08;
+  border: 1px solid rgba(232, 93, 42, 0.32);
+}
+.status-violet {
+  background-color: #E5D4F3;
+  color: #4C1D95;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+</style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="cotton-paper text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto cotton-paper flex flex-col relative pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Cabecera contextual de modal a pantalla completa -->
+    <header class="sticky top-0 z-30 h-[56px] cotton-paper border-b border-outline-variant px-gutter-lg flex items-center justify-between">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Cerrar parte" class="w-12 h-12 -ml-2 rounded-full text-on-surface inline-flex items-center justify-center hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">close</span>
+      </button>
+
+      <div class="flex flex-col items-center">
+        <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Parte del día</h1>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">OBR-2026-001 · 23 nov</span>
+      </div>
+
+      <span class="px-gutter-sm py-1 rounded-full status-gold font-mono text-mono-sm tabular-nums">
+        <span data-design-text-token="mono-sm">38 €/h</span>
+      </span>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Cálculo automático de planificación de obra (Hoja rayada con cinta) -->
+      <section class="relative ruled-notebook border border-outline-variant rounded-md p-gutter-lg pl-10 pt-5 flex flex-col gap-gutter-sm">
+        <span class="absolute left-2.5 top-5 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true"></span>
+        <span class="absolute left-2.5 bottom-5 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true"></span>
+        <span class="washi-tape washi-amber" aria-hidden="true"></span>
+
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Planificación: 22 nov – 30 nov</span>
+          <a href="#ajustar-dias" data-design-text-token="label-md" class="font-label text-label-md text-on-primary-container">Ajustar días</a>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+          7 días laborables × 8h habituales = <strong class="font-mono tabular-nums highlighter-yellow">56 horas previstas</strong>
+        </p>
+        <div class="flex items-center gap-gutter-xs flex-wrap">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full status-cobalt">Sáb y Dom libres</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full paper-cream border border-outline-variant text-on-surface-variant">Marcar festivo</span>
+        </div>
+      </section>
+
+      <!-- Cierre de jornada: Hora prevista vs Hora real en Post-its -->
+      <section class="relative ruled-notebook border border-outline-variant rounded-md p-gutter-lg pl-10 flex flex-col gap-gutter-md">
+        <span class="absolute left-2.5 top-5 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true"></span>
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true"></span>
+        <span class="absolute left-2.5 bottom-5 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true"></span>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="postit-note postit-blue tilt-subtle-left p-gutter-md flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-info-container">Salida prevista</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface tabular-nums font-bold">17:00</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-info-container tabular-nums">8,0 h</span>
+          </div>
+
+          <div class="postit-note postit-peach tilt-subtle-right p-gutter-md flex flex-col gap-1" id="real-box">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container">Salida real</span>
+            <span id="real-time" data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-primary-container tabular-nums font-bold">19:00</span>
+            <span id="real-hours" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-primary-container tabular-nums">10,0 h</span>
+          </div>
+        </div>
+
+        <!-- Botones rápidos de ajuste -->
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <button type="button" onclick="setDeviation(-1.5)" class="min-h-[44px] rounded paper-cream border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-terracotta tabular-nums">-1,5 h</button>
+          <button type="button" onclick="setDeviation(-0.5)" class="min-h-[44px] rounded paper-cream border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-terracotta tabular-nums">-30 m</button>
+          <button type="button" onclick="setDeviation(0)" class="min-h-[44px] rounded paper-cream border border-outline-variant font-label text-label-md text-on-surface hover:border-terracotta">En hora</button>
+          <button type="button" onclick="setDeviation(0.5)" class="min-h-[44px] rounded paper-cream border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-terracotta tabular-nums">+30 m</button>
+          <button type="button" onclick="setDeviation(1)" class="min-h-[44px] rounded paper-cream border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-terracotta tabular-nums">+1 h</button>
+          <button type="button" onclick="setDeviation(2)" class="min-h-[44px] rounded postit-peach border-2 border-terracotta font-mono text-mono-sm text-on-primary-container tabular-nums font-bold">+2 h</button>
+        </div>
+
+        <!-- Banner dinámico de desviación -->
+        <div id="banner-extra" class="rounded-md status-tangerine p-gutter-md flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">more_time</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Jornada alargada +2,0 h (+76,00 € según tu tarifa/hora)</span>
+        </div>
+
+        <div id="banner-early" class="hidden rounded-md status-cobalt p-gutter-md flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Terminado 1,5 h antes de lo previsto</span>
+        </div>
+
+        <div id="banner-ontime" class="hidden rounded-md status-emerald p-gutter-md flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">verified</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Jornada cumplida según horario habitual (8,0 h)</span>
+        </div>
+      </section>
+
+      <!-- Informe / Motivo del cambio -->
+      <section class="relative ruled-notebook border border-outline-variant rounded-md p-gutter-lg pl-10 flex flex-col gap-gutter-md">
+        <span class="absolute left-2.5 top-5 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true"></span>
+        <span class="absolute left-2.5 bottom-5 w-2.5 h-2.5 rounded-full paper-hole border" aria-hidden="true"></span>
+
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Motivo del cambio</h2>
+
+        <div class="flex flex-wrap gap-gutter-xs">
+          <button type="button" aria-pressed="true" class="min-h-[40px] px-gutter-md rounded-full bg-secondary text-on-secondary font-label text-label-md">
+            <span data-design-text-token="label-md">Imprevisto en instalación</span>
+          </button>
+          <button type="button" class="min-h-[40px] px-gutter-md rounded-full bg-secondary-container border border-outline-variant text-on-secondary-container font-label text-label-md">
+            <span data-design-text-token="label-md">Falta de material</span>
+          </button>
+          <button type="button" class="min-h-[40px] px-gutter-md rounded-full bg-secondary-container border border-outline-variant text-on-secondary-container font-label text-label-md">
+            <span data-design-text-token="label-md">Más rápido de lo previsto</span>
+          </button>
+          <button type="button" class="min-h-[40px] px-gutter-md rounded-full bg-secondary-container border border-outline-variant text-on-secondary-container font-label text-label-md">
+            <span data-design-text-token="label-md">Ampliación del cliente</span>
+          </button>
+        </div>
+
+        <textarea rows="2" class="w-full rounded paper-cream border border-outline-variant p-gutter-md font-body text-body-md text-on-surface focus:border-terracotta focus:ring-1 focus:ring-terracotta">Tuvimos que sustituir el codo de desagüe antiguo tras abrir la roza.</textarea>
+
+        <label class="flex items-center gap-gutter-sm min-h-[48px] px-gutter-md rounded postit-yellow border border-outline-variant cursor-pointer">
+          <input type="checkbox" checked class="w-5 h-5 rounded border-outline text-terracotta focus:ring-terracotta">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Vincular esta nota al Diario de Obra</span>
+        </label>
+      </section>
+
+    </main>
+
+    <!-- Botones inferiores fijos -->
+    <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] nav-cream border-t p-gutter-lg shadow-[0_-4px_16px_rgba(15,23,42,0.06)] grid grid-cols-3 gap-gutter-sm z-30">
+      <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="min-h-[48px] px-gutter-md rounded-md paper-cream border border-outline-variant text-on-surface font-label text-label-lg flex items-center justify-center">
+        <span data-design-text-token="label-lg">Cancelar</span>
+      </button>
+
+      <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="col-span-2 min-h-[48px] px-gutter-lg rounded-md bg-secondary text-on-secondary font-label text-label-lg flex items-center justify-center gap-gutter-xs shadow-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">save</span>
+        <span data-design-text-token="label-lg">Guardar parte del día</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    function setDeviation(delta) {
+      const baseMinutes = 17 * 60;
+      const realMinutes = baseMinutes + Math.round(delta * 60);
+      const hh = String(Math.floor(realMinutes / 60)).padStart(2, '0');
+      const mm = String(realMinutes % 60).padStart(2, '0');
+      document.getElementById('real-time').textContent = hh + ':' + mm;
+      document.getElementById('real-hours').textContent = (8 + delta).toFixed(1).replace('.', ',') + ' h';
+
+      document.getElementById('banner-extra').classList.toggle('hidden', delta <= 0);
+      document.getElementById('banner-early').classList.toggle('hidden', delta >= 0);
+      document.getElementById('banner-ontime').classList.toggle('hidden', delta !== 0);
+    }
+  </script>
+
+
+</body></html>

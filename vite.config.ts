@@ -1,10 +1,12 @@
 import { defineConfig } from "vitest/config";
+import { loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { applyWebBillingCspToHtml } from "./src/core/billing/webBillingCsp";
 import { applyWebVoiceCspToHtml } from "./src/features/voice/webVoiceCsp";
 
 const asyncHooksPolyfillPath = fileURLToPath(
@@ -19,12 +21,55 @@ const webWhisperEnginePath = fileURLToPath(
 const noopWhisperEnginePath = fileURLToPath(
   new URL("./src/features/voice/noopWhisperEngine.ts", import.meta.url)
 );
+const webBillingDriverPath = fileURLToPath(
+  new URL("./src/core/billing/webBillingDriver.ts", import.meta.url)
+);
+const noopWebBillingDriverPath = fileURLToPath(
+  new URL("./src/core/billing/noopWebBillingDriver.ts", import.meta.url)
+);
 
 function injectWebVoiceCspForPwa() {
   return {
     name: "inject-web-voice-csp-for-pwa",
     transformIndexHtml(html: string) {
       return applyWebVoiceCspToHtml(html, process.env.VITE_WHISPER_MODEL_BASE_URL);
+    },
+  };
+}
+
+function injectWebBillingCspForPwa() {
+  return {
+    name: "inject-web-billing-csp-for-pwa",
+    transformIndexHtml(html: string) {
+      return applyWebBillingCspToHtml(html);
+    },
+  };
+}
+
+function warnOrGuardSandboxBillingKey(mode: string): Plugin {
+  return {
+    name: "warn-or-guard-sandbox-billing-key",
+    buildStart() {
+      const env = loadEnv(mode, process.cwd(), "VITE_");
+      const webKey = (
+        process.env.VITE_REVENUECAT_WEB_API_KEY ??
+        env.VITE_REVENUECAT_WEB_API_KEY ??
+        ""
+      ).trim();
+      if (!webKey.startsWith("rcb_sb_")) return;
+
+      const msg =
+        "[billing-guard] AVISO: Build Web compilando con clave SANDBOX de RevenueCat (rcb_sb_...). Solo para pruebas locales (dev/preview); NO desplegar a producción pública.";
+      if (
+        process.env.PRODUCTION_DEPLOY === "true" &&
+        process.env.ALLOW_SANDBOX_DEPLOY !== "true"
+      ) {
+        this.error(
+          `${msg} Bloqueado porque PRODUCTION_DEPLOY=true. Configura la clave de producción (rcb_...) antes de desplegar.`
+        );
+        return;
+      }
+      console.warn(`\n⚠️  ${msg}\n`);
     },
   };
 }
@@ -71,6 +116,13 @@ function stripPwaManifestForCapacitor() {
 export default defineConfig(({ mode }) => {
   const isCapacitor = mode === "capacitor" || process.env.CAPACITOR_BUILD === "true";
   const isTest = mode === "test" || process.env.VITEST === "true";
+  const loadedViteEnv = isTest ? {} : loadEnv(mode, process.cwd(), "VITE_");
+  const effectiveWebBillingKey = (
+    process.env.VITE_REVENUECAT_WEB_API_KEY ??
+    loadedViteEnv.VITE_REVENUECAT_WEB_API_KEY ??
+    ""
+  ).trim();
+  const useNoopWebBilling = isCapacitor || (!isTest && !effectiveWebBillingKey);
 
   return {
     plugins: [
@@ -78,7 +130,12 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       ...(isCapacitor
         ? [stripPwaManifestForCapacitor()]
-        : [injectWebVoiceCspForPwa(), stripUnusedOrtAsyncifyWasm()]),
+        : [
+            injectWebVoiceCspForPwa(),
+            injectWebBillingCspForPwa(),
+            ...(!isTest ? [warnOrGuardSandboxBillingKey(mode)] : []),
+            stripUnusedOrtAsyncifyWasm(),
+          ]),
       ...(!isCapacitor && !isTest
         ? [
             VitePWA({
@@ -97,6 +154,7 @@ export default defineConfig(({ mode }) => {
                   "assets/whisper/**",
                   "assets/chunk-whisper-*.js",
                   "assets/whisper.worker-*.js",
+                  "assets/chunk-web-billing-*.js",
                   "assets/ort-wasm-*.wasm",
                 ],
                 navigateFallback: "index.html",
@@ -156,6 +214,14 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       exclude: ["@sqlite.org/sqlite-wasm", "@huggingface/transformers", "onnxruntime-web"],
     },
+    ...(isCapacitor
+      ? {
+          define: {
+            "import.meta.env.VITE_REVENUECAT_WEB_API_KEY": JSON.stringify(""),
+            "import.meta.env.VITE_REVENUECAT_WEB_OFFERING_ID": JSON.stringify(""),
+          },
+        }
+      : {}),
     resolve: {
       alias: {
         ...(!isTest
@@ -170,6 +236,7 @@ export default defineConfig(({ mode }) => {
             }
           : {}),
         "@web-whisper-engine": isCapacitor ? noopWhisperEnginePath : webWhisperEnginePath,
+        "@web-billing-driver": useNoopWebBilling ? noopWebBillingDriverPath : webBillingDriverPath,
       } as Record<string, string>,
     },
     worker: {
@@ -192,6 +259,9 @@ export default defineConfig(({ mode }) => {
             }
             if (normalized.includes("/node_modules/@mediapipe/tasks-genai/")) {
               return "chunk-llm-web";
+            }
+            if (normalized.includes("/node_modules/@revenuecat/purchases-js/")) {
+              return "chunk-web-billing";
             }
             if (
               normalized.includes("/node_modules/@huggingface/transformers/") ||

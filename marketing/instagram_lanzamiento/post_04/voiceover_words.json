@@ -1,0 +1,858 @@
+{
+  "file": "marketing/instagram_lanzamiento/post_04/voiceover_es.wav",
+  "duration": 36.206,
+  "duration_ms": 36206,
+  "language": "es",
+  "text": "¿Cuántas veces has bajado a un garaje, a un sótano o a un cuarto de contadores y te has quedado sin cobertura? Activamos el modo Sin Conexión de Verdad, cero internet. Entras en la ucha fiscal, apuntas el gasto de la ferretería con su base, su IVA y su total y se guarda al momento en tu propio móvil. Luego pasas a la agenda, apuntas la hora extra con una nota rápida y queda registrado igual, sin depender de señal ni de nada en la nube. Todo se queda guardado en tu dispositivo para trabajar donde toque. Funciona por suscripción con 7 días de prueba gratis.",
+  "word_count": 106,
+  "words": [
+    {
+      "id": "w0",
+      "word": "¿Cuántas",
+      "start": 0.0,
+      "end": 0.4,
+      "start_ms": 0,
+      "end_ms": 400
+    },
+    {
+      "id": "w1",
+      "word": "veces",
+      "start": 0.4,
+      "end": 0.66,
+      "start_ms": 400,
+      "end_ms": 660
+    },
+    {
+      "id": "w2",
+      "word": "has",
+      "start": 0.66,
+      "end": 0.9,
+      "start_ms": 660,
+      "end_ms": 900
+    },
+    {
+      "id": "w3",
+      "word": "bajado",
+      "start": 0.9,
+      "end": 1.28,
+      "start_ms": 900,
+      "end_ms": 1280
+    },
+    {
+      "id": "w4",
+      "word": "a",
+      "start": 1.28,
+      "end": 1.36,
+      "start_ms": 1280,
+      "end_ms": 1360
+    },
+    {
+      "id": "w5",
+      "word": "un",
+      "start": 1.36,
+      "end": 1.44,
+      "start_ms": 1360,
+      "end_ms": 1440
+    },
+    {
+      "id": "w6",
+      "word": "garaje,",
+      "start": 1.44,
+      "end": 1.88,
+      "start_ms": 1440,
+      "end_ms": 1880
+    },
+    {
+      "id": "w7",
+      "word": "a",
+      "start": 2.2,
+      "end": 2.26,
+      "start_ms": 2200,
+      "end_ms": 2260
+    },
+    {
+      "id": "w8",
+      "word": "un",
+      "start": 2.26,
+      "end": 2.38,
+      "start_ms": 2260,
+      "end_ms": 2380
+    },
+    {
+      "id": "w9",
+      "word": "sótano",
+      "start": 2.38,
+      "end": 2.82,
+      "start_ms": 2380,
+      "end_ms": 2820
+    },
+    {
+      "id": "w10",
+      "word": "o",
+      "start": 2.82,
+      "end": 3.18,
+      "start_ms": 2820,
+      "end_ms": 3180
+    },
+    {
+      "id": "w11",
+      "word": "a",
+      "start": 3.18,
+      "end": 3.26,
+      "start_ms": 3180,
+      "end_ms": 3260
+    },
+    {
+      "id": "w12",
+      "word": "un",
+      "start": 3.26,
+      "end": 3.36,
+      "start_ms": 3260,
+      "end_ms": 3360
+    },
+    {
+      "id": "w13",
+      "word": "cuarto",
+      "start": 3.36,
+      "end": 3.58,
+      "start_ms": 3360,
+      "end_ms": 3580
+    },
+    {
+      "id": "w14",
+      "word": "de",
+      "start": 3.58,
+      "end": 3.8,
+      "start_ms": 3580,
+      "end_ms": 3800
+    },
+    {
+      "id": "w15",
+      "word": "contadores",
+      "start": 3.8,
+      "end": 4.3,
+      "start_ms": 3800,
+      "end_ms": 4300
+    },
+    {
+      "id": "w16",
+      "word": "y",
+      "start": 4.3,
+      "end": 4.76,
+      "start_ms": 4300,
+      "end_ms": 4760
+    },
+    {
+      "id": "w17",
+      "word": "te",
+      "start": 4.76,
+      "end": 4.92,
+      "start_ms": 4760,
+      "end_ms": 4920
+    },
+    {
+      "id": "w18",
+      "word": "has",
+      "start": 4.92,
+      "end": 5.06,
+      "start_ms": 4920,
+      "end_ms": 5060
+    },
+    {
+      "id": "w19",
+      "word": "quedado",
+      "start": 5.06,
+      "end": 5.4,
+      "start_ms": 5060,
+      "end_ms": 5400
+    },
+    {
+      "id": "w20",
+      "word": "sin",
+      "start": 5.4,
+      "end": 5.62,
+      "start_ms": 5400,
+      "end_ms": 5620
+    },
+    {
+      "id": "w21",
+      "word": "cobertura?",
+      "start": 5.62,
+      "end": 6.14,
+      "start_ms": 5620,
+      "end_ms": 6140
+    },
+    {
+      "id": "w22",
+      "word": "Activamos",
+      "start": 7.2,
+      "end": 7.72,
+      "start_ms": 7200,
+      "end_ms": 7720
+    },
+    {
+      "id": "w23",
+      "word": "el",
+      "start": 7.72,
+      "end": 7.92,
+      "start_ms": 7720,
+      "end_ms": 7920
+    },
+    {
+      "id": "w24",
+      "word": "modo",
+      "start": 7.92,
+      "end": 8.12,
+      "start_ms": 7920,
+      "end_ms": 8120
+    },
+    {
+      "id": "w25",
+      "word": "Sin",
+      "start": 8.12,
+      "end": 8.42,
+      "start_ms": 8120,
+      "end_ms": 8420
+    },
+    {
+      "id": "w26",
+      "word": "Conexión",
+      "start": 8.42,
+      "end": 9.02,
+      "start_ms": 8420,
+      "end_ms": 9020
+    },
+    {
+      "id": "w27",
+      "word": "de",
+      "start": 9.02,
+      "end": 9.22,
+      "start_ms": 9020,
+      "end_ms": 9220
+    },
+    {
+      "id": "w28",
+      "word": "Verdad,",
+      "start": 9.22,
+      "end": 9.68,
+      "start_ms": 9220,
+      "end_ms": 9680
+    },
+    {
+      "id": "w29",
+      "word": "cero",
+      "start": 9.96,
+      "end": 10.38,
+      "start_ms": 9960,
+      "end_ms": 10380
+    },
+    {
+      "id": "w30",
+      "word": "internet.",
+      "start": 10.38,
+      "end": 10.84,
+      "start_ms": 10380,
+      "end_ms": 10840
+    },
+    {
+      "id": "w31",
+      "word": "Entras",
+      "start": 11.62,
+      "end": 12.04,
+      "start_ms": 11620,
+      "end_ms": 12040
+    },
+    {
+      "id": "w32",
+      "word": "en",
+      "start": 12.04,
+      "end": 12.22,
+      "start_ms": 12040,
+      "end_ms": 12220
+    },
+    {
+      "id": "w33",
+      "word": "la",
+      "start": 12.22,
+      "end": 12.32,
+      "start_ms": 12220,
+      "end_ms": 12320
+    },
+    {
+      "id": "w34",
+      "word": "ucha",
+      "start": 12.32,
+      "end": 12.5,
+      "start_ms": 12320,
+      "end_ms": 12500
+    },
+    {
+      "id": "w35",
+      "word": "fiscal,",
+      "start": 12.5,
+      "end": 12.9,
+      "start_ms": 12500,
+      "end_ms": 12900
+    },
+    {
+      "id": "w36",
+      "word": "apuntas",
+      "start": 13.38,
+      "end": 13.78,
+      "start_ms": 13380,
+      "end_ms": 13780
+    },
+    {
+      "id": "w37",
+      "word": "el",
+      "start": 13.78,
+      "end": 13.9,
+      "start_ms": 13780,
+      "end_ms": 13900
+    },
+    {
+      "id": "w38",
+      "word": "gasto",
+      "start": 13.9,
+      "end": 14.24,
+      "start_ms": 13900,
+      "end_ms": 14240
+    },
+    {
+      "id": "w39",
+      "word": "de",
+      "start": 14.24,
+      "end": 14.3,
+      "start_ms": 14240,
+      "end_ms": 14300
+    },
+    {
+      "id": "w40",
+      "word": "la",
+      "start": 14.3,
+      "end": 14.4,
+      "start_ms": 14300,
+      "end_ms": 14400
+    },
+    {
+      "id": "w41",
+      "word": "ferretería",
+      "start": 14.4,
+      "end": 14.96,
+      "start_ms": 14400,
+      "end_ms": 14960
+    },
+    {
+      "id": "w42",
+      "word": "con",
+      "start": 14.96,
+      "end": 15.18,
+      "start_ms": 14960,
+      "end_ms": 15180
+    },
+    {
+      "id": "w43",
+      "word": "su",
+      "start": 15.18,
+      "end": 15.34,
+      "start_ms": 15180,
+      "end_ms": 15340
+    },
+    {
+      "id": "w44",
+      "word": "base,",
+      "start": 15.34,
+      "end": 15.64,
+      "start_ms": 15340,
+      "end_ms": 15640
+    },
+    {
+      "id": "w45",
+      "word": "su",
+      "start": 15.94,
+      "end": 16.08,
+      "start_ms": 15940,
+      "end_ms": 16080
+    },
+    {
+      "id": "w46",
+      "word": "IVA",
+      "start": 16.08,
+      "end": 16.38,
+      "start_ms": 16080,
+      "end_ms": 16380
+    },
+    {
+      "id": "w47",
+      "word": "y",
+      "start": 16.38,
+      "end": 16.48,
+      "start_ms": 16380,
+      "end_ms": 16480
+    },
+    {
+      "id": "w48",
+      "word": "su",
+      "start": 16.48,
+      "end": 16.62,
+      "start_ms": 16480,
+      "end_ms": 16620
+    },
+    {
+      "id": "w49",
+      "word": "total",
+      "start": 16.62,
+      "end": 16.88,
+      "start_ms": 16620,
+      "end_ms": 16880
+    },
+    {
+      "id": "w50",
+      "word": "y",
+      "start": 16.88,
+      "end": 17.44,
+      "start_ms": 16880,
+      "end_ms": 17440
+    },
+    {
+      "id": "w51",
+      "word": "se",
+      "start": 17.44,
+      "end": 17.58,
+      "start_ms": 17440,
+      "end_ms": 17580
+    },
+    {
+      "id": "w52",
+      "word": "guarda",
+      "start": 17.58,
+      "end": 17.88,
+      "start_ms": 17580,
+      "end_ms": 17880
+    },
+    {
+      "id": "w53",
+      "word": "al",
+      "start": 17.88,
+      "end": 17.98,
+      "start_ms": 17880,
+      "end_ms": 17980
+    },
+    {
+      "id": "w54",
+      "word": "momento",
+      "start": 17.98,
+      "end": 18.3,
+      "start_ms": 17980,
+      "end_ms": 18300
+    },
+    {
+      "id": "w55",
+      "word": "en",
+      "start": 18.3,
+      "end": 18.58,
+      "start_ms": 18300,
+      "end_ms": 18580
+    },
+    {
+      "id": "w56",
+      "word": "tu",
+      "start": 18.58,
+      "end": 18.74,
+      "start_ms": 18580,
+      "end_ms": 18740
+    },
+    {
+      "id": "w57",
+      "word": "propio",
+      "start": 18.74,
+      "end": 19.04,
+      "start_ms": 18740,
+      "end_ms": 19040
+    },
+    {
+      "id": "w58",
+      "word": "móvil.",
+      "start": 19.04,
+      "end": 19.48,
+      "start_ms": 19040,
+      "end_ms": 19480
+    },
+    {
+      "id": "w59",
+      "word": "Luego",
+      "start": 20.06,
+      "end": 20.46,
+      "start_ms": 20060,
+      "end_ms": 20460
+    },
+    {
+      "id": "w60",
+      "word": "pasas",
+      "start": 20.46,
+      "end": 20.96,
+      "start_ms": 20460,
+      "end_ms": 20960
+    },
+    {
+      "id": "w61",
+      "word": "a",
+      "start": 20.96,
+      "end": 21.06,
+      "start_ms": 20960,
+      "end_ms": 21060
+    },
+    {
+      "id": "w62",
+      "word": "la",
+      "start": 21.06,
+      "end": 21.12,
+      "start_ms": 21060,
+      "end_ms": 21120
+    },
+    {
+      "id": "w63",
+      "word": "agenda,",
+      "start": 21.12,
+      "end": 21.42,
+      "start_ms": 21120,
+      "end_ms": 21420
+    },
+    {
+      "id": "w64",
+      "word": "apuntas",
+      "start": 21.92,
+      "end": 22.34,
+      "start_ms": 21920,
+      "end_ms": 22340
+    },
+    {
+      "id": "w65",
+      "word": "la",
+      "start": 22.34,
+      "end": 22.48,
+      "start_ms": 22340,
+      "end_ms": 22480
+    },
+    {
+      "id": "w66",
+      "word": "hora",
+      "start": 22.48,
+      "end": 22.62,
+      "start_ms": 22480,
+      "end_ms": 22620
+    },
+    {
+      "id": "w67",
+      "word": "extra",
+      "start": 22.62,
+      "end": 22.94,
+      "start_ms": 22620,
+      "end_ms": 22940
+    },
+    {
+      "id": "w68",
+      "word": "con",
+      "start": 22.94,
+      "end": 23.24,
+      "start_ms": 22940,
+      "end_ms": 23240
+    },
+    {
+      "id": "w69",
+      "word": "una",
+      "start": 23.24,
+      "end": 23.4,
+      "start_ms": 23240,
+      "end_ms": 23400
+    },
+    {
+      "id": "w70",
+      "word": "nota",
+      "start": 23.4,
+      "end": 23.6,
+      "start_ms": 23400,
+      "end_ms": 23600
+    },
+    {
+      "id": "w71",
+      "word": "rápida",
+      "start": 23.6,
+      "end": 24.06,
+      "start_ms": 23600,
+      "end_ms": 24060
+    },
+    {
+      "id": "w72",
+      "word": "y",
+      "start": 24.06,
+      "end": 24.48,
+      "start_ms": 24060,
+      "end_ms": 24480
+    },
+    {
+      "id": "w73",
+      "word": "queda",
+      "start": 24.48,
+      "end": 24.68,
+      "start_ms": 24480,
+      "end_ms": 24680
+    },
+    {
+      "id": "w74",
+      "word": "registrado",
+      "start": 24.68,
+      "end": 25.26,
+      "start_ms": 24680,
+      "end_ms": 25260
+    },
+    {
+      "id": "w75",
+      "word": "igual,",
+      "start": 25.26,
+      "end": 25.58,
+      "start_ms": 25260,
+      "end_ms": 25580
+    },
+    {
+      "id": "w76",
+      "word": "sin",
+      "start": 25.94,
+      "end": 26.1,
+      "start_ms": 25940,
+      "end_ms": 26100
+    },
+    {
+      "id": "w77",
+      "word": "depender",
+      "start": 26.1,
+      "end": 26.46,
+      "start_ms": 26100,
+      "end_ms": 26460
+    },
+    {
+      "id": "w78",
+      "word": "de",
+      "start": 26.46,
+      "end": 26.66,
+      "start_ms": 26460,
+      "end_ms": 26660
+    },
+    {
+      "id": "w79",
+      "word": "señal",
+      "start": 26.66,
+      "end": 27.14,
+      "start_ms": 26660,
+      "end_ms": 27140
+    },
+    {
+      "id": "w80",
+      "word": "ni",
+      "start": 27.14,
+      "end": 27.42,
+      "start_ms": 27140,
+      "end_ms": 27420
+    },
+    {
+      "id": "w81",
+      "word": "de",
+      "start": 27.42,
+      "end": 27.58,
+      "start_ms": 27420,
+      "end_ms": 27580
+    },
+    {
+      "id": "w82",
+      "word": "nada",
+      "start": 27.58,
+      "end": 27.82,
+      "start_ms": 27580,
+      "end_ms": 27820
+    },
+    {
+      "id": "w83",
+      "word": "en",
+      "start": 27.82,
+      "end": 28.0,
+      "start_ms": 27820,
+      "end_ms": 28000
+    },
+    {
+      "id": "w84",
+      "word": "la",
+      "start": 28.0,
+      "end": 28.1,
+      "start_ms": 28000,
+      "end_ms": 28100
+    },
+    {
+      "id": "w85",
+      "word": "nube.",
+      "start": 28.1,
+      "end": 28.34,
+      "start_ms": 28100,
+      "end_ms": 28340
+    },
+    {
+      "id": "w86",
+      "word": "Todo",
+      "start": 28.34,
+      "end": 29.2,
+      "start_ms": 28340,
+      "end_ms": 29200
+    },
+    {
+      "id": "w87",
+      "word": "se",
+      "start": 29.2,
+      "end": 29.44,
+      "start_ms": 29200,
+      "end_ms": 29440
+    },
+    {
+      "id": "w88",
+      "word": "queda",
+      "start": 29.44,
+      "end": 29.6,
+      "start_ms": 29440,
+      "end_ms": 29600
+    },
+    {
+      "id": "w89",
+      "word": "guardado",
+      "start": 29.6,
+      "end": 30.04,
+      "start_ms": 29600,
+      "end_ms": 30040
+    },
+    {
+      "id": "w90",
+      "word": "en",
+      "start": 30.04,
+      "end": 30.16,
+      "start_ms": 30040,
+      "end_ms": 30160
+    },
+    {
+      "id": "w91",
+      "word": "tu",
+      "start": 30.16,
+      "end": 30.26,
+      "start_ms": 30160,
+      "end_ms": 30260
+    },
+    {
+      "id": "w92",
+      "word": "dispositivo",
+      "start": 30.26,
+      "end": 30.96,
+      "start_ms": 30260,
+      "end_ms": 30960
+    },
+    {
+      "id": "w93",
+      "word": "para",
+      "start": 30.96,
+      "end": 31.18,
+      "start_ms": 30960,
+      "end_ms": 31180
+    },
+    {
+      "id": "w94",
+      "word": "trabajar",
+      "start": 31.18,
+      "end": 31.62,
+      "start_ms": 31180,
+      "end_ms": 31620
+    },
+    {
+      "id": "w95",
+      "word": "donde",
+      "start": 31.62,
+      "end": 31.88,
+      "start_ms": 31620,
+      "end_ms": 31880
+    },
+    {
+      "id": "w96",
+      "word": "toque.",
+      "start": 31.88,
+      "end": 32.34,
+      "start_ms": 31880,
+      "end_ms": 32340
+    },
+    {
+      "id": "w97",
+      "word": "Funciona",
+      "start": 32.62,
+      "end": 33.18,
+      "start_ms": 32620,
+      "end_ms": 33180
+    },
+    {
+      "id": "w98",
+      "word": "por",
+      "start": 33.18,
+      "end": 33.3,
+      "start_ms": 33180,
+      "end_ms": 33300
+    },
+    {
+      "id": "w99",
+      "word": "suscripción",
+      "start": 33.3,
+      "end": 33.96,
+      "start_ms": 33300,
+      "end_ms": 33960
+    },
+    {
+      "id": "w100",
+      "word": "con",
+      "start": 33.96,
+      "end": 34.24,
+      "start_ms": 33960,
+      "end_ms": 34240
+    },
+    {
+      "id": "w101",
+      "word": "7",
+      "start": 34.24,
+      "end": 34.54,
+      "start_ms": 34240,
+      "end_ms": 34540
+    },
+    {
+      "id": "w102",
+      "word": "días",
+      "start": 34.54,
+      "end": 34.86,
+      "start_ms": 34540,
+      "end_ms": 34860
+    },
+    {
+      "id": "w103",
+      "word": "de",
+      "start": 34.86,
+      "end": 35.08,
+      "start_ms": 34860,
+      "end_ms": 35080
+    },
+    {
+      "id": "w104",
+      "word": "prueba",
+      "start": 35.08,
+      "end": 35.3,
+      "start_ms": 35080,
+      "end_ms": 35300
+    },
+    {
+      "id": "w105",
+      "word": "gratis.",
+      "start": 35.3,
+      "end": 35.96,
+      "start_ms": 35300,
+      "end_ms": 35960
+    }
+  ]
+}

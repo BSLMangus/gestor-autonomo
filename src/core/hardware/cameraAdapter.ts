@@ -26,6 +26,7 @@ async function pickFileViaBrowserInput(): Promise<File | null> {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
+    input.removeAttribute("capture");
     input.style.display = "none";
 
     let settled = false;

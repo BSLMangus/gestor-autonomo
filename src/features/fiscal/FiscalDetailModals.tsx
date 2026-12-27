@@ -12,6 +12,7 @@ import {
   computeJobBillingProfitability,
   formatCentsEs,
 } from "../../core/fiscal/fiscalEngine";
+import { useIsDesktopWeb } from "../../ui/useIsDesktopWeb";
 import { getBillingModeBadgeLabel } from "../jobs/BillingModeSelector";
 
 function TicketPhotoPreview({
@@ -162,6 +163,7 @@ export function DeductibleTicketsModal({
   onQuickManualTicket,
   onScanTicket,
 }: DeductibleTicketsModalProps) {
+  const isDesktopWeb = useIsDesktopWeb();
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(initialTicketId);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
@@ -198,12 +200,12 @@ export function DeductibleTicketsModal({
   return (
     <div
       data-testid="tickets-detail-modal"
-      className="fixed inset-0 z-50 flex flex-col bg-[#2C2621]/40 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex flex-col md:items-center md:justify-center md:p-6 bg-[#2C2621]/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label={`Tickets deducibles ${quarter}`}
     >
-      <div className="clipboard-panel mx-auto mt-8 flex min-h-0 w-full max-w-md flex-1 flex-col rounded-t-[24px] border-t border-[#E5DFD2] bg-[#FFFDF7]">
+      <div className="clipboard-panel mx-auto mt-8 md:mt-0 flex min-h-0 w-full max-w-md md:max-w-2xl md:max-h-[90dvh] flex-1 flex-col rounded-t-[24px] md:rounded-[24px] border-t md:border border-[#E5DFD2] bg-[#FFFDF7]">
         <div className="flex items-center justify-between border-b border-[#E5DFD2] px-4 py-3.5">
           <div className="min-w-0">
             <div className="font-mono text-[11px] font-semibold text-[#9A2D08]">
@@ -393,7 +395,7 @@ export function DeductibleTicketsModal({
                       }}
                       className="shrink-0 rounded-lg bg-[#EA580C] px-2.5 py-1 text-[11px] font-bold text-[#FFFDF9] cursor-pointer"
                     >
-                      Escanear
+                      {isDesktopWeb ? "Subir ticket" : "Escanear"}
                     </button>
                   )}
                   <button
@@ -646,12 +648,12 @@ export function ProfitabilityAnalysisModal({
   return (
     <div
       data-testid="profitability-analysis-modal"
-      className="fixed inset-0 z-50 flex flex-col bg-[#2C2621]/40 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex flex-col md:items-center md:justify-center md:p-6 bg-[#2C2621]/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label="Análisis visual de rentabilidad por obra"
     >
-      <div className="clipboard-panel mx-auto mt-6 flex min-h-0 w-full max-w-md flex-1 flex-col rounded-t-[24px] border-t border-[#E5DFD2] bg-[#FFFDF7]">
+      <div className="clipboard-panel mx-auto mt-6 md:mt-0 flex min-h-0 w-full max-w-md md:max-w-2xl md:max-h-[90dvh] flex-1 flex-col rounded-t-[24px] md:rounded-[24px] border-t md:border border-[#E5DFD2] bg-[#FFFDF7]">
         <div className="flex items-center justify-between border-b border-[#E5DFD2] px-4 py-3.5">
           <div className="min-w-0">
             <div className="text-[11px] font-semibold text-[#14532D]">

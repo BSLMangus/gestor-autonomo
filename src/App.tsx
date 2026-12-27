@@ -12,6 +12,7 @@ import {
   SubscriptionService,
   type SubscriptionStatus,
 } from "./core/billing/subscriptionService";
+import { DOCUMENT_SCANNER_UI_ENABLED } from "./core/config/featureFlags";
 import { parseQuoteAttachmentsJson } from "./core/contracts/schemas";
 import { TEXT_LIMITS } from "./core/contracts/textLimits";
 import type {
@@ -104,18 +105,17 @@ import {
 import { DocumentStorageService } from "./features/documents/documentStorageService";
 import { DocumentosPage } from "./features/documents/DocumentosPage";
 import { DocumentViewerModal } from "./features/documents/DocumentViewerModal";
+import { NewInvoicePickerModal } from "./features/documents/NewInvoicePickerModal";
 import { analyzeDocumentsForCatalog } from "./features/pricing/documentImportPipeline";
 import { PricingCatalogView } from "./features/pricing/PricingCatalogView";
 import { MaterialsCatalogView } from "./features/materials/MaterialsCatalogView";
 import { QuoteDetailView } from "./features/quotes/QuoteDetailView";
-import { QuotesView } from "./features/quotes/QuotesView";
-import { ActasView } from "./features/actas/ActasView";
 import { ActaPuestaEnMarchaView } from "./features/actas/ActaPuestaEnMarchaView";
 import { SettingsSheet } from "./features/settings/SettingsSheet";
 import type { SiteLogService } from "./features/sitelog/siteLogService";
 import { usePwaInstallPrompt } from "./features/pwa/usePwaInstallPrompt";
 import { UpdateBanner } from "./features/updates/UpdateBanner";
-import { AppNavigationDrawer } from "./ui/AppNavigationDrawer";
+import { AppDesktopSidebar, AppNavigationDrawer } from "./ui/AppNavigationDrawer";
 import { BottomQuickBar } from "./ui/BottomQuickBar";
 import { ConfirmDeleteDialog } from "./ui/ConfirmDeleteDialog";
 import { GlobalCameraChoiceSheet } from "./ui/GlobalCameraChoiceSheet";
@@ -261,11 +261,12 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const lastUpdateCheckAtRef = useRef<number>(0);
 
-  const { route, navigate, goBack, canGoBack, registerBackHandler } = useAppRouter({ name: "home" });
+  const { route, navigate, goBack, goBackOrFallback, canGoBack, registerBackHandler } = useAppRouter({ name: "home" });
   const pwaInstall = usePwaInstallPrompt();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [voiceOverlayOpen, setVoiceOverlayOpen] = useState(false);
   const [cameraChoiceOpen, setCameraChoiceOpen] = useState(false);
+  const [newInvoicePickerOpen, setNewInvoicePickerOpen] = useState(false);
   const [restoredOnboardingImportUris, setRestoredOnboardingImportUris] = useState<string[]>([]);
 
   const [threads, setThreads] = useState<ChatThreadRecord[]>([]);
@@ -445,14 +446,19 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     }
 
     const appUserId = activeAccount.firebase_uid || activeAccount.id;
+    const hasFirebaseUid = Boolean(activeAccount.firebase_uid?.trim());
+    const enforcementActive = isSubscriptionEnforcementActive({ hasFirebaseUid });
     let active = true;
 
     const syncSub = async (showLoader: boolean) => {
-      if (showLoader && isSubscriptionEnforcementActive()) {
+      if (showLoader && enforcementActive) {
         setSubscriptionLoading(true);
       }
       try {
-        const status = await subscriptionService.syncForUser(appUserId);
+        const status = await subscriptionService.syncForUser(appUserId, {
+          email: activeAccount.email,
+          isFirebaseSession: hasFirebaseUid,
+        });
         if (active) setSubscriptionStatus(status);
       } finally {
         if (active) setSubscriptionLoading(false);
@@ -467,7 +473,12 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         void syncSub(false);
       }
     };
-    if (isSubscriptionEnforcementActive()) {
+    const onSubOnline = () => {
+      if (active) {
+        void syncSub(false);
+      }
+    };
+    if (enforcementActive) {
       if (Capacitor.isNativePlatform()) {
         void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
           if (isActive && active) {
@@ -484,6 +495,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
           .catch(() => undefined);
       } else {
         document.addEventListener("visibilitychange", onSubVisibilityChange);
+        window.addEventListener("online", onSubOnline);
       }
     }
 
@@ -491,6 +503,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       active = false;
       void listenerHandle?.remove();
       document.removeEventListener("visibilitychange", onSubVisibilityChange);
+      window.removeEventListener("online", onSubOnline);
     };
   }, [activeAccount, subscriptionService]);
 
@@ -566,6 +579,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     setDrawerOpen(false);
     setVoiceOverlayOpen(false);
     setCameraChoiceOpen(false);
+    setNewInvoicePickerOpen(false);
     setRestoredOnboardingImportUris([]);
     setProtagonistOverlay(null);
     setOverlayError(null);
@@ -606,6 +620,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       setDrawerOpen(false);
       setVoiceOverlayOpen(false);
       setCameraChoiceOpen(false);
+      setNewInvoicePickerOpen(false);
       setRestoredOnboardingImportUris([]);
       setProtagonistOverlay(null);
       setOverlayError(null);
@@ -1080,6 +1095,40 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       }
     },
     [busyDocCapture, documentStorageService, route, showCleanToast, fileBridge]
+  );
+
+  const handleDropArchiveFiles = useCallback(
+    async (
+      files: File[],
+      preselectedCategory: DocumentCategory | null = null
+    ): Promise<string | null> => {
+      if (busyDocCapture || files.length === 0) return null;
+      setUiError(null);
+      setBusyDocCapture(true);
+      try {
+        const res = await documentStorageService.ingestWebDocumentFiles(files);
+        if (res.status === "cancelled") {
+          return null;
+        }
+        if (res.status === "error") {
+          return res.reason;
+        }
+        if (res.status === "permission_denied") {
+          return "No se pudo acceder a los archivos seleccionados.";
+        }
+        setCameraChoiceOpen(false);
+        setScannedDraft({
+          tempUris: res.tempUris,
+          mimeType: res.mimeType,
+          preselectedCategory,
+          ...(res.suggestedFileName ? { suggestedFileName: res.suggestedFileName } : {}),
+        });
+        return null;
+      } finally {
+        setBusyDocCapture(false);
+      }
+    },
+    [busyDocCapture, documentStorageService]
   );
 
   const handleRemoveDraftPage = useCallback(
@@ -1951,6 +2000,43 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     showCleanToast,
   ]);
 
+  const handleSelectThread = useCallback(
+    async (tid: string) => {
+      selectAndSetActiveThreadId(tid);
+      try {
+        await graphRunner.switchThread(tid);
+        const st = await loadThreadsAndActive(tid);
+        navigate({ name: "chat" });
+        if (st && st.checkpointStatus === "interrupted" && st.activeInterrupt) {
+          const matchingMsg = [...st.messages]
+            .reverse()
+            .find(
+              (m) => m.widget_json?.ui_widget_type === st.activeInterrupt?.ui_widget_type
+            );
+          openWidgetInOverlay({
+            widget:
+              matchingMsg?.widget_json ?? buildEnvelopeFromInterrupt(st.activeInterrupt),
+            isActiveGate: true,
+            activePendingGate: st.activeInterrupt.gate_id,
+            source: "thread",
+          });
+        }
+      } catch (err) {
+        setUiError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setDrawerOpen(false);
+      }
+    },
+    [selectAndSetActiveThreadId, graphRunner, loadThreadsAndActive, navigate, openWidgetInOverlay]
+  );
+
+  const handleCreateThread = useCallback(async () => {
+    const thr = await graphRunner.createThread({ title: "Nueva conversación" });
+    await loadThreadsAndActive(thr.thread_id);
+    navigate({ name: "chat" });
+    setDrawerOpen(false);
+  }, [graphRunner, loadThreadsAndActive, navigate]);
+
   const visibleUpdateBanner =
     availableUpdate && !updateDismissed ? (
       <UpdateBanner
@@ -1989,7 +2075,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       );
     }
 
-    if (isSubscriptionEnforcementActive()) {
+    if (isSubscriptionEnforcementActive({ hasFirebaseUid: Boolean(activeAccount.firebase_uid?.trim()) })) {
       if (subscriptionLoading || !subscriptionStatus) {
         return (
           <div className="flex h-dvh items-center justify-center bg-surface text-xs font-semibold text-on-surface-variant">
@@ -2041,6 +2127,22 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         headerTitle={headerTitle}
         isSubmitting={isSubmitting}
         canGoBack={canGoBack}
+        desktopSidebar={
+          <AppDesktopSidebar
+            currentRoute={route}
+            threads={threads}
+            activeThreadId={activeThreadId}
+            activeAccount={activeAccount}
+            onNavigate={(next) => navigate(next)}
+            onLogout={handleLogout}
+            onSelectThread={handleSelectThread}
+            onCreateThread={handleCreateThread}
+            onRequestDeleteThread={(thr) => {
+              setDeleteThreadError(null);
+              setThreadPendingDelete({ thread: thr, source: "drawer" });
+            }}
+          />
+        }
         onOpenDrawer={() => setDrawerOpen(true)}
         onNavigateHome={() => navigate({ name: "home" })}
         onOpenVoice={() => setVoiceOverlayOpen(true)}
@@ -2288,21 +2390,6 @@ export function App({ runtime }: { runtime: AppRuntime }) {
           />
         )}
 
-        {route.name === "quotes" && (
-          <QuotesView
-            executor={executor}
-            fileBridge={fileBridge}
-            refreshTick={refreshTick}
-            onStartEmptyQuote={handleStartEmptyQuote}
-            onOpenQuoteDetail={(qid) => navigate({ name: "quote_detail", quoteId: qid })}
-            onPreviewQuote={(qid) => void openQuotePreview(qid)}
-            onDataChanged={async () => {
-              setRefreshTick((t) => t + 1);
-            }}
-            registerBackHandler={registerBackHandler}
-          />
-        )}
-
         {route.name === "quote_detail" && (
           <QuoteDetailView
             quoteId={route.quoteId}
@@ -2312,7 +2399,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             documentOpener={documentOpener}
             refreshTick={refreshTick}
             registerBackHandler={registerBackHandler}
-            onBack={() => navigate({ name: "quotes" })}
+            onBack={() =>
+              void goBackOrFallback({ name: "documents_folder", categoria: "presupuestos" })
+            }
             onOpenJob={(jobId) => navigate({ name: "jobs", focusJobId: jobId })}
             onOpenClient={(cid) => navigate({ name: "client_detail", clientId: cid })}
             onOpenInvoice={(iid) => navigate({ name: "invoice_detail", invoiceId: iid })}
@@ -2339,16 +2428,6 @@ export function App({ runtime }: { runtime: AppRuntime }) {
           />
         )}
 
-        {route.name === "actas" && (
-          <ActasView
-            executor={executor}
-            refreshTick={refreshTick}
-            onOpenActa={(aid) => navigate({ name: "acta_detail", actaId: aid })}
-            onPreviewActa={(aid) => void openActaPreview(aid)}
-            onCreateActa={handleCreateActaFromContext}
-          />
-        )}
-
         {route.name === "acta_detail" && (
           <ActaPuestaEnMarchaView
             actaId={route.actaId}
@@ -2363,7 +2442,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             inferenceAdapter={inferenceAdapter}
             refreshTick={refreshTick}
             registerBackHandler={registerBackHandler}
-            onBack={() => navigate({ name: "actas" })}
+            onBack={() =>
+              void goBackOrFallback({ name: "documents_folder", categoria: "actas_tecnicas" })
+            }
             onOpenDocumentPreview={(req) => setDocPreviewRequest(req)}
             onDataChanged={async () => {
               setRefreshTick((t) => t + 1);
@@ -2381,7 +2462,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             refreshTick={refreshTick}
             registerBackHandler={registerBackHandler}
             onBack={() => {
-              goBack();
+              void goBackOrFallback({ name: "documents_folder", categoria: "facturas" });
             }}
             onOpenJob={(jobId) => navigate({ name: "jobs", focusJobId: jobId })}
             onOpenClient={(cid) => navigate({ name: "client_detail", clientId: cid })}
@@ -2417,7 +2498,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             inferenceAdapter={inferenceAdapter}
             registerBackHandler={registerBackHandler}
             onBack={() => {
-              goBack();
+              void goBackOrFallback({ name: "documents_folder", categoria: "tickets" });
             }}
             onOpenJob={(jobId) => navigate({ name: "jobs", focusJobId: jobId })}
             onDataChanged={async () => {
@@ -2511,7 +2592,11 @@ export function App({ runtime }: { runtime: AppRuntime }) {
               })
             }
             onQuickManualTicket={handleQuickManualTicket}
-            onScanTicket={() => handleScanTicketDocument("fiscal_scan_ticket")}
+            onScanTicket={
+              DOCUMENT_SCANNER_UI_ENABLED
+                ? () => handleScanTicketDocument("fiscal_scan_ticket")
+                : undefined
+            }
             onOpenInvoice={(iid) => navigate({ name: "invoice_detail", invoiceId: iid })}
             onPreviewInvoice={(iid) => void openInvoicePreview(iid)}
             onOpenTicket={(tid) => navigate({ name: "ticket_detail", ticketId: tid })}
@@ -2560,22 +2645,75 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             fileBridge={fileBridge}
             refreshTick={refreshTick}
             busyCapture={busyDocCapture}
+            registerBackHandler={registerBackHandler}
             onOpenFolder={(categoria) => navigate({ name: "documents_folder", categoria })}
             onOpenDocument={(docId) => setViewingDocumentId(docId)}
+            onOpenQuote={(q) => {
+              if (q.status === "aceptado" || q.status === "enviado") {
+                void openQuotePreview(q.id);
+              } else {
+                navigate({ name: "quote_detail", quoteId: q.id });
+              }
+            }}
+            onOpenInvoice={(invId) => void openInvoicePreview(invId)}
+            onOpenActa={(actaId, estado) => {
+              if (estado === "firmada" || estado === "completada") {
+                void openActaPreview(actaId);
+              } else {
+                navigate({ name: "acta_detail", actaId });
+              }
+            }}
+            onOpenTicket={(tid) => navigate({ name: "ticket_detail", ticketId: tid })}
             onScanNew={() => void handleLaunchDocumentScan(null, "new")}
+            onStartNewQuote={() => void handleStartEmptyQuote()}
+            onStartNewInvoice={() => setNewInvoicePickerOpen(true)}
+            onStartNewActa={() => void handleCreateActaFromContext()}
           />
         )}
 
-        {route.name === "documents_folder" && (
+        {(route.name === "documents_folder" ||
+          route.name === "quotes" ||
+          route.name === "actas") && (
           <CarpetaDocumentosPage
-            categoria={route.categoria}
+            categoria={
+              route.name === "documents_folder"
+                ? route.categoria
+                : route.name === "quotes"
+                  ? "presupuestos"
+                  : "actas_tecnicas"
+            }
             executor={executor}
             fileBridge={fileBridge}
             refreshTick={refreshTick}
             busyCapture={busyDocCapture}
+            registerBackHandler={registerBackHandler}
             onBack={() => navigate({ name: "documents" })}
             onOpenDocument={(docId) => setViewingDocumentId(docId)}
+            onOpenQuote={(q) => {
+              if (q.status === "aceptado" || q.status === "enviado") {
+                void openQuotePreview(q.id);
+              } else {
+                navigate({ name: "quote_detail", quoteId: q.id });
+              }
+            }}
+            onOpenInvoice={(invId) => void openInvoicePreview(invId)}
+            onOpenActa={(actaId, estado) => {
+              if (estado === "firmada" || estado === "completada") {
+                void openActaPreview(actaId);
+              } else {
+                navigate({ name: "acta_detail", actaId });
+              }
+            }}
+            onOpenTicket={(tid) => navigate({ name: "ticket_detail", ticketId: tid })}
             onScanInFolder={(categoria) => void handleLaunchDocumentScan(categoria, "new")}
+            onStartNewQuote={handleStartEmptyQuote}
+            onStartNewInvoice={() => setNewInvoicePickerOpen(true)}
+            onCreateActa={handleCreateActaFromContext}
+            onScanTicketOcr={() => handleScanTicketDocument("fiscal_scan_ticket")}
+            onQuickManualTicket={handleQuickManualTicket}
+            onDataChanged={async () => {
+              setRefreshTick((t) => t + 1);
+            }}
           />
         )}
 
@@ -2609,7 +2747,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             onManageSubscription={
               Capacitor.isNativePlatform()
                 ? () => subscriptionService.openManageSubscription(subscriptionStatus)
-                : undefined
+                : subscriptionStatus?.managementUrl
+                  ? () => subscriptionService.openManageSubscription(subscriptionStatus)
+                  : undefined
             }
             storageMode={runtime.storageMode}
             storagePersisted={storagePersisted}
@@ -2636,38 +2776,8 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         onClose={() => setDrawerOpen(false)}
         onNavigate={(next) => navigate(next)}
         onLogout={handleLogout}
-        onSelectThread={async (tid) => {
-          selectAndSetActiveThreadId(tid);
-          try {
-            await graphRunner.switchThread(tid);
-            const st = await loadThreadsAndActive(tid);
-            navigate({ name: "chat" });
-            if (st && st.checkpointStatus === "interrupted" && st.activeInterrupt) {
-              const matchingMsg = [...st.messages]
-                .reverse()
-                .find(
-                  (m) => m.widget_json?.ui_widget_type === st.activeInterrupt?.ui_widget_type
-                );
-              openWidgetInOverlay({
-                widget:
-                  matchingMsg?.widget_json ?? buildEnvelopeFromInterrupt(st.activeInterrupt),
-                isActiveGate: true,
-                activePendingGate: st.activeInterrupt.gate_id,
-                source: "thread",
-              });
-            }
-          } catch (err) {
-            setUiError(err instanceof Error ? err.message : String(err));
-          } finally {
-            setDrawerOpen(false);
-          }
-        }}
-        onCreateThread={async () => {
-          const thr = await graphRunner.createThread({ title: "Nueva conversación" });
-          await loadThreadsAndActive(thr.thread_id);
-          navigate({ name: "chat" });
-          setDrawerOpen(false);
-        }}
+        onSelectThread={handleSelectThread}
+        onCreateThread={handleCreateThread}
         onRequestDeleteThread={(thr) => {
           setDeleteThreadError(null);
           setThreadPendingDelete({ thread: thr, source: "drawer" });
@@ -2688,10 +2798,26 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         isSubmitting={isSubmitting || busyDocCapture}
         onChooseArchiveDocument={async () => {
           setCameraChoiceOpen(false);
-          await handleLaunchDocumentScan(
-            route.name === "documents_folder" ? route.categoria : null,
-            "new"
-          );
+          const inferredCategory: DocumentCategory | null =
+            route.name === "documents_folder"
+              ? route.categoria
+              : route.name === "quotes"
+                ? "presupuestos"
+                : route.name === "actas"
+                  ? "actas_tecnicas"
+                  : null;
+          await handleLaunchDocumentScan(inferredCategory, "new");
+        }}
+        onDropArchiveFiles={async (files) => {
+          const inferredCategory: DocumentCategory | null =
+            route.name === "documents_folder"
+              ? route.categoria
+              : route.name === "quotes"
+                ? "presupuestos"
+                : route.name === "actas"
+                  ? "actas_tecnicas"
+                  : null;
+          return handleDropArchiveFiles(files, inferredCategory);
         }}
         onChooseScanDocument={async () => {
           setCameraChoiceOpen(false);
@@ -2797,6 +2923,27 @@ export function App({ runtime }: { runtime: AppRuntime }) {
           setRefreshTick((t) => t + 1);
           showCleanToast({ message: "Documento eliminado." });
         }}
+      />
+
+      <NewInvoicePickerModal
+        open={newInvoicePickerOpen}
+        executor={executor}
+        refreshTick={refreshTick}
+        registerBackHandler={registerBackHandler}
+        onClose={() => setNewInvoicePickerOpen(false)}
+        onEmitInvoice={async (params) => {
+          await runTurnAndOpenOverlay({
+            text: "",
+            action_type: params.action_type,
+            target_ids: {
+              job_id: params.job_id,
+              quote_id: params.quote_id,
+            },
+            billing_sub_intent: params.billing_sub_intent,
+          });
+        }}
+        onOpenQuoteDetail={(qid) => navigate({ name: "quote_detail", quoteId: qid })}
+        onCreateNewQuote={handleStartEmptyQuote}
       />
     </>
     );

@@ -18,6 +18,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { ZodError } from "zod";
 import { BackupService } from "../../core/backup/backupService";
+import { DOCUMENT_SCANNER_UI_ENABLED } from "../../core/config/featureFlags";
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
   CatalogItemRow,
@@ -448,7 +449,7 @@ export function OnboardingWizard({
     >
       {/* Cabecera fija con progreso */}
       <header className="sticky top-0 z-20 border-b border-[#E5DFD2] bg-[#FFFDF7] px-4 py-3">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-2">
+        <div className="mx-auto flex w-full max-w-md md:max-w-xl flex-col gap-2">
           <div className="flex items-start justify-between gap-2">
             <img
               src="/icons/brand-logo-main.png"
@@ -476,13 +477,13 @@ export function OnboardingWizard({
         </div>
 
         {/* Barra de progreso */}
-        <div className="mx-auto mt-2.5 grid w-full max-w-md grid-cols-2 gap-1.5">
+        <div className="mx-auto mt-2.5 grid w-full max-w-md md:max-w-xl grid-cols-2 gap-1.5">
           <div className="h-1.5 rounded-full bg-[#EA580C]" />
           <div className={`h-1.5 rounded-full ${step === 2 ? "bg-[#EA580C]" : "bg-[#EFECE4]"}`} />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md flex-1 overflow-y-auto px-4 py-5 pb-10 space-y-4 text-xs">
+      <main className="mx-auto w-full max-w-md md:max-w-xl flex-1 overflow-y-auto px-4 py-5 pb-10 space-y-4 text-xs">
         {errorMsg && (
           <div
             role="alert"
@@ -937,7 +938,10 @@ export function OnboardingWizard({
                     className="hidden"
                   />
                 </label>
-                {Capacitor.isNativePlatform() && documentScannerService && fileBridge && (
+                {DOCUMENT_SCANNER_UI_ENABLED &&
+                  Capacitor.isNativePlatform() &&
+                  documentScannerService &&
+                  fileBridge && (
                   <button
                     type="button"
                     data-testid="onboarding-scan-document-btn"

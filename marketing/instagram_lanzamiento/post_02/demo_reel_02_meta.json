@@ -1,0 +1,40 @@
+{
+  "reel": "reel_02",
+  "captureMethod": "cdp_screencast",
+  "videoSize": {
+    "width": 780,
+    "height": 1688
+  },
+  "deviceScaleFactor": 2,
+  "locale": "es-ES",
+  "timezoneId": "Europe/Madrid",
+  "pdfZoom": "100%",
+  "requested": {
+    "startMs": 10540,
+    "durationMs": 13600,
+    "totalMs": 38000,
+    "phrase": "Presupuesto para Elena Morales: 1 sustitución de termo eléctrico de 80 litros a 290 euros, 2 llaves de corte a 35 euros y mano de obra con desplazamiento a 110 euros, IVA al 21%"
+  },
+  "events": {
+    "trimStartMs": 0,
+    "homeReadyMs": 0,
+    "voiceOpenMs": 9805,
+    "dictationStartMs": 10550,
+    "dictationEndMs": 24152,
+    "submitMs": 24462,
+    "builderVisibleMs": 24780,
+    "approvedMs": 27116,
+    "pdfVisibleMs": 28278,
+    "totalLogicalMs": 38002
+  },
+  "encodeInfo": {
+    "frameCount": 669,
+    "durationMs": 38024
+  },
+  "parserCheck": {
+    "linesCount": 3,
+    "totalDisplay": "568,70 €"
+  },
+  "outputVideo": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_02\\demo_reel_02_raw.mp4",
+  "errors": []
+}

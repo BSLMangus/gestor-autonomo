@@ -1,7 +1,9 @@
+import { Capacitor } from "@capacitor/core";
 import { CheckCircle2, FileSignature, LogOut, RefreshCw, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   getRevenueCatConfig,
+  isUserCancelledError,
   LAUNCH_OFFER_PRICING,
   type PaywallOfferOption,
   type SubscriptionService,
@@ -30,6 +32,7 @@ export function PaywallScreen({
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const cfg = getRevenueCatConfig();
+  const isNative = Capacitor.isNativePlatform();
   const appUserId = account.firebase_uid || account.id;
 
   useEffect(() => {
@@ -56,17 +59,23 @@ export function PaywallScreen({
     setInfoMsg(null);
     setBusy(true);
     try {
-      const nextStatus = await subscriptionService.purchaseOption(appUserId, selectedOption);
+      const nextStatus = await subscriptionService.purchaseOption(appUserId, selectedOption, {
+        customerEmail: account.email,
+      });
       if (nextStatus.isActive) {
         onSubscribed(nextStatus);
       } else {
-        setErrorMsg("No se pudo confirmar la suscripción activa. Intenta restaurar tu compra.");
+        setErrorMsg(
+          isNative
+            ? "No se pudo confirmar la suscripción activa. Intenta restaurar tu compra."
+            : "No se pudo confirmar la suscripción activa. Pulsa en sincronizar cuenta para comprobarlo."
+        );
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (/cancel/i.test(msg)) {
+      if (isUserCancelledError(err)) {
         setInfoMsg("Compra cancelada. Puedes intentarlo de nuevo cuando quieras.");
       } else {
+        const msg = err instanceof Error ? err.message : String(err);
         setErrorMsg(msg);
       }
     } finally {
@@ -84,7 +93,11 @@ export function PaywallScreen({
       if (nextStatus.isActive) {
         onSubscribed(nextStatus);
       } else {
-        setInfoMsg("No hemos encontrado ninguna suscripción activa asociada a esta cuenta de Google Play.");
+        setInfoMsg(
+          isNative
+            ? "No hemos encontrado ninguna suscripción activa asociada a esta cuenta de Google Play."
+            : "No hemos encontrado ninguna suscripción activa para esta cuenta. Si te suscribiste desde el móvil, asegúrate de iniciar sesión con el mismo correo."
+        );
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -228,7 +241,7 @@ export function PaywallScreen({
         >
           {busy
             ? "Procesando..."
-            : `Empezar ${LAUNCH_OFFER_PRICING.trialDays} días gratis`}
+            : `Empezar ${selectedOption?.trialDays ?? LAUNCH_OFFER_PRICING.trialDays} días gratis`}
         </button>
 
         <button
@@ -239,31 +252,56 @@ export function PaywallScreen({
           className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] text-xs font-semibold text-[#2C2621] cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          Ya estoy suscrito · Restaurar compra
+          {isNative
+            ? "Ya estoy suscrito · Restaurar compra"
+            : "Ya soy suscriptor · Sincronizar cuenta"}
         </button>
 
-        {/* Divulgación obligatoria de Google Play */}
-        <p className="text-[10px] leading-relaxed text-[#6B6860] text-center">
-          Comienza con {LAUNCH_OFFER_PRICING.trialDays} días de prueba gratuita. Al finalizar, se cobrará{" "}
-          {selectedOption?.priceLabel ?? LAUNCH_OFFER_PRICING.annualPriceLabel} (IVA incluido) en tu cuenta de Google Play, renovándose automáticamente salvo cancelación al menos 24 h antes. Si mantienes tu suscripción activa, conservarás el precio de lanzamiento de por vida. Cancela en 1 toque desde Ajustes o Google Play.{" "}
-          <a
-            href={cfg.termsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline font-semibold text-[#4B7094]"
-          >
-            Términos
-          </a>{" "}
-          ·{" "}
-          <a
-            href={cfg.privacyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline font-semibold text-[#4B7094]"
-          >
-            Privacidad
-          </a>
-        </p>
+        {isNative ? (
+          <p className="text-[10px] leading-relaxed text-[#6B6860] text-center">
+            Comienza con {selectedOption?.trialDays ?? LAUNCH_OFFER_PRICING.trialDays} días de prueba gratuita. Al finalizar, se cobrará{" "}
+            {selectedOption?.priceLabel ?? LAUNCH_OFFER_PRICING.annualPriceLabel} (IVA incluido) en tu cuenta de Google Play, renovándose automáticamente salvo cancelación al menos 24 h antes. Si mantienes tu suscripción activa, conservarás el precio de lanzamiento de por vida. Cancela en 1 toque desde Ajustes o Google Play.{" "}
+            <a
+              href={cfg.termsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-[#4B7094]"
+            >
+              Términos
+            </a>{" "}
+            ·{" "}
+            <a
+              href={cfg.privacyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-[#4B7094]"
+            >
+              Privacidad
+            </a>
+          </p>
+        ) : (
+          <p className="text-[10px] leading-relaxed text-[#6B6860] text-center">
+            Comienza con {selectedOption?.trialDays ?? LAUNCH_OFFER_PRICING.trialDays} días de prueba gratuita. Al finalizar, se cobrará{" "}
+            {selectedOption?.priceLabel ?? LAUNCH_OFFER_PRICING.annualPriceLabel} (IVA incluido), renovándose automáticamente salvo cancelación previa. Si mantienes tu suscripción activa, conservarás el precio de lanzamiento de por vida. Gestiona o cancela en cualquier momento desde Ajustes.{" "}
+            <a
+              href={cfg.termsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-[#4B7094]"
+            >
+              Términos
+            </a>{" "}
+            ·{" "}
+            <a
+              href={cfg.privacyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-[#4B7094]"
+            >
+              Privacidad
+            </a>
+          </p>
+        )}
       </div>
     </div>
   );

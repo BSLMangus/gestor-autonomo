@@ -1,0 +1,337 @@
+<template>
+  <style>
+    @font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-ext-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-ext-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-ext-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-ext-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-ext-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/inter-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrainsMonoLocal";
+  src: url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrainsMonoLocal";
+  src: url("assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "InterLocal", "Inter", system-ui, sans-serif;
+    }
+    /* Centered enlarged mobile stage — completely clean left & right margins */
+    .phone-stage {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 136px;
+      height: 1082px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .phone-cam {
+      position: relative;
+      transform-origin: 50% 40%;
+      will-change: transform;
+    }
+    .phone-bezel {
+      position: relative;
+      width: 514px;
+      height: 1082px;
+      border-radius: 50px;
+      background: #2C2621;
+      padding: 13px;
+      box-shadow:
+        0 32px 68px rgba(44, 38, 33, 0.22),
+        0 10px 24px rgba(44, 38, 33, 0.12),
+        inset 0 0 0 2px rgba(255, 253, 247, 0.18);
+    }
+    .phone-side-btn-l {
+      position: absolute;
+      left: -4px;
+      top: 168px;
+      width: 4px;
+      height: 60px;
+      border-radius: 3px 0 0 3px;
+      background: #463E37;
+    }
+    .phone-side-btn-r {
+      position: absolute;
+      right: -4px;
+      top: 218px;
+      width: 4px;
+      height: 90px;
+      border-radius: 0 3px 3px 0;
+      background: #463E37;
+    }
+    .phone-screen {
+      position: relative;
+      width: 488px;
+      height: 1056px;
+      border-radius: 38px;
+      overflow: hidden;
+      background: #F9F7F2;
+    }
+    .screen-cam {
+      position: absolute;
+      inset: 0;
+    }
+    .phone-video {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 488px;
+      height: 1056px;
+      object-fit: cover;
+    }
+    /* Compact horizontal bottom dock (brand + step badge) — exits cleanly before CTA/Outro */
+    .bottom-dock {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      top: 1384px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      opacity: 0;
+      z-index: 35;
+    }
+    .dock-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      height: 92px;
+      padding: 0 24px 0 18px;
+      border-radius: 24px;
+      background: #FFFDF7;
+      border: 2px solid #E5DFD2;
+      box-shadow: 0 12px 26px rgba(44, 38, 33, 0.09);
+      flex-shrink: 0;
+    }
+    .dock-brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+    .dock-brand-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #2C2621;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+    }
+    .dock-step-slot {
+      position: relative;
+      width: 540px;
+      height: 92px;
+      flex-shrink: 0;
+      background: #FFFDF7;
+      border-radius: 24px;
+    }
+    .dock-badge {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 22px;
+      border-radius: 24px;
+      border: 2px solid rgba(44, 38, 33, 0.16);
+      box-shadow: 0 14px 28px rgba(44, 38, 33, 0.12), 0 3px 8px rgba(44, 38, 33, 0.06);
+      opacity: 0;
+      color: #2C2621;
+      text-align: center;
+    }
+    .dock-badge-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 28px;
+      font-weight: 800;
+      color: #2C2621;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .dock-badge-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 29px;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+    }
+    .dock-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dock-badge-sub {
+      font-family: "JetBrainsMonoLocal", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #463E37;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+  </style>
+  <div id="root" data-composition-id="demo" data-width="1080" data-height="1920">
+    <div id="phone-stage" class="phone-stage" data-layout-allow-overflow="true">
+      <div id="phone-cam" class="phone-cam" data-layout-allow-overflow="true">
+        <div class="phone-bezel">
+          <div class="phone-side-btn-l"></div>
+          <div class="phone-side-btn-r"></div>
+          <div class="phone-screen">
+            <div id="screen-cam" class="screen-cam">
+              <video id="app-demo" class="clip phone-video" src="assets/demo.mp4" muted playsinline data-start="0" data-duration="32.950" data-track-index="0"></video>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bottom-dock" class="bottom-dock" data-layout-allow-safe-zone="true">
+      <div class="dock-brand">
+        <img class="dock-brand-icon" src="assets/brand-icon.png" alt="Gestor Autónomo" />
+        <span class="dock-brand-title">Gestor Autónomo</span>
+      </div>
+      <div class="dock-step-slot">
+        <div id="badge-intro" class="dock-badge" style="background:#FFFDF7; border-color:#E5DFD2;">
+          <div class="dock-badge-line"><span class="dock-dot" style="background:#EA580C;"></span><span>En obra · Sin cobertura</span></div>
+        </div><div id="badge-0" class="dock-badge" style="background:#FFD6B0;">
+          <div class="dock-badge-title"><span class="dock-dot" style="background:#C2410C;"></span><span>Modo avión</span></div>
+          <div class="dock-badge-sub">0 internet</div>
+        </div><div id="badge-1" class="dock-badge" style="background:#CBE4F9;">
+          <div class="dock-badge-title"><span class="dock-dot" style="background:#EA580C;"></span><span>Hucha Fiscal</span></div>
+          <div class="dock-badge-sub">Base + IVA en local</div>
+        </div><div id="badge-2" class="dock-badge" style="background:#FFF3A1;">
+          <div class="dock-badge-title"><span class="dock-dot" style="background:#EA580C;"></span><span>Ticket listo</span></div>
+          <div class="dock-badge-sub">54,45 €</div>
+        </div><div id="badge-3" class="dock-badge" style="background:#CBE4F9;">
+          <div class="dock-badge-title"><span class="dock-dot" style="background:#EA580C;"></span><span>Agenda de obra</span></div>
+          <div class="dock-badge-sub">Horas y nota rápida</div>
+        </div><div id="badge-4" class="dock-badge" style="background:#D4EDDA;">
+          <div class="dock-badge-title"><span class="dock-dot" style="background:#15803D;"></span><span>+1 h extra</span></div>
+          <div class="dock-badge-sub">En tu móvil</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // Smooth spring entrance after hook
+      tl.fromTo("#phone-stage", { opacity: 0, y: 170, scale: 0.90 }, { opacity: 1, y: 0, scale: 1, duration: 0.68, ease: "back.out(1.18)" }, 1.900);
+      tl.fromTo("#bottom-dock", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 2.050);
+      // Initial camera state on phone bezel wrapper (keeps 100% of app UI intact!)
+      tl.set("#phone-cam", { scale: 1, x: 0, y: 0 }, 0);
+      // Synced camera servo moves
+      tl.to("#phone-cam", { scale: 1.04, x: 0, y: 0, duration: 0.650, ease: "power2.inOut" }, 7.050); tl.to("#phone-cam", { scale: 1.0, x: 0, y: 0, duration: 0.650, ease: "power2.inOut" }, 11.200); tl.to("#phone-cam", { scale: 1.035, x: 0, y: 0, duration: 0.600, ease: "power2.inOut" }, 15.650); tl.to("#phone-cam", { scale: 1.0, x: 0, y: 0, duration: 0.600, ease: "power2.inOut" }, 19.750); tl.to("#phone-cam", { scale: 1.035, x: 0, y: 0, duration: 0.600, ease: "power2.inOut" }, 24.900); tl.to("#phone-cam", { scale: 1.0, x: 0, y: 0, duration: 0.600, ease: "power2.inOut" }, 28.800);
+      // Horizontal step badges inside bottom dock
+      tl.fromTo("#badge-intro", { opacity: 0, y: 10, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "power3.out" }, 2.120);
+      tl.to("#badge-intro", { opacity: 0, y: -10, duration: 0.24, ease: "power2.in" }, 7.200); tl.fromTo("#badge-0", { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "power3.out" }, 7.250);
+      tl.to("#badge-0", { opacity: 0, y: -10, duration: 0.24, ease: "power2.in" }, 11.340); tl.fromTo("#badge-1", { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "power3.out" }, 11.450);
+      tl.to("#badge-1", { opacity: 0, y: -10, duration: 0.24, ease: "power2.in" }, 15.540); tl.fromTo("#badge-2", { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "power3.out" }, 15.650);
+      tl.to("#badge-2", { opacity: 0, y: -10, duration: 0.24, ease: "power2.in" }, 19.740); tl.fromTo("#badge-3", { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "power3.out" }, 19.850);
+      tl.to("#badge-3", { opacity: 0, y: -10, duration: 0.24, ease: "power2.in" }, 24.840); tl.fromTo("#badge-4", { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "power3.out" }, 24.950);
+      tl.to("#badge-4", { opacity: 0, y: -10, duration: 0.24, ease: "power2.in" }, 32.360);
+      // Clean exit of bottom dock so bottom 35% stays clear for CTA / Outro
+      tl.to("#bottom-dock", { opacity: 0, y: 36, duration: 0.35, ease: "power3.in" }, 32.100);
+      tl.seek(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["demo"] = tl;
+    })();
+  </script>
+</template>

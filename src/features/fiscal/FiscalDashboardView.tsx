@@ -1,4 +1,4 @@
-import { ChevronDown, Landmark, Plus, ScanLine, Trash2, Wallet } from "lucide-react";
+import { ChevronDown, Landmark, Plus, ScanLine, Trash2, Upload, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   ExpenseTicketRow,
@@ -19,6 +19,7 @@ import { compareQuarter, deriveFiscalQuarter, getLocalTodayIso } from "../../cor
 import { computePiggyBank, formatCentsEs } from "../../core/fiscal/fiscalEngine";
 import { BACK_PRIORITY } from "../../core/navigation/routes";
 import { ConfirmDeleteDialog } from "../../ui/ConfirmDeleteDialog";
+import { useIsDesktopWeb } from "../../ui/useIsDesktopWeb";
 import { DeductibleTicketsModal, ProfitabilityAnalysisModal } from "./FiscalDetailModals";
 import { TaxAlertsBanner } from "./TaxAlertsBanner";
 
@@ -51,6 +52,7 @@ export function FiscalDashboardView({
   onDataChanged,
   registerBackHandler,
 }: FiscalDashboardViewProps) {
+  const isDesktopWeb = useIsDesktopWeb();
   const defaultQuarter = deriveFiscalQuarter(getLocalTodayIso());
   const [quarter, setQuarter] = useState(defaultQuarter);
   const [availableQuarters, setAvailableQuarters] = useState<string[]>([defaultQuarter]);
@@ -687,8 +689,12 @@ export function FiscalDashboardView({
                     onClick={() => void onScanTicket()}
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#EA580C] hover:bg-[#D04B00] px-3 text-[12px] font-semibold text-[#FFFDF9] cursor-pointer transition-colors"
                   >
-                    <ScanLine className="w-4 h-4 shrink-0" />
-                    <span>Escanear ticket</span>
+                    {isDesktopWeb ? (
+                      <Upload className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <ScanLine className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{isDesktopWeb ? "Subir ticket" : "Escanear ticket"}</span>
                   </button>
                   <button
                     type="button"
@@ -703,6 +709,7 @@ export function FiscalDashboardView({
               ) : (
                 <button
                   type="button"
+                  data-testid="fiscal-manual-ticket-btn"
                   onClick={() => void onQuickManualTicket()}
                   className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#4B7094] hover:bg-[#3F5F7E] px-3 text-[12px] font-semibold text-[#FFFDF9] cursor-pointer transition-colors"
                 >

@@ -1,0 +1,46 @@
+{
+  "reel": "reel_04",
+  "captureMethod": "cdp_screencast",
+  "videoSize": {
+    "width": 780,
+    "height": 1688
+  },
+  "deviceScaleFactor": 2,
+  "locale": "es-ES",
+  "timezoneId": "Europe/Madrid",
+  "requested": {
+    "offlineAtMs": 7200,
+    "expenseStartMs": 11620,
+    "hoursStartMs": 20060,
+    "totalMs": 37500
+  },
+  "events": {
+    "trimStartMs": 0,
+    "homeReadyMs": 0,
+    "offlineActivatedMs": 7215,
+    "expenseFlowStartMs": 11635,
+    "expenseSavedMs": 15774,
+    "hoursFlowStartMs": 20068,
+    "hoursSavedMs": 25049,
+    "totalLogicalMs": 37510
+  },
+  "encodeInfo": {
+    "frameCount": 240,
+    "durationMs": 37537
+  },
+  "offlineVerified": true,
+  "navigatorOnLineBefore": false,
+  "navigatorOnLineAfter": false,
+  "ticketCheck": {
+    "supplier": "Almacén Fontanería Turia",
+    "base": "45.00",
+    "vat": "9.45",
+    "total": "54.45",
+    "totalDisplay": "54,45 €",
+    "visibleInFiscalList": true,
+    "valid": true
+  },
+  "finalScreenMentionsNote": true,
+  "outputVideo": "C:\\Users\\Facu\\Desktop\\AutonomosApp\\marketing\\instagram_lanzamiento\\post_04\\demo_reel_04_raw.mp4",
+  "errors": []
+}

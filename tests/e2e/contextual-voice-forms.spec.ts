@@ -75,7 +75,7 @@ test.describe("Dictado por Voz Incremental y Contextual en Formularios (360px)",
     // 3. Presupuestos -> + Nuevo (vacío) -> Dictar en 3 turnos + Deshacer
     await page.getByTestId("global-nav-home-btn").click();
     await page.getByTestId("home-card-quotes").click();
-    await expect(page.getByTestId("quotes-view")).toBeVisible();
+    await expect(page.getByTestId("documents-folder-page-presupuestos")).toBeVisible();
     await page.getByTestId("quotes-new-btn").click();
 
     await expect(page.getByTestId("quote-builder-widget")).toBeVisible();

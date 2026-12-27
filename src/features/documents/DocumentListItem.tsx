@@ -1,6 +1,7 @@
 import { ChevronRight, FileText, Layers } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { DocumentoWithRelations, LocalFileBridge } from "../../core/contracts/types";
+import { useIsDesktopWeb } from "../../ui/useIsDesktopWeb";
 import {
   formatDocumentDateShortEs,
   getDocumentCategoryMeta,
@@ -11,6 +12,7 @@ interface DocumentListItemProps {
   doc: DocumentoWithRelations;
   fileBridge: LocalFileBridge;
   showCategoryBadge?: boolean;
+  showOriginBadge?: boolean;
   onOpen: (docId: string) => void;
 }
 
@@ -18,12 +20,15 @@ export function DocumentListItem({
   doc,
   fileBridge,
   showCategoryBadge = true,
+  showOriginBadge = true,
   onOpen,
 }: DocumentListItemProps) {
+  const isDesktopWeb = useIsDesktopWeb();
   const isPdf =
     doc.mime_type === "application/pdf" || doc.file_path.toLowerCase().endsWith(".pdf");
   const pages = parseDocumentPages(doc);
   const catMeta = getDocumentCategoryMeta(doc.categoria);
+  const originLabel = isDesktopWeb || isPdf ? "Subido" : "Escaneado";
   const thumbSource = doc.thumbnail_path ?? (!isPdf ? doc.file_path : null);
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
 
@@ -91,6 +96,14 @@ export function DocumentListItem({
           {doc.titulo}
         </div>
         <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#6B6860]">
+          {showOriginBadge && (
+            <span
+              data-testid={`document-origin-badge-${doc.id}`}
+              className="rounded-full border border-[#4B7094]/25 bg-[#CBE4F9]/70 px-2 py-0.5 text-[10px] font-bold text-[#143552]"
+            >
+              {originLabel}
+            </span>
+          )}
           {showCategoryBadge && (
             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${catMeta.badgeClass}`}>
               {catMeta.label}

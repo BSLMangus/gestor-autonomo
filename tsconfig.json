@@ -13,7 +13,8 @@
     "noEmit": true,
     "types": ["vite/client", "node"],
     "paths": {
-      "@web-whisper-engine": ["./src/features/voice/webWhisperEngine.ts"]
+      "@web-whisper-engine": ["./src/features/voice/webWhisperEngine.ts"],
+      "@web-billing-driver": ["./src/core/billing/webBillingDriver.ts"]
     }
   },
   "include": ["src", "tests", "vite.config.ts", "playwright.config.ts"]

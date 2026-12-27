@@ -1,6 +1,6 @@
 {
   "name": "obralocal-ai",
-  "version": "0.9.1",
+  "version": "0.9.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "postinstall": "node scripts/sync-assets.mjs",
     "dev": "npm run sync:assets && vite --mode web",
     "build": "tsc --noEmit && npm run sync:assets && vite build --mode web",
+    "deploy:web": "node scripts/deploy-web.mjs",
     "build:capacitor": "tsc --noEmit && npm run sync:assets && vite build --mode capacitor && npx cap sync",
     "release:android": "node scripts/build-android-release.mjs",
     "release:playstore": "node scripts/build-android-release.mjs --play-store",
@@ -34,6 +35,7 @@
     "@langchain/langgraph-checkpoint": "^0.0.18",
     "@mediapipe/tasks-genai": "^0.10.22",
     "@revenuecat/purchases-capacitor": "^11.3.3",
+    "@revenuecat/purchases-js": "^1.84.1",
     "@sqlite.org/sqlite-wasm": "^3.49.1-build4",
     "@tesseract.js-data/spa": "^1.0.0",
     "firebase": "^13.4.0",

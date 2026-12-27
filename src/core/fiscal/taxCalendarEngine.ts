@@ -252,6 +252,8 @@ function makeObligation(params: {
   const key = `${params.modelCode}_${params.fiscalYear}_${params.periodCode}`;
   const stateRow = params.statesMap?.get(key);
   const meta = TAX_MODEL_META_BY_CODE.get(params.modelCode)!;
+  const endDateIso = shiftToNextBusinessDay(params.nominalEndDateIso);
+  const endShiftDays = diffDaysIso(params.nominalEndDateIso, endDateIso);
   return {
     obligationKey: key,
     modelCode: params.modelCode,
@@ -261,9 +263,9 @@ function makeObligation(params: {
     periodLabel: params.periodLabel,
     startDateIso: params.startDateIso,
     nominalEndDateIso: params.nominalEndDateIso,
-    endDateIso: shiftToNextBusinessDay(params.nominalEndDateIso),
+    endDateIso,
     debitCutoffIso: params.nominalDebitCutoffIso
-      ? shiftToNextBusinessDay(params.nominalDebitCutoffIso)
+      ? shiftToNextBusinessDay(addDaysIso(params.nominalDebitCutoffIso, endShiftDays))
       : null,
     isSingleDueDate: Boolean(params.isSingleDueDate),
     status: stateRow?.status ?? "pendiente",

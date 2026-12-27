@@ -169,6 +169,11 @@ export function SettingsSheet({
 
   const revenueCatCfg = getRevenueCatConfig();
   const firebaseEnabled = isFirebaseAuthConfigured();
+  const isNative = Capacitor.isNativePlatform();
+  const webManagementUrl =
+    !isNative && subscriptionStatus?.managementUrl && /^https:\/\//i.test(subscriptionStatus.managementUrl.trim())
+      ? subscriptionStatus.managementUrl.trim()
+      : null;
 
   useEffect(() => {
     let active = true;
@@ -1131,7 +1136,7 @@ export function SettingsSheet({
             </div>
           )}
 
-        {onManageSubscription && (
+        {isNative && onManageSubscription && (
           <button
             type="button"
             data-testid="settings-manage-subscription-btn"
@@ -1142,6 +1147,31 @@ export function SettingsSheet({
             Gestionar o cancelar suscripción en Google Play
           </button>
         )}
+
+        {!isNative && webManagementUrl && (
+          <a
+            href={webManagementUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="settings-manage-subscription-btn"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] font-bold text-[#9A3412] hover:bg-[#FFE8D6] cursor-pointer transition-colors"
+          >
+            Gestionar o cancelar suscripción
+          </a>
+        )}
+
+        {!isNative &&
+          !webManagementUrl &&
+          subscriptionStatus &&
+          subscriptionStatus.source !== "unconfigured" &&
+          subscriptionStatus.isActive && (
+            <div
+              data-testid="settings-manage-subscription-external-note"
+              className="rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-[11px] leading-relaxed text-[#6B6860]"
+            >
+              Tu suscripción activa se gestiona desde su tienda original.
+            </div>
+          )}
 
         <button
           type="button"
@@ -1298,7 +1328,7 @@ export function SettingsSheet({
             </h3>
             <p className="text-xs leading-relaxed text-[#6B6860]">
               Esta acción eliminará tu cuenta de acceso ({activeAccount?.email}).
-              {onManageSubscription && (
+              {isNative && onManageSubscription && (
                 <>
                   {" "}
                   Recuerda que{" "}
@@ -1308,8 +1338,20 @@ export function SettingsSheet({
                   ; si aún la tienes activa, cancélala antes.
                 </>
               )}
+              {!isNative && subscriptionStatus?.isActive && (
+                <>
+                  {" "}
+                  Recuerda que{" "}
+                  <strong className="text-[#2C2621]">
+                    eliminar tu cuenta no cancela automáticamente tu suscripción activa
+                  </strong>
+                  {webManagementUrl
+                    ? "; si aún la tienes activa, cancélala antes."
+                    : "; cancélala antes desde su tienda original."}
+                </>
+              )}
             </p>
-            {onManageSubscription && (
+            {isNative && onManageSubscription && (
               <button
                 type="button"
                 disabled={deletingAccount}
@@ -1318,6 +1360,16 @@ export function SettingsSheet({
               >
                 Abrir Google Play para cancelar suscripción
               </button>
+            )}
+            {!isNative && webManagementUrl && (
+              <a
+                href={webManagementUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[38px] w-full items-center justify-center rounded-xl border border-[#EA580C]/40 bg-[#FFF4EC] px-3 text-xs font-bold text-[#9A3412] cursor-pointer"
+              >
+                Gestionar o cancelar suscripción
+              </a>
             )}
             <label className="flex items-start gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-xs text-[#2C2621] cursor-pointer">
               <input

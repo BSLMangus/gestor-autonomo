@@ -6,6 +6,7 @@ import {
   type QuoteBuilderFormState,
   type VoiceDisambiguationPayload,
 } from "../../../agent/voiceFormPatcher";
+import { DOCUMENT_SCANNER_UI_ENABLED } from "../../../core/config/featureFlags";
 import {
   Gate1QuoteCommitPayloadSchema,
 } from "../../../core/contracts/schemas";
@@ -2067,7 +2068,9 @@ export function QuoteBuilderWidget({
                             : "Añadir documento / certificación"}
                         </span>
                       </button>
-                      {Capacitor.isNativePlatform() && runtime.documentScannerService && (
+                      {DOCUMENT_SCANNER_UI_ENABLED &&
+                        Capacitor.isNativePlatform() &&
+                        runtime.documentScannerService && (
                         <button
                           type="button"
                           data-testid="quote-scan-attachment-btn"

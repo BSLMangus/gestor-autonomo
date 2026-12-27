@@ -19,11 +19,11 @@ import { ActasRepository } from "../../core/db/repositories/actasRepo";
 import { CatalogRepository } from "../../core/db/repositories/catalogRepo";
 import { ChatRepository } from "../../core/db/repositories/chatRepo";
 import { ClientsRepository } from "../../core/db/repositories/clientsRepo";
-import { DocumentosRepository } from "../../core/db/repositories/documentosRepo";
 import { InvoicesRepository } from "../../core/db/repositories/invoicesRepo";
 import { JobsRepository } from "../../core/db/repositories/jobsRepo";
 import { MaterialsRepository } from "../../core/db/repositories/materialsRepo";
 import { QuotesRepository } from "../../core/db/repositories/quotesRepo";
+import { UnifiedDocumentsService } from "../documents/unifiedDocumentsService";
 import {
   computeDailyWorkHoursThousandths,
   getIsoWeekday,
@@ -141,7 +141,7 @@ export function HomeHubView({
         new TracesRepository(executor).listTraces(undefined, 20),
         scheduleRepo.getWorkScheduleDefaults(),
         scheduleRepo.listEntriesByDateRange(weekStartIso, weekEndIso),
-        new DocumentosRepository(executor).getTotalCount(),
+        new UnifiedDocumentsService(executor).getUnifiedTotalCount(),
       ]);
 
       const fiscal = computePiggyBank({
@@ -254,7 +254,7 @@ export function HomeHubView({
   return (
     <div
       data-testid="home-hub-view"
-      className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-14 flex flex-col gap-4 cotton-paper text-[#2C2621]"
+      className="flex-1 overflow-y-auto no-scrollbar px-4 md:px-6 pt-3 md:pt-5 pb-14 flex flex-col gap-4 cotton-paper text-[#2C2621]"
     >
       {/* Saludo e indicador offline */}
       <section className="flex flex-col gap-1">
@@ -287,8 +287,9 @@ export function HomeHubView({
         onTaxStateChanged={onTaxStateChanged}
       />
 
-      {/* Widget Héroe Financiero */}
-      <section className="paper-sheet bg-[#FFFDF7] border border-[#E5DFD2] rounded-2xl p-4 pl-8 flex flex-col gap-3">
+      {/* Widget Héroe Financiero + Asistente IA (lado a lado en lg+) */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-stretch">
+        <section className="paper-sheet lg:col-span-7 bg-[#FFFDF7] border border-[#E5DFD2] rounded-2xl p-4 pl-8 flex flex-col gap-3">
         <div className="absolute left-2.5 top-0 bottom-0 flex flex-col justify-around py-3 pointer-events-none" aria-hidden="true">
           <span className="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner" />
           <span className="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner" />
@@ -371,13 +372,13 @@ export function HomeHubView({
         </div>
       </section>
 
-      {/* Tarjeta Protagonista Asistente IA */}
-      <button
-        type="button"
-        data-testid="home-card-chat"
-        onClick={() => onNavigate({ name: "chat" })}
-        className="postit-note postit-peach w-full border border-[#E5DFD2] p-4 pt-5 flex items-center justify-between gap-3 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
-      >
+        {/* Tarjeta Protagonista Asistente IA */}
+        <button
+          type="button"
+          data-testid="home-card-chat"
+          onClick={() => onNavigate({ name: "chat" })}
+          className="postit-note postit-peach lg:col-span-5 w-full border border-[#E5DFD2] p-4 pt-5 flex items-center justify-between gap-3 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
+        >
         <span className="washi-tape washi-peach" aria-hidden="true" />
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-[#EA580C] text-[#FFFDF9] flex items-center justify-center shadow-xs shrink-0">
@@ -401,6 +402,7 @@ export function HomeHubView({
         </div>
         <ArrowRight className="w-5 h-5 text-[#4A2500] shrink-0" />
       </button>
+      </div>
 
       {/* Grid Modular de Herramientas */}
       <section className="flex flex-col gap-3">
@@ -411,13 +413,13 @@ export function HomeHubView({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3.5 items-stretch pt-1">
+        <div className="grid grid-cols-2 xl:grid-cols-3 gap-3.5 md:gap-4 items-stretch pt-1">
           {/* 0. Agenda y Calendario (ancho completo - cuaderno rayado) */}
           <button
             type="button"
             data-testid="home-card-calendar"
             onClick={() => onNavigate({ name: "calendar" })}
-            className="col-span-2 ruled-notebook border border-[#E5DFD2] rounded-2xl p-4 pl-9 flex flex-col gap-2.5 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
+            className="col-span-2 xl:col-span-3 ruled-notebook border border-[#E5DFD2] rounded-2xl p-4 pl-9 flex flex-col gap-2.5 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
           >
             <div className="absolute left-2.5 top-0 bottom-0 flex flex-col justify-around py-2.5 pointer-events-none" aria-hidden="true">
               <span className="w-2.5 h-2.5 rounded-full paper-hole border shadow-inner" />
@@ -496,7 +498,7 @@ export function HomeHubView({
           <button
             type="button"
             data-testid="home-card-quotes"
-            onClick={() => onNavigate({ name: "quotes" })}
+            onClick={() => onNavigate({ name: "documents_folder", categoria: "presupuestos" })}
             className="postit-note postit-peach tilt-subtle-right h-full min-w-0 p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
           >
             <span className="washi-tape washi-peach" aria-hidden="true" />
@@ -532,7 +534,7 @@ export function HomeHubView({
           <button
             type="button"
             data-testid="home-card-actas"
-            onClick={() => onNavigate({ name: "actas" })}
+            onClick={() => onNavigate({ name: "documents_folder", categoria: "actas_tecnicas" })}
             className="postit-note postit-green tilt-subtle-left h-full min-w-0 p-4 pt-5 flex flex-col justify-between gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
           >
             <span className="washi-tape washi-green" aria-hidden="true" />
@@ -655,13 +657,15 @@ export function HomeHubView({
             </span>
           </button>
 
-          {/* 7. Documentos (ancho completo - archivador por carpetas) */}
-          <button
-            type="button"
-            data-testid="home-card-documents"
-            onClick={() => onNavigate({ name: "documents" })}
-            className="col-span-2 paper-sheet bg-[#FFFDF7] border border-[#E5DFD2] rounded-2xl p-3.5 pl-8 flex items-center justify-between gap-2.5 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
-          >
+          {/* 7 y 8. Documentos + Actividad (apilados en móvil, lado a lado en md+) */}
+          <div className="col-span-2 xl:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-4">
+            {/* 7. Documentos (archivador por carpetas) */}
+            <button
+              type="button"
+              data-testid="home-card-documents"
+              onClick={() => onNavigate({ name: "documents" })}
+              className="paper-sheet bg-[#FFFDF7] border border-[#E5DFD2] rounded-2xl p-3.5 pl-8 flex items-center justify-between gap-2.5 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
+            >
             <div
               className="absolute left-2.5 top-0 bottom-0 flex flex-col justify-around py-2.5 pointer-events-none"
               aria-hidden="true"
@@ -690,13 +694,13 @@ export function HomeHubView({
             </div>
           </button>
 
-          {/* 8. Actividad (ancho completo - ficha horizontal compacta) */}
-          <button
-            type="button"
-            data-testid="home-card-activity"
-            onClick={() => onNavigate({ name: "activity" })}
-            className="col-span-2 paper-sheet bg-[#FFFDF7] border border-[#E5DFD2] rounded-2xl p-3.5 pl-8 flex items-center justify-between gap-2.5 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
-          >
+            {/* 8. Actividad (ficha horizontal compacta) */}
+            <button
+              type="button"
+              data-testid="home-card-activity"
+              onClick={() => onNavigate({ name: "activity" })}
+              className="paper-sheet bg-[#FFFDF7] border border-[#E5DFD2] rounded-2xl p-3.5 pl-8 flex items-center justify-between gap-2.5 text-left hover:border-[#EA580C] transition-colors active:scale-[0.99] cursor-pointer"
+            >
             <div
               className="absolute left-2.5 top-0 bottom-0 flex flex-col justify-around py-2.5 pointer-events-none"
               aria-hidden="true"
@@ -724,6 +728,7 @@ export function HomeHubView({
               <ChevronRight className="w-4 h-4 text-[#6B6860]" aria-hidden="true" />
             </div>
           </button>
+          </div>
         </div>
       </section>
     </div>

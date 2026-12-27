@@ -111,7 +111,7 @@ test.describe("ObraLocal AI — Auth Local, Onboarding 2 Paneles, Presupuestos S
     // 5. Crear presupuesto con título muy largo y partida muy larga
     await page.getByTestId("global-nav-home-btn").click();
     await page.getByTestId("home-card-quotes").click();
-    await expect(page.getByTestId("quotes-view")).toBeVisible();
+    await expect(page.getByTestId("documents-folder-page-presupuestos")).toBeVisible();
     await page.getByTestId("quotes-new-btn").click();
     await expect(page.getByTestId("quote-builder-widget")).toBeVisible();
 
@@ -187,7 +187,7 @@ test.describe("ObraLocal AI — Auth Local, Onboarding 2 Paneles, Presupuestos S
     await expect(page.getByTestId("quote-detail-view")).toContainText("Aceptado");
 
     await page.getByTestId("back-to-quotes-btn").click();
-    await expect(page.getByTestId("quotes-view")).toBeVisible();
+    await expect(page.getByTestId("documents-folder-page-presupuestos")).toBeVisible();
     await page.locator('[data-testid^="quote-card-"]', { hasText: "PRE-2026-001" }).click();
     await expect(page.getByTestId("document-preview-modal")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("doc-preview-detail-btn")).toContainText("Ver ficha");
@@ -253,12 +253,10 @@ test.describe("ObraLocal AI — Auth Local, Onboarding 2 Paneles, Presupuestos S
     await page.getByTestId("global-nav-home-btn").click();
     await page.getByTestId("home-card-fiscal").click();
     await expect(page.getByTestId("fiscal-dashboard-view")).toBeVisible();
-    const scanTicketBtn = page.getByTestId("fiscal-scan-ticket-btn");
+    await expect(page.getByTestId("fiscal-scan-ticket-btn")).toHaveCount(0);
     const manualTicketBtn = page.getByTestId("fiscal-manual-ticket-btn");
-    await expect(scanTicketBtn).toBeVisible();
-    await expect(scanTicketBtn).toContainText("Escanear ticket");
     await expect(manualTicketBtn).toBeVisible();
-    await expect(manualTicketBtn).toContainText("Manual");
+    await expect(manualTicketBtn).toContainText("Añadir ticket");
     await manualTicketBtn.click();
     await expect(page.getByTestId("ticket-ocr-validator-widget")).toBeVisible();
     await page.getByTestId("ticket-supplier-input").fill("Ferretería El Martillo");

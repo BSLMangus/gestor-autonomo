@@ -299,12 +299,12 @@ export function JobDetailDrawer({
   return (
     <div
       data-testid="job-detail-drawer"
-      className="fixed inset-0 z-50 flex flex-col bg-[#2C2621]/45 backdrop-blur-[1px] font-sans text-[#2C2621]"
+      className="fixed inset-0 z-50 flex flex-col md:items-center md:justify-center md:p-6 bg-[#2C2621]/45 backdrop-blur-[1px] font-sans text-[#2C2621]"
       role="dialog"
       aria-modal="true"
       aria-label="Detalle de obra"
     >
-      <div className="clipboard-panel mx-auto mt-8 flex min-h-0 w-full max-w-md flex-1 flex-col rounded-t-[24px] border-t border-[#E5DFD2] bg-[#FFFDF7] shadow-2xl">
+      <div className="clipboard-panel mx-auto mt-8 md:mt-0 flex min-h-0 w-full max-w-md md:max-w-2xl md:max-h-[90dvh] flex-1 flex-col rounded-t-[24px] md:rounded-[24px] border-t md:border border-[#E5DFD2] bg-[#FFFDF7] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#E5DFD2] bg-[#F5F1E6] rounded-t-[24px] px-4 py-3.5">
           <div className="min-w-0">
             <div className="font-mono font-mono-nums text-[11px] font-semibold text-[#4A2500] tabular-nums">

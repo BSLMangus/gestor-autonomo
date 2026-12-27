@@ -6,6 +6,7 @@ import type {
   LocalFileBridge,
 } from "../../core/contracts/types";
 import type { CameraAdapter } from "../../core/hardware/cameraAdapter";
+import { useIsDesktopWeb } from "../../ui/useIsDesktopWeb";
 
 interface ActaPhotosSectionProps {
   actaId: string;
@@ -74,6 +75,7 @@ export function ActaPhotosSection({
   cameraAdapter,
   onChangeFotos,
 }: ActaPhotosSectionProps) {
+  const isDesktopWeb = useIsDesktopWeb();
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -183,12 +185,20 @@ export function ActaPhotosSection({
           onClick={() => void handleAddPhoto()}
           className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#EA580C]/50 bg-[#FFD6B0]/60 px-4 text-[12px] font-bold text-[#4A2500] disabled:opacity-50 cursor-pointer"
         >
-          {fotos.length === 0 ? (
-            <Camera className="h-4 w-4 shrink-0" />
-          ) : (
+          {isDesktopWeb || fotos.length > 0 ? (
             <ImagePlus className="h-4 w-4 shrink-0" />
+          ) : (
+            <Camera className="h-4 w-4 shrink-0" />
           )}
-          <span>{busy ? "Procesando foto..." : "Hacer / Elegir Foto"}</span>
+          <span>
+            {busy
+              ? isDesktopWeb
+                ? "Procesando imagen..."
+                : "Procesando foto..."
+              : isDesktopWeb
+                ? "Subir imagen"
+                : "Hacer / Elegir Foto"}
+          </span>
         </button>
       )}
     </div>

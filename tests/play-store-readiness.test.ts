@@ -1,10 +1,61 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildGooglePlaySubscriptionManageUrl } from "../src/core/billing/subscriptionService";
+import fs from "node:fs";
+import path from "node:path";
+import { Capacitor } from "@capacitor/core";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createWebBillingDriver as createNoopWebBillingDriver } from "../src/core/billing/noopWebBillingDriver";
+import {
+  buildGooglePlaySubscriptionManageUrl,
+  SubscriptionService,
+  type BillingDriver,
+  type SubscriptionStatus,
+} from "../src/core/billing/subscriptionService";
+import type { LocalAccountRecord } from "../src/core/contracts/types";
 import { NodeBetterSqliteExecutor } from "../src/core/db/nodeSqliteExecutor";
 import { AiReportsRepository } from "../src/core/db/repositories/aiReportsRepo";
 import { AuthRepository } from "../src/core/db/repositories/authRepo";
 import { ClientsRepository } from "../src/core/db/repositories/clientsRepo";
 import { initializeSchema } from "../src/core/db/sqliteExecutor";
+import { PaywallScreen } from "../src/features/billing/PaywallScreen";
+import { SettingsSheet } from "../src/features/settings/SettingsSheet";
+import { OfflineVoiceProvider } from "../src/features/voice/offlineVoiceContext";
+import { ZoomTextEditorProvider } from "../src/ui/ZoomTextEditorProvider";
+
+function createFakeDriver(channel: "native" | "web"): BillingDriver {
+  const status: SubscriptionStatus = {
+    isActive: true,
+    isTrial: false,
+    isPromotional: false,
+    willRenew: true,
+    productIdentifier: channel === "native" ? "gestor_autonomo_anual" : "web_anual",
+    expirationDateMs: Date.now() + 30 * 24 * 60 * 60 * 1000,
+    managementUrl:
+      channel === "web" ? "https://billing.stripe.com/p/session/test_123" : null,
+    source: "revenuecat",
+    lastSyncedAtMs: Date.now(),
+  };
+
+  return {
+    channel,
+    syncForUser: vi.fn(async () => status),
+    getPaywallOptions: vi.fn(async () => []),
+    purchaseOption: vi.fn(async () => status),
+    restorePurchases: vi.fn(async () => status),
+    logoutUser: vi.fn(async () => undefined),
+    openManageSubscription: vi.fn(),
+  };
+}
+
+const sampleAccount: LocalAccountRecord = {
+  id: "acc_test_1",
+  firebase_uid: "fb_uid_play_test",
+  email: "autonomo@ejemplo.es",
+  display_name: "Instalaciones Prado",
+  onboarding_completed: true,
+  created_at_ms: 1700000000000,
+  updated_at_ms: 1700000000000,
+};
 
 describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripción y Reportes IA", () => {
   let executor: NodeBetterSqliteExecutor;
@@ -21,6 +72,8 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     await executor.close();
   });
 
@@ -45,7 +98,6 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     expect(synced.email).toBe("facundo@ejemplo.es");
     expect((await authRepo.getActiveAccount())?.id).toBe(synced.id);
 
-    // Resincronización idempotente por UID conserva la misma cuenta local
     const resynced = await authRepo.syncExternalAccount({
       firebase_uid: "fb_uid_123",
       email: "facundo@ejemplo.es",
@@ -54,7 +106,6 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     expect(resynced.id).toBe(synced.id);
     expect(resynced.display_name).toBe("Facundo Instalaciones");
 
-    // Crear un cliente local para probar borrado conservando vs limpiando datos locales
     await clientsRepo.create({ name: "Cliente Prueba", phone: "600000000" });
 
     await authRepo.deleteAccount(synced.id, { wipeLocalBusinessData: false });
@@ -62,7 +113,6 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     expect(await authRepo.hasAnyAccount()).toBe(false);
     expect((await clientsRepo.listPaginated()).items.length).toBe(1);
 
-    // Nuevo registro y borrado completo de datos locales
     const second = await authRepo.syncExternalAccount({
       firebase_uid: "fb_uid_456",
       email: "otro@ejemplo.es",
@@ -91,5 +141,179 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     const allReports = await aiReportsRepo.listReports();
     expect(allReports).toHaveLength(1);
     expect(allReports[0]?.details).toBe("Calculó mal un concepto del presupuesto.");
+  });
+
+  it("en Capacitor nativo enruta exclusivamente al driver nativo y noopWebBillingDriver es inerte", async () => {
+    vi.stubEnv("VITE_REVENUECAT_ANDROID_API_KEY", "goog_test_key");
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
+
+    const nativeDriver = createFakeDriver("native");
+    const webDriver = createFakeDriver("web");
+    const service = new SubscriptionService({ nativeDriver, webDriver });
+
+    expect(service.getChannel()).toBe("native");
+
+    await service.syncForUser("fb_uid_native");
+    await service.getPaywallOptions();
+    await service.restorePurchases("fb_uid_native");
+    await service.logoutUser();
+    service.openManageSubscription(null);
+
+    expect(nativeDriver.syncForUser).toHaveBeenCalledTimes(1);
+    expect(nativeDriver.getPaywallOptions).toHaveBeenCalledTimes(1);
+    expect(nativeDriver.restorePurchases).toHaveBeenCalledTimes(1);
+    expect(nativeDriver.logoutUser).toHaveBeenCalledTimes(1);
+    expect(nativeDriver.openManageSubscription).toHaveBeenCalledTimes(1);
+
+    expect(webDriver.syncForUser).not.toHaveBeenCalled();
+    expect(webDriver.getPaywallOptions).not.toHaveBeenCalled();
+    expect(webDriver.purchaseOption).not.toHaveBeenCalled();
+    expect(webDriver.restorePurchases).not.toHaveBeenCalled();
+    expect(webDriver.logoutUser).not.toHaveBeenCalled();
+    expect(webDriver.openManageSubscription).not.toHaveBeenCalled();
+
+    // El stub usado en Capacitor no contiene lógica ni referencias a Stripe/purchases-js
+    const noop = createNoopWebBillingDriver();
+    expect((await noop.syncForUser("u1")).source).toBe("unconfigured");
+    expect((await noop.getPaywallOptions()).length).toBe(2);
+    await expect(noop.purchaseOption("u1", (await noop.getPaywallOptions())[0]!)).rejects.toThrow();
+    await expect(noop.restorePurchases("u1")).resolves.toMatchObject({ source: "unconfigured" });
+    await expect(noop.logoutUser()).resolves.toBeUndefined();
+    expect(() => noop.openManageSubscription({ managementUrl: "https://example.com" } as SubscriptionStatus)).not.toThrow();
+
+    const stubSource = fs.readFileSync(
+      path.resolve(process.cwd(), "src/core/billing/noopWebBillingDriver.ts"),
+      "utf8"
+    );
+    expect(stubSource.toLowerCase()).not.toContain("purchases-js");
+    expect(stubSource.toLowerCase()).not.toContain("stripe");
+  });
+
+  it("mantiene index.html blindado con frame-src 'none' y sin referencias a Stripe ni Link", () => {
+    const html = fs.readFileSync(path.resolve(process.cwd(), "index.html"), "utf8");
+    expect(html).toContain("frame-src 'none'");
+    expect(html.toLowerCase()).not.toContain("stripe");
+    expect(html.toLowerCase()).not.toContain("link.com");
+  });
+
+  it("PaywallScreen y SettingsSheet aíslan textos entre Android (Google Play) y Web (sin Google Play)", () => {
+    const noopService = new SubscriptionService({
+      nativeDriver: createFakeDriver("native"),
+      webDriver: createFakeDriver("web"),
+    });
+
+    const renderSettings = (subStatus: SubscriptionStatus | null, onManage?: () => void) =>
+      renderToStaticMarkup(
+        createElement(ZoomTextEditorProvider, {
+          executor,
+          refreshTick: 0,
+          children: createElement(
+            OfflineVoiceProvider,
+            null,
+            createElement(SettingsSheet, {
+              executor,
+              inferenceAdapter: {} as never,
+              mediaPipeAdapter: {} as never,
+              capacitorLlmAdapter: {} as never,
+              memoryCoordinator: {} as never,
+              ocrPort: {} as never,
+              refreshTick: 0,
+              activeSection: "general",
+              activeAccount: sampleAccount,
+              onSelectSection: () => undefined,
+              onOpenDocumentImport: () => undefined,
+              superAdminUnlocked: false,
+              onSetSuperAdminUnlocked: () => undefined,
+              onDataRebuilt: async () => undefined,
+              onReopenOnboarding: async () => undefined,
+              onLogout: async () => undefined,
+              subscriptionStatus: subStatus,
+              onManageSubscription: onManage,
+            })
+          ),
+        })
+      );
+
+    // 1) Android nativo: Google Play presente, cero menciones a Stripe / gestión web
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
+
+    const nativePaywallHtml = renderToStaticMarkup(
+      createElement(PaywallScreen, {
+        account: sampleAccount,
+        subscriptionService: noopService,
+        onSubscribed: () => undefined,
+        onLogout: async () => undefined,
+      })
+    );
+    expect(nativePaywallHtml).toContain("Google Play");
+    expect(nativePaywallHtml).toContain("Ya estoy suscrito · Restaurar compra");
+    expect(nativePaywallHtml.toLowerCase()).not.toContain("stripe");
+
+    const nativeSettingsHtml = renderSettings(
+      {
+        isActive: true,
+        isTrial: false,
+        isPromotional: false,
+        willRenew: true,
+        productIdentifier: "gestor_autonomo_anual",
+        expirationDateMs: Date.now() + 86400_000,
+        managementUrl: null,
+        source: "revenuecat",
+        lastSyncedAtMs: Date.now(),
+      },
+      () => undefined
+    );
+    expect(nativeSettingsHtml).toContain("Gestionar o cancelar suscripción en Google Play");
+    expect(nativeSettingsHtml.toLowerCase()).not.toContain("stripe");
+
+    // 2) Web: cero menciones a Google Play, enlace managementURL con noopener noreferrer
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(false);
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("web");
+
+    const webPaywallHtml = renderToStaticMarkup(
+      createElement(PaywallScreen, {
+        account: sampleAccount,
+        subscriptionService: noopService,
+        onSubscribed: () => undefined,
+        onLogout: async () => undefined,
+      })
+    );
+    expect(webPaywallHtml).toContain("Ya soy suscriptor · Sincronizar cuenta");
+    expect(webPaywallHtml.toLowerCase()).not.toContain("google play");
+
+    const webManageUrl = "https://billing.stripe.com/p/session/test_portal";
+    const webSettingsWithPortalHtml = renderSettings({
+      isActive: true,
+      isTrial: false,
+      isPromotional: false,
+      willRenew: true,
+      productIdentifier: "web_anual",
+      expirationDateMs: Date.now() + 86400_000,
+      managementUrl: webManageUrl,
+      source: "revenuecat",
+      lastSyncedAtMs: Date.now(),
+    });
+    expect(webSettingsWithPortalHtml).toContain(`href="${webManageUrl}"`);
+    expect(webSettingsWithPortalHtml).toContain('target="_blank"');
+    expect(webSettingsWithPortalHtml).toContain('rel="noopener noreferrer"');
+    expect(webSettingsWithPortalHtml).toContain("Gestionar o cancelar suscripción");
+    expect(webSettingsWithPortalHtml.toLowerCase()).not.toContain("google play");
+
+    // 3) Web sin managementURL (ej. suscrito originalmente en Android)
+    const webSettingsExternalHtml = renderSettings({
+      isActive: true,
+      isTrial: false,
+      isPromotional: false,
+      willRenew: true,
+      productIdentifier: "gestor_autonomo_anual",
+      expirationDateMs: Date.now() + 86400_000,
+      managementUrl: null,
+      source: "revenuecat",
+      lastSyncedAtMs: Date.now(),
+    });
+    expect(webSettingsExternalHtml).toContain("su tienda original");
+    expect(webSettingsExternalHtml.toLowerCase()).not.toContain("google play");
   });
 });

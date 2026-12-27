@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DOCUMENT_SCANNER_UI_ENABLED } from "../../core/config/featureFlags";
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
   ClientRow,
@@ -28,6 +29,7 @@ import { JobsRepository } from "../../core/db/repositories/jobsRepo";
 import { getLocalTodayIso } from "../../core/fiscal/dateQuarter";
 import { BACK_PRIORITY } from "../../core/navigation/routes";
 import { ConfirmDeleteDialog } from "../../ui/ConfirmDeleteDialog";
+import { useIsDesktopWeb } from "../../ui/useIsDesktopWeb";
 import {
   openPdfCanvasDocument,
   zeroOutCanvas,
@@ -94,6 +96,8 @@ export function DocumentPreviewModal({
   onDiscardConfirmed,
   onSaved,
 }: DocumentPreviewModalProps) {
+  const isDesktopWeb = useIsDesktopWeb();
+  const useUploadCopy = isDesktopWeb || !DOCUMENT_SCANNER_UI_ENABLED;
   const isPdf = Boolean(
     draft &&
       (draft.mimeType === "application/pdf" ||
@@ -455,7 +459,7 @@ export function DocumentPreviewModal({
               data-testid="scanned-preview-discard-header-btn"
               disabled={saving || busyCapture}
               onClick={() => setDiscardDialogOpen(true)}
-              aria-label="Descartar escaneo"
+              aria-label={useUploadCopy ? "Descartar documento" : "Descartar escaneo"}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] text-[#2C2621] hover:bg-[#EFECE4] cursor-pointer disabled:opacity-50"
             >
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -468,7 +472,9 @@ export function DocumentPreviewModal({
               <p className="truncate text-[11px] text-[#6B6860]">
                 {isPdf
                   ? `Documento PDF · ${totalPages} pág.`
-                  : `${draft.tempUris.length} ${draft.tempUris.length === 1 ? "página escaneada" : "páginas escaneadas"}`}
+                  : useUploadCopy
+                    ? `${draft.tempUris.length} ${draft.tempUris.length === 1 ? "página lista" : "páginas listas"}`
+                    : `${draft.tempUris.length} ${draft.tempUris.length === 1 ? "página escaneada" : "páginas escaneadas"}`}
               </p>
             </div>
 
@@ -546,7 +552,11 @@ export function DocumentPreviewModal({
                 ) : currentImageEntry ? (
                   <img
                     src={currentImageEntry.url}
-                    alt={`Página ${currentPage} del documento escaneado`}
+                    alt={
+                      useUploadCopy
+                        ? `Página ${currentPage} del documento`
+                        : `Página ${currentPage} del documento escaneado`
+                    }
                     className="max-w-none rounded-lg object-contain shadow-lg transition-transform duration-150"
                     style={{
                       width: `${Math.round(zoom * 100)}%`,
@@ -675,7 +685,7 @@ export function DocumentPreviewModal({
                 className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-2 text-xs font-semibold text-[#2C2621] hover:bg-[#F5F1E6] disabled:opacity-45 cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4 shrink-0 text-[#4B7094]" aria-hidden="true" />
-                <span>Repetir</span>
+                <span>{useUploadCopy ? "Cambiar archivo" : "Repetir"}</span>
               </button>
 
               <button
@@ -903,8 +913,12 @@ export function DocumentPreviewModal({
         cancelTestId="cancel-discard-scanned-doc-btn"
         zIndexClass="z-[95]"
         backPriority={BACK_PRIORITY.CONFIRM_DIALOG_TOP}
-        title="Descartar escaneo"
-        description="¿Seguro que quieres descartar este documento sin guardarlo? Se eliminarán las páginas capturadas."
+        title={useUploadCopy ? "Descartar documento" : "Descartar escaneo"}
+        description={
+          useUploadCopy
+            ? "¿Seguro que quieres descartar este documento sin guardarlo? Se eliminarán los archivos temporales."
+            : "¿Seguro que quieres descartar este documento sin guardarlo? Se eliminarán las páginas capturadas."
+        }
         confirmLabel="Sí, descartar"
         busy={saving}
         registerBackHandler={registerBackHandler}

@@ -52,6 +52,7 @@ describe("Calendario fiscal AEAT autónomos, festivos, alertas y rutas", () => {
       "115",
       "390",
       "190",
+      "180",
       "100",
     ]);
     const mod303Q4 = obs2026All.find((o) => o.obligationKey === "303_2026_T4")!;
@@ -59,14 +60,20 @@ describe("Calendario fiscal AEAT autónomos, festivos, alertas y rutas", () => {
     const mod111Q4 = obs2026All.find((o) => o.obligationKey === "111_2026_T4")!;
     const mod115Q4 = obs2026All.find((o) => o.obligationKey === "115_2026_T4")!;
     const mod190 = obs2026All.find((o) => o.obligationKey === "190_2026_ANUAL")!;
+    const mod180 = obs2026All.find((o) => o.obligationKey === "180_2026_ANUAL")!;
 
     expect(mod303Q4.nominalEndDateIso).toBe("2027-01-30");
     expect(mod303Q4.endDateIso).toBe("2027-02-01");
+    expect(mod303Q4.debitCutoffIso).toBe("2027-01-27");
     expect(mod130Q4.endDateIso).toBe("2027-02-01");
+    expect(mod130Q4.debitCutoffIso).toBe("2027-01-27");
     expect(mod111Q4.endDateIso).toBe("2027-01-20");
+    expect(mod111Q4.debitCutoffIso).toBe("2027-01-15");
     expect(mod115Q4.endDateIso).toBe("2027-01-20");
     expect(mod190.nominalEndDateIso).toBe("2027-01-31");
     expect(mod190.endDateIso).toBe("2027-02-01");
+    expect(mod180.nominalEndDateIso).toBe("2027-01-31");
+    expect(mod180.endDateIso).toBe("2027-02-01");
 
     // Año bisiesto: 347 de ejercicio 2027 vence en febrero 2028 -> 2028-02-29 (martes)
     const obs2027 = generateTaxObligationsForYear(2027, ["347"]);

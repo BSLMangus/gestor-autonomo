@@ -98,7 +98,7 @@ test.describe("Usabilidad móvil 360px — Clientes, Precio en partidas y Obras 
     // 3. Campo Precio en 'Añadir partida': escritura fluida, borrado completo, coma decimal y cálculo
     await page.getByTestId("global-nav-home-btn").click();
     await page.getByTestId("home-card-quotes").click();
-    await expect(page.getByTestId("quotes-view")).toBeVisible();
+    await expect(page.getByTestId("documents-folder-page-presupuestos")).toBeVisible();
     await page.getByTestId("quotes-new-btn").click();
     await expect(page.getByTestId("quote-builder-widget")).toBeVisible();
     await expect(page.getByTestId("quote-box-service")).toBeVisible();

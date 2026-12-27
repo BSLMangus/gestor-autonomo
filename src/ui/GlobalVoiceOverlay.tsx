@@ -701,13 +701,13 @@ export function GlobalVoiceOverlay({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className={`fixed inset-0 ${zIndexClass} flex flex-col justify-end bg-[#2C2621]/45 backdrop-blur-[1px]`}
+      className={`fixed inset-0 ${zIndexClass} flex flex-col justify-end md:items-center md:justify-center md:p-4 bg-[#2C2621]/45 backdrop-blur-[1px]`}
     >
       <div
         style={maxSheetHeightPx ? { maxHeight: `${maxSheetHeightPx}px` } : undefined}
-        className="clipboard-panel mx-auto w-full max-w-md max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-t-[24px] border-t border-[#DFD9CA] bg-[#FFFDF7] p-4 pb-6 space-y-3"
+        className="clipboard-panel mx-auto w-full max-w-md md:max-w-lg max-h-[calc(100dvh-1rem)] md:max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-t-[24px] md:rounded-[24px] border-t md:border border-[#DFD9CA] bg-[#FFFDF7] p-4 pb-6 space-y-3"
       >
-        <div className="mx-auto h-1.5 w-10 rounded-full bg-[#E5DFD2]" />
+        <div className="mx-auto h-1.5 w-10 rounded-full bg-[#E5DFD2] md:hidden" />
 
         <div className="flex items-center justify-between border-b border-[#E5DFD2] pb-3">
           <div className="flex items-center gap-2.5 min-w-0">

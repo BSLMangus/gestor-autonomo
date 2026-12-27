@@ -17,6 +17,12 @@ export async function setupServiceWorker(): Promise<void> {
   }
 
   if (import.meta.env.DEV || import.meta.env.MODE === "capacitor") {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.allSettled(registrations.map((reg) => reg.unregister()));
+    } catch {
+      // Limpieza defensiva silenciosa en desarrollo
+    }
     return;
   }
 

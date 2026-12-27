@@ -24,7 +24,7 @@ export function GlobalBottomNav({
     <nav
       data-testid="global-bottom-nav"
       aria-label="Acciones globales"
-      className="nav-cream flex h-16 shrink-0 items-center justify-between border-t border-[#E2DDD0] bg-[#F5F1E6] px-6 pb-safe z-30"
+      className="nav-cream flex md:hidden h-16 shrink-0 items-center justify-between border-t border-[#E2DDD0] bg-[#F5F1E6] px-6 pb-safe z-30"
     >
       <button
         type="button"

@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
+import { DOCUMENT_SCANNER_UI_ENABLED } from "../../core/config/featureFlags";
 import { DocumentCategorySchema, IsoDateSchema } from "../../core/contracts/schemas";
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
@@ -57,8 +58,9 @@ function pickDocumentsViaBrowserInput(): Promise<File[] | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = "image/*,application/pdf";
+    input.accept = ".pdf,application/pdf,image/*";
     input.multiple = true;
+    input.removeAttribute("capture");
     input.style.display = "none";
 
     let settled = false;
@@ -94,6 +96,13 @@ function isPdfFile(file: File): boolean {
   return (
     file.type === "application/pdf" ||
     file.name.toLowerCase().endsWith(".pdf")
+  );
+}
+
+function isSupportedImageFile(file: File): boolean {
+  return (
+    file.type.startsWith("image/") ||
+    /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name)
   );
 }
 
@@ -152,6 +161,109 @@ export class DocumentStorageService {
     this.repo = new DocumentosRepository(executor);
   }
 
+  async ingestWebDocumentFiles(
+    picked: File[],
+    opts?: { appendTempUris?: string[] }
+  ): Promise<DocumentArchiveCaptureResult> {
+    const existingCount = opts?.appendTempUris?.length ?? 0;
+    const remainingPages = Math.max(0, MAX_DOCUMENT_PAGES - existingCount);
+    if (remainingPages <= 0) {
+      return {
+        status: "error",
+        reason: `Has alcanzado el máximo de ${MAX_DOCUMENT_PAGES} páginas por documento.`,
+      };
+    }
+
+    if (!picked || picked.length === 0) {
+      return { status: "cancelled" };
+    }
+
+    try {
+      const hasUnsupported = picked.some((f) => !isPdfFile(f) && !isSupportedImageFile(f));
+      if (hasUnsupported) {
+        return {
+          status: "error",
+          reason:
+            "Formato no compatible. Sube un archivo PDF o una imagen (JPG, PNG o WebP).",
+        };
+      }
+
+      const pdfFiles = picked.filter(isPdfFile);
+      const imageFiles = picked.filter((f) => !isPdfFile(f) && isSupportedImageFile(f));
+
+      if (existingCount > 0 && pdfFiles.length > 0) {
+        return {
+          status: "error",
+          reason:
+            "No se puede añadir un PDF a un documento de imágenes. Guarda primero o inicia uno nuevo.",
+        };
+      }
+      if (pdfFiles.length > 1 || (pdfFiles.length === 1 && imageFiles.length > 0)) {
+        return {
+          status: "error",
+          reason: "Selecciona un único archivo PDF o una o varias imágenes.",
+        };
+      }
+
+      if (pdfFiles.length === 1) {
+        const pdfFile = pdfFiles[0]!;
+        if (pdfFile.size > MAX_WEB_DOCUMENT_FILE_BYTES) {
+          return {
+            status: "error",
+            reason: "El archivo PDF supera el límite de 25 MB.",
+          };
+        }
+        const bytes = new Uint8Array(await pdfFile.arrayBuffer());
+        const uri = await this.fileBridge.writeTempFile(bytes, "pdf");
+        return {
+          status: "ok",
+          tempUris: [uri],
+          mimeType: "application/pdf",
+          usedFallback: true,
+          suggestedFileName: pdfFile.name.replace(/\.pdf$/i, ""),
+        };
+      }
+
+      const selectedImages = imageFiles.slice(0, remainingPages);
+      if (selectedImages.length === 0) {
+        return {
+          status: "error",
+          reason: "No se seleccionaron imágenes o PDFs válidos.",
+        };
+      }
+
+      const writtenTempUris: string[] = [];
+      try {
+        for (const file of selectedImages) {
+          if (file.size > MAX_WEB_DOCUMENT_FILE_BYTES) {
+            throw new Error(`La imagen «${file.name}» supera el límite de 25 MB.`);
+          }
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const ext = file.type.includes("png") || file.name.toLowerCase().endsWith(".png")
+            ? "png"
+            : "jpg";
+          const uri = await this.fileBridge.writeTempFile(bytes, ext);
+          writtenTempUris.push(uri);
+        }
+      } catch (err) {
+        await this.fileBridge.deleteTempMediaBatch(writtenTempUris).catch(() => undefined);
+        throw err;
+      }
+
+      return {
+        status: "ok",
+        tempUris: writtenTempUris,
+        mimeType: "image/jpeg",
+        usedFallback: true,
+      };
+    } catch (err) {
+      return {
+        status: "error",
+        reason: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
   async captureForDocumentArchive(opts?: {
     preselectedCategory?: DocumentCategory | null;
     appendTempUris?: string[];
@@ -166,81 +278,13 @@ export class DocumentStorageService {
       };
     }
 
-    if (!Capacitor.isNativePlatform()) {
+    if (!DOCUMENT_SCANNER_UI_ENABLED || !Capacitor.isNativePlatform()) {
       try {
         const picked = await pickDocumentsViaBrowserInput();
         if (!picked || picked.length === 0) {
           return { status: "cancelled" };
         }
-
-        const pdfFiles = picked.filter(isPdfFile);
-        const imageFiles = picked.filter((f) => !isPdfFile(f));
-
-        if (existingCount > 0 && pdfFiles.length > 0) {
-          return {
-            status: "error",
-            reason:
-              "No se puede añadir un PDF a un escaneo de imágenes. Guarda primero o inicia uno nuevo.",
-          };
-        }
-        if (pdfFiles.length > 1 || (pdfFiles.length === 1 && imageFiles.length > 0)) {
-          return {
-            status: "error",
-            reason: "Selecciona un único archivo PDF o una o varias imágenes.",
-          };
-        }
-
-        if (pdfFiles.length === 1) {
-          const pdfFile = pdfFiles[0]!;
-          if (pdfFile.size > MAX_WEB_DOCUMENT_FILE_BYTES) {
-            return {
-              status: "error",
-              reason: "El archivo PDF supera el límite de 25 MB.",
-            };
-          }
-          const bytes = new Uint8Array(await pdfFile.arrayBuffer());
-          const uri = await this.fileBridge.writeTempFile(bytes, "pdf");
-          return {
-            status: "ok",
-            tempUris: [uri],
-            mimeType: "application/pdf",
-            usedFallback: true,
-            suggestedFileName: pdfFile.name.replace(/\.pdf$/i, ""),
-          };
-        }
-
-        const selectedImages = imageFiles.slice(0, remainingPages);
-        if (selectedImages.length === 0) {
-          return {
-            status: "error",
-            reason: "No se seleccionaron imágenes o PDFs válidos.",
-          };
-        }
-
-        const writtenTempUris: string[] = [];
-        try {
-          for (const file of selectedImages) {
-            if (file.size > MAX_WEB_DOCUMENT_FILE_BYTES) {
-              throw new Error(`La imagen «${file.name}» supera el límite de 25 MB.`);
-            }
-            const bytes = new Uint8Array(await file.arrayBuffer());
-            const ext = file.type.includes("png") || file.name.toLowerCase().endsWith(".png")
-              ? "png"
-              : "jpg";
-            const uri = await this.fileBridge.writeTempFile(bytes, ext);
-            writtenTempUris.push(uri);
-          }
-        } catch (err) {
-          await this.fileBridge.deleteTempMediaBatch(writtenTempUris).catch(() => undefined);
-          throw err;
-        }
-
-        return {
-          status: "ok",
-          tempUris: writtenTempUris,
-          mimeType: "image/jpeg",
-          usedFallback: true,
-        };
+        return this.ingestWebDocumentFiles(picked, { appendTempUris: opts?.appendTempUris });
       } catch (err) {
         return {
           status: "error",

@@ -7,6 +7,7 @@ import {
   patchWorkScheduleDefaultsByVoice,
   type CatalogItemFormState,
 } from "../../agent/voiceFormPatcher";
+import { DOCUMENT_SCANNER_UI_ENABLED } from "../../core/config/featureFlags";
 import { TEXT_LIMITS } from "../../core/contracts/textLimits";
 import type {
   BillingMode,
@@ -864,7 +865,10 @@ export function PricingCatalogPanel({
               className="hidden"
             />
           </label>
-          {Capacitor.isNativePlatform() && documentScannerService && fileBridge && (
+          {DOCUMENT_SCANNER_UI_ENABLED &&
+            Capacitor.isNativePlatform() &&
+            documentScannerService &&
+            fileBridge && (
             <button
               type="button"
               data-testid="pricing-scan-document-btn"

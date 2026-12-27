@@ -81,12 +81,17 @@ test.describe("Actas de Puesta en Marcha — Flujo completo offline móvil, modo
     await page.getByTestId("onboarding-finish-btn").click();
     await expect(page.getByTestId("home-hub-view")).toBeVisible({ timeout: 15_000 });
 
-    // 2. Navegar a Actas técnicas y crear primera acta (ACT-YYYY-001)
+    // 2. Navegar a Documentos -> Actas técnicas (ya no existe como ítem suelto en el drawer)
     await page.getByTestId("open-threads-drawer-btn").click();
     await expect(page.getByTestId("app-navigation-drawer")).toBeVisible();
-    await page.getByTestId("drawer-nav-actas").click();
+    await expect(page.getByTestId("drawer-nav-actas")).toHaveCount(0);
+    await expect(page.getByTestId("drawer-nav-quotes")).toHaveCount(0);
+    await page.getByTestId("drawer-nav-documents").click();
 
-    await expect(page.getByTestId("actas-view")).toBeVisible();
+    await expect(page.getByTestId("documents-page")).toBeVisible();
+    await page.getByTestId("documents-folder-card-actas_tecnicas").click();
+
+    await expect(page.getByTestId("documents-folder-page-actas_tecnicas")).toBeVisible();
     await checkNoHorizontalOverflow(page);
 
     await page.getByTestId("actas-new-btn").click();
@@ -178,7 +183,7 @@ test.describe("Actas de Puesta en Marcha — Flujo completo offline móvil, modo
     await expect(page.getByTestId("acta-client-name-input")).toHaveValue("Laura Torres Ruiz");
 
     await page.getByTestId("acta-back-btn").click();
-    await expect(page.getByTestId("actas-view")).toBeVisible();
+    await expect(page.getByTestId("documents-folder-page-actas_tecnicas")).toBeVisible();
     const firstActaCard = page.locator('[data-testid^="acta-list-item-"]', { hasText: "001" }).first();
     await expect(firstActaCard).toBeVisible();
     await expect(firstActaCard).toContainText("Firmada");
@@ -192,7 +197,7 @@ test.describe("Actas de Puesta en Marcha — Flujo completo offline móvil, modo
     await expect(page.getByTestId("document-preview-modal")).toBeHidden();
     await expect(page.getByTestId("acta-editor-view")).toBeVisible();
     await page.getByTestId("acta-back-btn").click();
-    await expect(page.getByTestId("actas-view")).toBeVisible();
+    await expect(page.getByTestId("documents-folder-page-actas_tecnicas")).toBeVisible();
 
     // Crear 2ª acta y verificar que la ficha y firma habituales ya vienen cargadas sin banner
     await page.getByTestId("actas-new-btn").click();

@@ -1,0 +1,236 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 6
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 4,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 15.731,
+        "selector": "#badge-1 > div:nth-of-type(1) > span:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 641.22,
+          "top": 1394.97,
+          "right": 816.38,
+          "bottom": 1429.97,
+          "width": 175.16,
+          "height": 35
+        },
+        "containerSelector": "#badge-2 > div:nth-of-type(1) > span:nth-of-type(2)",
+        "text": "Hucha Fiscal",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/demo.html",
+        "bbox": {
+          "x": 641.22,
+          "y": 1394.97,
+          "width": 175.16,
+          "height": 35
+        },
+        "firstSeen": 15.731,
+        "lastSeen": 15.731,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 15.731,
+        "selector": "#badge-1 > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 557.69,
+          "top": 1426.29,
+          "right": 876.89,
+          "bottom": 1463.29,
+          "width": 319.2,
+          "height": 37
+        },
+        "containerSelector": "#badge-2 > div:nth-of-type(2)",
+        "text": "Base + IVA en local",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/demo.html",
+        "bbox": {
+          "x": 557.69,
+          "y": 1426.29,
+          "width": 319.2,
+          "height": 37
+        },
+        "firstSeen": 15.731,
+        "lastSeen": 15.731,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 25.045,
+        "selector": "#badge-3 > div:nth-of-type(1) > span:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 621.34,
+          "top": 1392.71,
+          "right": 836.23,
+          "bottom": 1427.71,
+          "width": 214.89,
+          "height": 35
+        },
+        "containerSelector": "#badge-4 > div:nth-of-type(1) > span:nth-of-type(2)",
+        "text": "Agenda de obra",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/demo.html",
+        "bbox": {
+          "x": 621.34,
+          "y": 1392.71,
+          "width": 214.89,
+          "height": 35
+        },
+        "firstSeen": 25.045,
+        "lastSeen": 25.045,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25.045
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 25.045,
+        "selector": "#badge-3 > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 557.69,
+          "top": 1424.02,
+          "right": 876.89,
+          "bottom": 1461.02,
+          "width": 319.2,
+          "height": 37
+        },
+        "containerSelector": "#badge-4 > div:nth-of-type(2)",
+        "text": "Horas y nota rápida",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/demo.html",
+        "bbox": {
+          "x": 557.69,
+          "y": 1424.02,
+          "width": 319.2,
+          "height": 37
+        },
+        "firstSeen": 25.045,
+        "lastSeen": 25.045,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25.045
+        ]
+      }
+    ],
+    "duration": 37.05,
+    "samples": [
+      2.058,
+      6.175,
+      10.292,
+      14.408,
+      18.525,
+      22.642,
+      26.758,
+      30.875,
+      34.992,
+      37.017
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 4,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 8,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      2.058,
+      10.292,
+      18.525,
+      26.758,
+      34.992
+    ],
+    "checked": 39,
+    "passed": 39
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 297
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
