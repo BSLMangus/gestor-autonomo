@@ -276,7 +276,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "node",
-      exclude: ["node_modules/**", "dist/**", "tests/e2e/**"],
+      exclude: ["node_modules/**", "dist/**", "tests/e2e/**", ".agents/**"],
     },
   };
 });
