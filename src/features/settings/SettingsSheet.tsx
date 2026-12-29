@@ -27,6 +27,7 @@ import type { DocumentScannerService } from "../../core/hardware/documentScanner
 import type { VoiceInputAdapter } from "../../core/hardware/voiceAdapter";
 import { BACK_PRIORITY } from "../../core/navigation/routes";
 import type { OcrPort } from "../../core/ports/mediaPorts";
+import { ConfirmDeleteDialog } from "../../ui/ConfirmDeleteDialog";
 import { useZoomTextEditor } from "../../ui/zoomTextEditorContext";
 import { ZoomableTextField } from "../../ui/ZoomableTextField";
 import {
@@ -149,6 +150,12 @@ export function SettingsSheet({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const importFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [confirmStartCleanOpen, setConfirmStartCleanOpen] = useState(false);
+  const [startCleanDialogError, setStartCleanDialogError] = useState<string | null>(null);
+  const [pendingImportFile, setPendingImportFile] = useState<File | null>(null);
+  const [importDialogError, setImportDialogError] = useState<string | null>(null);
 
   const updater = useRef<ApkUpdaterService>(apkUpdaterService ?? new ApkUpdaterService()).current;
   const offlineVoice = useOfflineVoice();
@@ -480,10 +487,21 @@ export function SettingsSheet({
     }
   };
 
+  const handleCancelImportDialog = () => {
+    if (busy) return;
+    setPendingImportFile(null);
+    setImportDialogError(null);
+    if (importFileInputRef.current) {
+      importFileInputRef.current.value = "";
+    }
+  };
+
   const handleImportBackup = async (file: File) => {
+    if (busy) return;
     setErrorMsg(null);
     setStatusMsg(null);
     setBackupFeedback(null);
+    setImportDialogError(null);
     setBusy(true);
     try {
       const raw = await file.text();
@@ -493,12 +511,17 @@ export function SettingsSheet({
       );
       await loadSettings();
       await onDataRebuilt({ resetRoute: true });
+      setPendingImportFile(null);
+      if (importFileInputRef.current) {
+        importFileInputRef.current.value = "";
+      }
       const msg = `Copia restaurada: ${res.restoredCounts.jobs ?? 0} obras, ${res.restoredCounts.invoices ?? 0} facturas.`;
       setStatusMsg(msg);
       setBackupFeedback({ kind: "success", text: msg });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setErrorMsg(msg);
+      setImportDialogError(msg);
       setBackupFeedback({ kind: "error", text: msg });
     } finally {
       setBusy(false);
@@ -506,8 +529,10 @@ export function SettingsSheet({
   };
 
   const handleStartClean = async () => {
+    if (busy) return;
     setErrorMsg(null);
     setStatusMsg(null);
+    setStartCleanDialogError(null);
     setBusy(true);
     try {
       await new ResetService(executor).startFromScratch({ PRE: 0, ANT: 0, FAC: 0, OBR: 0, ACT: 0 });
@@ -515,9 +540,12 @@ export function SettingsSheet({
       await offlineVoice.clearAllNotes().catch(() => undefined);
       await loadSettings();
       await onDataRebuilt({ resetRoute: true });
+      setConfirmStartCleanOpen(false);
       setStatusMsg("Base de datos reiniciada en limpio con contadores a 0.");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorMsg(msg);
+      setStartCleanDialogError(msg);
     } finally {
       setBusy(false);
     }
@@ -1033,14 +1061,19 @@ export function SettingsSheet({
           <label className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] font-bold text-[#2C2621]">
             Importar copia
             <input
+              ref={importFileInputRef}
               type="file"
+              data-testid="import-backup-input"
               accept="application/json,.json"
               className="hidden"
               disabled={busy}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
-                if (file) void handleImportBackup(file);
+                if (file) {
+                  setImportDialogError(null);
+                  setPendingImportFile(file);
+                }
               }}
             />
           </label>
@@ -1205,7 +1238,10 @@ export function SettingsSheet({
             type="button"
             data-testid="start-clean-btn"
             disabled={busy}
-            onClick={() => void handleStartClean()}
+            onClick={() => {
+              setStartCleanDialogError(null);
+              setConfirmStartCleanOpen(true);
+            }}
             className="min-h-[44px] max-h-[48px] w-full rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8] font-bold text-[#5A121C] cursor-pointer"
           >
             Empezar en limpio
@@ -1485,6 +1521,45 @@ export function SettingsSheet({
           </div>
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        open={confirmStartCleanOpen}
+        title="¿Empezar en limpio y borrar todos los datos?"
+        description="Se eliminarán permanentemente todos tus clientes, obras, presupuestos, facturas, tickets, actas, documentos adjuntos y notas de voz locales, y los contadores volverán a 0. Esta acción no se puede deshacer."
+        warningNote="Si quieres conservar tu contabilidad actual, pulsa Cancelar y exporta primero una copia de seguridad."
+        confirmLabel="Sí, empezar en limpio"
+        errorMsg={startCleanDialogError}
+        busy={busy}
+        dialogTestId="settings-start-clean-confirm-dialog"
+        confirmTestId="settings-start-clean-confirm-btn"
+        cancelTestId="settings-start-clean-cancel-btn"
+        registerBackHandler={registerBackHandler}
+        onCancel={() => {
+          if (!busy) {
+            setConfirmStartCleanOpen(false);
+            setStartCleanDialogError(null);
+          }
+        }}
+        onConfirm={handleStartClean}
+      />
+
+      <ConfirmDeleteDialog
+        open={pendingImportFile !== null}
+        title="¿Restaurar copia y sobrescribir los datos actuales?"
+        description={`Vas a importar "${pendingImportFile?.name ?? "copia.json"}". Todos tus clientes, obras, presupuestos, facturas, tickets, actas y agenda actuales serán reemplazados por el contenido de esta copia.`}
+        warningNote="Esta acción sobrescribe tu base de datos actual y no se puede deshacer. Si la copia está cifrada, asegúrate de haber escrito su contraseña antes de confirmar."
+        confirmLabel="Sí, restaurar copia"
+        errorMsg={importDialogError}
+        busy={busy}
+        dialogTestId="settings-import-backup-confirm-dialog"
+        confirmTestId="settings-import-backup-confirm-btn"
+        cancelTestId="settings-import-backup-cancel-btn"
+        registerBackHandler={registerBackHandler}
+        onCancel={handleCancelImportDialog}
+        onConfirm={() => {
+          if (pendingImportFile) return handleImportBackup(pendingImportFile);
+        }}
+      />
 
       <div className="pt-2 pb-4 text-center">
         <button
