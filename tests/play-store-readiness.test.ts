@@ -17,7 +17,7 @@ import { AiReportsRepository } from "../src/core/db/repositories/aiReportsRepo";
 import { AuthRepository } from "../src/core/db/repositories/authRepo";
 import { ClientsRepository } from "../src/core/db/repositories/clientsRepo";
 import { initializeSchema } from "../src/core/db/sqliteExecutor";
-import { PaywallScreen } from "../src/features/billing/PaywallScreen";
+import { PaywallScreen, runPaywallAccountDeletion } from "../src/features/billing/PaywallScreen";
 import { SettingsSheet } from "../src/features/settings/SettingsSheet";
 import { OfflineVoiceProvider } from "../src/features/voice/offlineVoiceContext";
 import { ZoomTextEditorProvider } from "../src/ui/ZoomTextEditorProvider";
@@ -315,5 +315,119 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     });
     expect(webSettingsExternalHtml).toContain("su tienda original");
     expect(webSettingsExternalHtml.toLowerCase()).not.toContain("google play");
+  });
+
+  it("PaywallScreen expone acceso directo a eliminar cuenta en Android y Web manteniendo aislamiento de textos", () => {
+    const noopService = new SubscriptionService({
+      nativeDriver: createFakeDriver("native"),
+      webDriver: createFakeDriver("web"),
+    });
+    const onDeleteAccount = vi.fn(async () => undefined);
+
+    // 1) Android nativo: botón visible, Google Play presente, cero menciones a Stripe
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
+
+    const nativeHtml = renderToStaticMarkup(
+      createElement(PaywallScreen, {
+        account: sampleAccount,
+        subscriptionService: noopService,
+        onSubscribed: () => undefined,
+        onLogout: async () => undefined,
+        onDeleteAccount,
+      })
+    );
+    expect(nativeHtml).toContain('data-testid="paywall-delete-account-btn"');
+    expect(nativeHtml).toContain("Eliminar cuenta");
+    expect(nativeHtml).toContain("Google Play");
+    expect(nativeHtml.toLowerCase()).not.toContain("stripe");
+
+    // 2) Web: botón visible, cero menciones a Google Play
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(false);
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("web");
+
+    const webHtml = renderToStaticMarkup(
+      createElement(PaywallScreen, {
+        account: sampleAccount,
+        subscriptionService: noopService,
+        onSubscribed: () => undefined,
+        onLogout: async () => undefined,
+        onDeleteAccount,
+      })
+    );
+    expect(webHtml).toContain('data-testid="paywall-delete-account-btn"');
+    expect(webHtml).toContain("Eliminar cuenta");
+    expect(webHtml.toLowerCase()).not.toContain("google play");
+
+    // 3) Sin prop onDeleteAccount: no renderiza el botón (compatibilidad retroactiva)
+    const withoutDeleteHtml = renderToStaticMarkup(
+      createElement(PaywallScreen, {
+        account: sampleAccount,
+        subscriptionService: noopService,
+        onSubscribed: () => undefined,
+        onLogout: async () => undefined,
+      })
+    );
+    expect(withoutDeleteHtml).not.toContain('data-testid="paywall-delete-account-btn"');
+  });
+
+  it("runPaywallAccountDeletion ejecuta el borrado real y gestiona REAUTH_REQUIRED sin romper el paywall", async () => {
+    const deleteOk = vi.fn(async () => undefined);
+
+    const resEmptyPwd = await runPaywallAccountDeletion(deleteOk, {
+      password: "   ",
+      wipeLocalBusinessData: false,
+    });
+    expect(resEmptyPwd).toEqual({ status: "deleted" });
+    expect(deleteOk).toHaveBeenNthCalledWith(1, {
+      password: undefined,
+      wipeLocalBusinessData: false,
+    });
+
+    const resWithPwd = await runPaywallAccountDeletion(deleteOk, {
+      password: "  MiClave2026  ",
+      wipeLocalBusinessData: true,
+    });
+    expect(resWithPwd).toEqual({ status: "deleted" });
+    expect(deleteOk).toHaveBeenNthCalledWith(2, {
+      password: "MiClave2026",
+      wipeLocalBusinessData: true,
+    });
+
+    const deleteReauth = vi.fn(async () => {
+      throw new Error(
+        "REAUTH_REQUIRED: Por seguridad, introduce tu contraseña actual para confirmar la eliminación de la cuenta."
+      );
+    });
+    const resReauth = await runPaywallAccountDeletion(deleteReauth, {
+      password: "",
+      wipeLocalBusinessData: false,
+    });
+    expect(resReauth).toEqual({
+      status: "reauth_required",
+      errorMessage:
+        "Por seguridad, introduce tu contraseña actual para confirmar la eliminación de la cuenta.",
+    });
+
+    const deleteErr = vi.fn(async () => {
+      throw new Error("Sin conexión a internet.");
+    });
+    const resErr = await runPaywallAccountDeletion(deleteErr, {
+      password: "",
+      wipeLocalBusinessData: false,
+    });
+    expect(resErr).toEqual({
+      status: "error",
+      errorMessage: "Sin conexión a internet.",
+    });
+  });
+
+  it("App conecta PaywallScreen con handleDeleteAccount y registerBackHandler sin abrir otras vistas", () => {
+    const appSource = fs.readFileSync(path.resolve(process.cwd(), "src/App.tsx"), "utf8");
+    const paywallMatch = appSource.match(/<PaywallScreen[\s\S]*?\/>/);
+    expect(paywallMatch).not.toBeNull();
+    const paywallBlock = paywallMatch![0];
+    expect(paywallBlock).toContain("onDeleteAccount={handleDeleteAccount}");
+    expect(paywallBlock).toContain("registerBackHandler={registerBackHandler}");
   });
 });

@@ -2092,6 +2092,8 @@ export function App({ runtime }: { runtime: AppRuntime }) {
               setSubscriptionStatus(nextStatus);
             }}
             onLogout={handleLogout}
+            onDeleteAccount={handleDeleteAccount}
+            registerBackHandler={registerBackHandler}
           />
         );
       }

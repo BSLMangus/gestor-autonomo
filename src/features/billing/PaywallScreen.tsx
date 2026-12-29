@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
-import { CheckCircle2, FileSignature, LogOut, RefreshCw, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CheckCircle2, FileSignature, LogOut, RefreshCw, ShieldCheck, Sparkles, Trash2, WifiOff } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { isFirebaseAuthConfigured } from "../../core/auth/firebaseAuthService";
 import {
   getRevenueCatConfig,
   isUserCancelledError,
@@ -10,12 +11,48 @@ import {
   type SubscriptionStatus,
 } from "../../core/billing/subscriptionService";
 import type { LocalAccountRecord } from "../../core/contracts/types";
+import { BACK_PRIORITY } from "../../core/navigation/routes";
+
+export interface PaywallDeleteAccountInput {
+  password?: string;
+  wipeLocalBusinessData: boolean;
+}
+
+export type PaywallAccountDeletionResult =
+  | { status: "deleted" }
+  | { status: "reauth_required"; errorMessage: string }
+  | { status: "error"; errorMessage: string };
+
+// eslint-disable-next-line react-refresh/only-export-components
+export async function runPaywallAccountDeletion(
+  onDeleteAccount: (input: PaywallDeleteAccountInput) => Promise<void>,
+  input: { password: string; wipeLocalBusinessData: boolean }
+): Promise<PaywallAccountDeletionResult> {
+  try {
+    await onDeleteAccount({
+      password: input.password.trim() || undefined,
+      wipeLocalBusinessData: input.wipeLocalBusinessData,
+    });
+    return { status: "deleted" };
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : String(err);
+    if (raw.startsWith("REAUTH_REQUIRED:")) {
+      return {
+        status: "reauth_required",
+        errorMessage: raw.replace(/^REAUTH_REQUIRED:\s*/i, ""),
+      };
+    }
+    return { status: "error", errorMessage: raw };
+  }
+}
 
 interface PaywallScreenProps {
   account: LocalAccountRecord;
   subscriptionService: SubscriptionService;
   onSubscribed: (status: SubscriptionStatus) => void;
   onLogout: () => Promise<void>;
+  onDeleteAccount?: (input: PaywallDeleteAccountInput) => Promise<void>;
+  registerBackHandler?: (priority: number, handler: () => boolean) => () => void;
 }
 
 export function PaywallScreen({
@@ -23,6 +60,8 @@ export function PaywallScreen({
   subscriptionService,
   onSubscribed,
   onLogout,
+  onDeleteAccount,
+  registerBackHandler,
 }: PaywallScreenProps) {
   const [options, setOptions] = useState<PaywallOfferOption[]>([]);
   const [selectedId, setSelectedId] = useState<"annual" | "monthly">("annual");
@@ -30,10 +69,18 @@ export function PaywallScreen({
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [deleteAccountPassword, setDeleteAccountPassword] = useState("");
+  const [wipeLocalOnAccountDelete, setWipeLocalOnAccountDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
+  const [requireReauthPassword, setRequireReauthPassword] = useState(false);
 
   const cfg = getRevenueCatConfig();
+  const firebaseEnabled = isFirebaseAuthConfigured();
   const isNative = Capacitor.isNativePlatform();
   const appUserId = account.firebase_uid || account.id;
+  const actionsDisabled = busy || deletingAccount;
 
   useEffect(() => {
     let active = true;
@@ -51,10 +98,62 @@ export function PaywallScreen({
     };
   }, [subscriptionService]);
 
+  useEffect(() => {
+    if (!showDeleteAccountModal || !registerBackHandler) return;
+    return registerBackHandler(BACK_PRIORITY.MODAL_SECONDARY, () => {
+      if (deletingAccount) return true;
+      setShowDeleteAccountModal(false);
+      return true;
+    });
+  }, [showDeleteAccountModal, deletingAccount, registerBackHandler]);
+
+  useEffect(() => {
+    if (!showDeleteAccountModal || typeof window === "undefined") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !deletingAccount) {
+        setShowDeleteAccountModal(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showDeleteAccountModal, deletingAccount]);
+
+  const handleOpenDeleteAccountModal = () => {
+    if (!onDeleteAccount || actionsDisabled) return;
+    setDeleteAccountPassword("");
+    setWipeLocalOnAccountDelete(false);
+    setDeleteAccountError(null);
+    setRequireReauthPassword(false);
+    setShowDeleteAccountModal(true);
+  };
+
+  const handleConfirmDeleteAccount = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!onDeleteAccount || deletingAccount) return;
+    setDeleteAccountError(null);
+    setDeletingAccount(true);
+    try {
+      const result = await runPaywallAccountDeletion(onDeleteAccount, {
+        password: deleteAccountPassword,
+        wipeLocalBusinessData: wipeLocalOnAccountDelete,
+      });
+      if (result.status === "deleted") {
+        setShowDeleteAccountModal(false);
+      } else if (result.status === "reauth_required") {
+        setRequireReauthPassword(true);
+        setDeleteAccountError(result.errorMessage);
+      } else {
+        setDeleteAccountError(result.errorMessage);
+      }
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   const selectedOption = options.find((o) => o.id === selectedId) ?? options[0] ?? null;
 
   const handleStartTrialOrSubscribe = async () => {
-    if (!selectedOption || busy) return;
+    if (!selectedOption || actionsDisabled) return;
     setErrorMsg(null);
     setInfoMsg(null);
     setBusy(true);
@@ -84,7 +183,7 @@ export function PaywallScreen({
   };
 
   const handleRestore = async () => {
-    if (busy) return;
+    if (actionsDisabled) return;
     setErrorMsg(null);
     setInfoMsg(null);
     setBusy(true);
@@ -128,9 +227,9 @@ export function PaywallScreen({
           <button
             type="button"
             data-testid="paywall-logout-btn"
-            disabled={busy}
+            disabled={actionsDisabled}
             onClick={() => void onLogout()}
-            className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 text-[11px] font-semibold text-[#2C2621] cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-2.5 text-[11px] font-semibold text-[#2C2621] cursor-pointer disabled:opacity-50"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             Salir
@@ -191,7 +290,7 @@ export function PaywallScreen({
                   key={opt.id}
                   type="button"
                   data-testid={`paywall-plan-${opt.id}`}
-                  disabled={busy}
+                  disabled={actionsDisabled}
                   onClick={() => setSelectedId(opt.id)}
                   className={`w-full rounded-2xl border p-3.5 text-left transition-colors cursor-pointer ${
                     selected
@@ -235,7 +334,7 @@ export function PaywallScreen({
         <button
           type="button"
           data-testid="paywall-subscribe-btn"
-          disabled={busy || loadingOffers || !selectedOption}
+          disabled={actionsDisabled || loadingOffers || !selectedOption}
           onClick={() => void handleStartTrialOrSubscribe()}
           className="min-h-[50px] w-full rounded-2xl bg-[#D04B00] hover:bg-[#EA580C] text-[14px] font-bold text-[#FFFDF9] shadow-sm disabled:opacity-50 cursor-pointer transition-colors"
         >
@@ -247,7 +346,7 @@ export function PaywallScreen({
         <button
           type="button"
           data-testid="paywall-restore-btn"
-          disabled={busy}
+          disabled={actionsDisabled}
           onClick={() => void handleRestore()}
           className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] text-xs font-semibold text-[#2C2621] cursor-pointer disabled:opacity-50"
         >
@@ -302,7 +401,107 @@ export function PaywallScreen({
             </a>
           </p>
         )}
+
+        {onDeleteAccount && (
+          <div className="pt-1 border-t border-[#E5DFD2]">
+            <button
+              type="button"
+              data-testid="paywall-delete-account-btn"
+              disabled={actionsDisabled}
+              onClick={handleOpenDeleteAccountModal}
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-[#991B1B] hover:bg-[#FAD2D8]/50 cursor-pointer disabled:opacity-50 transition-colors"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Eliminar cuenta
+            </button>
+          </div>
+        )}
       </div>
+
+      {showDeleteAccountModal && (
+        <div
+          data-testid="paywall-delete-account-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="paywall-delete-account-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C2621]/55 p-4"
+        >
+          <form
+            onSubmit={(e) => void handleConfirmDeleteAccount(e)}
+            className="clipboard-panel w-full max-w-sm rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-3"
+          >
+            <h3 id="paywall-delete-account-title" className="text-sm font-bold text-[#5A121C]">
+              Eliminar cuenta permanentemente
+            </h3>
+            <p className="text-xs leading-relaxed text-[#6B6860]">
+              Esta acción eliminará permanentemente tu cuenta de acceso ({account.email}) sin activar ninguna suscripción. Si necesitas usar la aplicación más adelante, tendrás que crear una cuenta nueva.
+            </p>
+            <label className="flex items-start gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-xs text-[#2C2621] cursor-pointer">
+              <input
+                type="checkbox"
+                disabled={deletingAccount}
+                checked={wipeLocalOnAccountDelete}
+                onChange={(e) => setWipeLocalOnAccountDelete(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                Eliminar también todos mis datos locales de este dispositivo (obras, clientes, facturas y actas).
+              </span>
+            </label>
+            {(requireReauthPassword || firebaseEnabled) && (
+              <div>
+                <label
+                  htmlFor="paywall-delete-account-password"
+                  className="block text-[11px] font-semibold text-[#6B6860] mb-1"
+                >
+                  {requireReauthPassword
+                    ? "Contraseña actual (obligatoria para confirmar) *"
+                    : "Contraseña actual (si se solicita reautenticación)"}
+                </label>
+                <input
+                  id="paywall-delete-account-password"
+                  data-testid="paywall-delete-account-password-input"
+                  type="password"
+                  autoComplete="current-password"
+                  required={requireReauthPassword}
+                  disabled={deletingAccount}
+                  value={deleteAccountPassword}
+                  onChange={(e) => setDeleteAccountPassword(e.target.value)}
+                  placeholder="Tu contraseña"
+                  className="min-h-[44px] w-full rounded-xl border border-[#E5DFD2] bg-[#FFFDF7] px-3 text-xs text-[#2C2621] focus:border-[#EA580C] focus:outline-none"
+                />
+              </div>
+            )}
+            {deleteAccountError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8] p-2.5 text-[11px] font-semibold text-[#5A121C]"
+              >
+                {deleteAccountError}
+              </div>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                data-testid="paywall-cancel-delete-account-btn"
+                disabled={deletingAccount}
+                onClick={() => setShowDeleteAccountModal(false)}
+                className="min-h-[44px] flex-1 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] text-xs font-bold text-[#2C2621] cursor-pointer disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                data-testid="paywall-confirm-delete-account-btn"
+                disabled={deletingAccount}
+                className="min-h-[44px] flex-1 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+              >
+                {deletingAccount ? "Eliminando..." : "Eliminar cuenta"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
