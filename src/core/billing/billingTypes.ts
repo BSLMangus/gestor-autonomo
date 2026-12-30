@@ -9,6 +9,21 @@ export const LAUNCH_OFFER_PRICING = {
   trialDays: 7,
 } as const;
 
+export function normalizeEuroPriceLabelEs(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return raw;
+
+  const prefixMatch = /^€\s*(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})(\s*\/.+)?$/.exec(trimmed);
+  const suffixMatch = /^(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})\s*€(\s*\/.+)?$/.exec(trimmed);
+  const match = prefixMatch ?? suffixMatch;
+  if (!match || !match[1] || !match[2]) return raw;
+
+  const integerPart = match[1].replace(/,/g, ".");
+  const decimalPart = match[2];
+  const periodSuffix = match[3] ? match[3].trim() : "";
+  return `${integerPart},${decimalPart} €${periodSuffix}`;
+}
+
 export interface SubscriptionStatus {
   isActive: boolean;
   isTrial: boolean;

@@ -12,6 +12,7 @@ import {
 import {
   BillingUserCancelledError,
   isUserCancelledError,
+  normalizeEuroPriceLabelEs,
   type RevenueCatConfig,
   type SubscriptionStatus,
 } from "../src/core/billing/billingTypes";
@@ -274,6 +275,78 @@ describe("RevenueCat Web Billing driver, caché offline, CSP Web y guarda Sandbo
     expect(options[0]?.trialDays).toBe(14);
     expect(options[1]?.priceLabel).toBe("6,99 €/mes");
     expect(options[1]?.trialDays).toBe(7);
+  });
+
+  it("normaliza a formato es-ES los precios EUR devueltos por RevenueCat y deja intactas otras monedas", async () => {
+    const createOfferingsWithPrices = (annualPrice: string, monthlyPrice: string): WebBillingOfferingsLike => {
+      const annualPkg = {
+        identifier: "$rc_annual",
+        packageType: "$rc_annual",
+        product: {
+          identifier: "web_annual_pro",
+          price: { formattedPrice: annualPrice },
+          defaultSubscriptionOption: { trial: { periodDuration: "P7D" } },
+        },
+      };
+      const monthlyPkg = {
+        identifier: "$rc_monthly",
+        packageType: "$rc_monthly",
+        product: {
+          identifier: "web_monthly_pro",
+          price: { formattedPrice: monthlyPrice },
+          defaultSubscriptionOption: { trial: { periodDuration: "P7D" } },
+        },
+      };
+      const offering = {
+        identifier: "default",
+        annual: annualPkg,
+        monthly: monthlyPkg,
+        availablePackages: [annualPkg, monthlyPkg],
+      };
+      return {
+        all: { default: offering },
+        current: offering,
+      };
+    };
+
+    const getOfferings = vi
+      .fn()
+      .mockResolvedValueOnce(createOfferingsWithPrices("€59.99", "€7.99"))
+      .mockResolvedValueOnce(createOfferingsWithPrices("€ 59.99/año", "59.99 €/mes"))
+      .mockResolvedValueOnce(createOfferingsWithPrices("$59.99", "$7.99"));
+
+    const { sdk } = createMockSdk({ getOfferings });
+    const driver = new WebBillingDriver({
+      loadSdk: async () => sdk,
+      getConfig: () => createConfig(),
+      isNative: () => false,
+      isOnline: () => true,
+      storage: createMemoryStorage(),
+    });
+
+    await driver.syncForUser("fb_uid_locale", { isFirebaseSession: true });
+
+    const englishEur = await driver.getPaywallOptions();
+    expect(englishEur[0]?.priceLabel).toBe("59,99 €/año");
+    expect(englishEur[1]?.priceLabel).toBe("7,99 €/mes");
+
+    const spacedAndSuffixEur = await driver.getPaywallOptions();
+    expect(spacedAndSuffixEur[0]?.priceLabel).toBe("59,99 €/año");
+    expect(spacedAndSuffixEur[1]?.priceLabel).toBe("59,99 €/mes");
+
+    const nonEur = await driver.getPaywallOptions();
+    expect(nonEur[0]?.priceLabel).toBe("$59.99/año");
+    expect(nonEur[1]?.priceLabel).toBe("$7.99/mes");
+
+    // Aserciones directas sobre el helper puro
+    expect(normalizeEuroPriceLabelEs("€59.99")).toBe("59,99 €");
+    expect(normalizeEuroPriceLabelEs("€59.99/año")).toBe("59,99 €/año");
+    expect(normalizeEuroPriceLabelEs("€ 7.99/mes")).toBe("7,99 €/mes");
+    expect(normalizeEuroPriceLabelEs("59.99 €/año")).toBe("59,99 €/año");
+    expect(normalizeEuroPriceLabelEs("€1,299.99/año")).toBe("1.299,99 €/año");
+    expect(normalizeEuroPriceLabelEs("49,99 €/año")).toBe("49,99 €/año");
+    expect(normalizeEuroPriceLabelEs("6,99 €/mes")).toBe("6,99 €/mes");
+    expect(normalizeEuroPriceLabelEs("$7.99/mes")).toBe("$7.99/mes");
   });
 
   it("compra con email e idioma español y traduce UserCancelledError sin falsos errores", async () => {

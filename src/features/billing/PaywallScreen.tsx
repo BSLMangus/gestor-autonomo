@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { CheckCircle2, FileSignature, LogOut, RefreshCw, ShieldCheck, Sparkles, Trash2, WifiOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { isFirebaseAuthConfigured } from "../../core/auth/firebaseAuthService";
+import { normalizeEuroPriceLabelEs } from "../../core/billing/billingTypes";
 import {
   getRevenueCatConfig,
   isUserCancelledError,
@@ -49,6 +50,7 @@ export async function runPaywallAccountDeletion(
 interface PaywallScreenProps {
   account: LocalAccountRecord;
   subscriptionService: SubscriptionService;
+  initialOptions?: PaywallOfferOption[];
   onSubscribed: (status: SubscriptionStatus) => void;
   onLogout: () => Promise<void>;
   onDeleteAccount?: (input: PaywallDeleteAccountInput) => Promise<void>;
@@ -58,14 +60,15 @@ interface PaywallScreenProps {
 export function PaywallScreen({
   account,
   subscriptionService,
+  initialOptions,
   onSubscribed,
   onLogout,
   onDeleteAccount,
   registerBackHandler,
 }: PaywallScreenProps) {
-  const [options, setOptions] = useState<PaywallOfferOption[]>([]);
+  const [options, setOptions] = useState<PaywallOfferOption[]>(initialOptions ?? []);
   const [selectedId, setSelectedId] = useState<"annual" | "monthly">("annual");
-  const [loadingOffers, setLoadingOffers] = useState(true);
+  const [loadingOffers, setLoadingOffers] = useState(!(initialOptions && initialOptions.length > 0));
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -151,6 +154,9 @@ export function PaywallScreen({
   };
 
   const selectedOption = options.find((o) => o.id === selectedId) ?? options[0] ?? null;
+  const selectedPriceLabel = normalizeEuroPriceLabelEs(
+    selectedOption?.priceLabel ?? LAUNCH_OFFER_PRICING.annualPriceLabel
+  );
 
   const handleStartTrialOrSubscribe = async () => {
     if (!selectedOption || actionsDisabled) return;
@@ -309,14 +315,14 @@ export function PaywallScreen({
                       <span className="text-xs font-bold text-[#2C2621]">{opt.title}</span>
                     </div>
                     {opt.badge && (
-                      <span className="rounded-full bg-[#D04B00] px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[#D04B00] px-2 py-0.5 text-[10px] font-bold text-white">
                         {opt.badge}
                       </span>
                     )}
                   </div>
                   <div className="mt-1.5 pl-6 flex items-baseline justify-between gap-2">
                     <span className="text-base font-extrabold text-[#2C2621]">
-                      {opt.priceLabel}
+                      {normalizeEuroPriceLabelEs(opt.priceLabel)}
                     </span>
                     <span className="text-[11px] font-medium text-[#6B6860] line-through">
                       {opt.id === "annual"
@@ -359,7 +365,7 @@ export function PaywallScreen({
         {isNative ? (
           <p className="text-[10px] leading-relaxed text-[#6B6860] text-center">
             Comienza con {selectedOption?.trialDays ?? LAUNCH_OFFER_PRICING.trialDays} días de prueba gratuita. Al finalizar, se cobrará{" "}
-            {selectedOption?.priceLabel ?? LAUNCH_OFFER_PRICING.annualPriceLabel} (IVA incluido) en tu cuenta de Google Play, renovándose automáticamente salvo cancelación al menos 24 h antes. Si mantienes tu suscripción activa, conservarás el precio de lanzamiento de por vida. Cancela en 1 toque desde Ajustes o Google Play.{" "}
+            {selectedPriceLabel} (IVA incluido) en tu cuenta de Google Play, renovándose automáticamente salvo cancelación al menos 24 h antes. Si mantienes tu suscripción activa, conservarás el precio de lanzamiento de por vida. Cancela en 1 toque desde Ajustes o Google Play.{" "}
             <a
               href={cfg.termsUrl}
               target="_blank"
@@ -381,7 +387,7 @@ export function PaywallScreen({
         ) : (
           <p className="text-[10px] leading-relaxed text-[#6B6860] text-center">
             Comienza con {selectedOption?.trialDays ?? LAUNCH_OFFER_PRICING.trialDays} días de prueba gratuita. Al finalizar, se cobrará{" "}
-            {selectedOption?.priceLabel ?? LAUNCH_OFFER_PRICING.annualPriceLabel} (IVA incluido), renovándose automáticamente salvo cancelación previa. Si mantienes tu suscripción activa, conservarás el precio de lanzamiento de por vida. Gestiona o cancela en cualquier momento desde Ajustes.{" "}
+            {selectedPriceLabel} (IVA incluido), renovándose automáticamente salvo cancelación previa. Si mantienes tu suscripción activa, conservarás el precio de lanzamiento de por vida. Gestiona o cancela en cualquier momento desde Ajustes.{" "}
             <a
               href={cfg.termsUrl}
               target="_blank"

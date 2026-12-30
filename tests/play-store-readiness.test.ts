@@ -18,6 +18,7 @@ import { AuthRepository } from "../src/core/db/repositories/authRepo";
 import { ClientsRepository } from "../src/core/db/repositories/clientsRepo";
 import { SettingsRepository } from "../src/core/db/repositories/settingsRepo";
 import { initializeSchema } from "../src/core/db/sqliteExecutor";
+import { AuthScreen } from "../src/features/auth/AuthScreen";
 import { PaywallScreen, runPaywallAccountDeletion } from "../src/features/billing/PaywallScreen";
 import { SettingsSheet } from "../src/features/settings/SettingsSheet";
 import { OfflineVoiceProvider } from "../src/features/voice/offlineVoiceContext";
@@ -455,5 +456,67 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     const paywallBlock = paywallMatch![0];
     expect(paywallBlock).toContain("onDeleteAccount={handleDeleteAccount}");
     expect(paywallBlock).toContain("registerBackHandler={registerBackHandler}");
+  });
+
+  it("PaywallScreen evita salto de línea en el badge de ahorro y normaliza precios EUR a es-ES", () => {
+    const noopService = new SubscriptionService({
+      nativeDriver: createFakeDriver("native"),
+      webDriver: createFakeDriver("web"),
+    });
+    const initialOptions = [
+      {
+        id: "annual" as const,
+        sku: "gestor_autonomo_anual",
+        title: "Plan Anual · Oferta de Lanzamiento",
+        priceLabel: "€59.99/año",
+        subtitle: "~5,00 €/mes · 7 días gratis · Precio fijo de por vida",
+        badge: "Ahorra 37 %",
+        trialDays: 7,
+        rcPackage: null,
+      },
+      {
+        id: "monthly" as const,
+        sku: "gestor_autonomo_mensual",
+        title: "Plan Mensual · Oferta de Lanzamiento",
+        priceLabel: "€7.99/mes",
+        subtitle: "7 días gratis · Cancela cuando quieras",
+        trialDays: 7,
+        rcPackage: null,
+      },
+    ];
+
+    for (const platform of ["android", "web"] as const) {
+      vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(platform === "android");
+      vi.spyOn(Capacitor, "getPlatform").mockReturnValue(platform);
+
+      const html = renderToStaticMarkup(
+        createElement(PaywallScreen, {
+          account: sampleAccount,
+          subscriptionService: noopService,
+          initialOptions,
+          onSubscribed: () => undefined,
+          onLogout: async () => undefined,
+        } as never)
+      );
+
+      expect(html).toMatch(
+        /<span[^>]*class="[^"]*\bshrink-0\b[^"]*\bwhitespace-nowrap\b[^"]*"[^>]*>Ahorra 37 %<\/span>/
+      );
+      expect(html).toContain("59,99 €/año");
+      expect(html).toContain("7,99 €/mes");
+      expect(html).not.toContain("€59.99");
+      expect(html).not.toContain("€7.99");
+    }
+  });
+
+  it("AuthScreen mantiene el encabezado semántico h1 de Gestor Autónomo", () => {
+    const html = renderToStaticMarkup(
+      createElement(AuthScreen, {
+        executor,
+        hasExistingAccounts: false,
+        onAuthenticated: async () => undefined,
+      })
+    );
+    expect(html).toMatch(/<h1[^>]*>Gestor Autónomo<\/h1>/);
   });
 });

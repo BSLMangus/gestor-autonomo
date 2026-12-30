@@ -11,6 +11,7 @@ import {
   createUnconfiguredStatus,
   getRevenueCatConfig,
   LAUNCH_OFFER_PRICING,
+  normalizeEuroPriceLabelEs,
   type BillingDriver,
   type BillingPurchaseOptions,
   type BillingSyncOptions,
@@ -143,8 +144,8 @@ function formatRecurringPriceLabel(
 ): string {
   const cleaned = rawFormatted?.trim();
   if (!cleaned) return fallback;
-  if (cleaned.includes("/")) return cleaned;
-  return `${cleaned}${suffix}`;
+  if (cleaned.includes("/")) return normalizeEuroPriceLabelEs(cleaned);
+  return normalizeEuroPriceLabelEs(`${cleaned}${suffix}`);
 }
 
 function getPackageProduct(pkg: WebBillingPackageLike | null): WebBillingProductLike | undefined {
