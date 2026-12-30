@@ -83,9 +83,13 @@ export function isNativeOfflineCacheValid(
   nowMs = Date.now()
 ): boolean {
   if (!cached || !cached.isActive) return false;
-  return (
-    cached.expirationDateMs === null || nowMs <= cached.expirationDateMs + NATIVE_OFFLINE_GRACE_MS
-  );
+  if (!Number.isFinite(nowMs) || !Number.isFinite(cached.lastSyncedAtMs)) return false;
+  if (cached.lastSyncedAtMs > nowMs) return false;
+  if (cached.expirationDateMs === null) {
+    return nowMs <= cached.lastSyncedAtMs + NATIVE_OFFLINE_GRACE_MS;
+  }
+  if (!Number.isFinite(cached.expirationDateMs)) return false;
+  return nowMs <= cached.expirationDateMs + NATIVE_OFFLINE_GRACE_MS;
 }
 
 /**
@@ -101,7 +105,13 @@ export function isWebOfflineCacheValid(
   nowMs = Date.now()
 ): boolean {
   if (!cached || !cached.isActive) return false;
-  if (!Number.isFinite(cached.lastSyncedAtMs)) return false;
+  if (
+    !Number.isFinite(nowMs) ||
+    !Number.isFinite(cached.lastSyncedAtMs) ||
+    cached.lastSyncedAtMs > nowMs
+  ) {
+    return false;
+  }
 
   const syncDeadlineMs = cached.lastSyncedAtMs + WEB_OFFLINE_GRACE_MS;
   const effectiveDeadlineMs =

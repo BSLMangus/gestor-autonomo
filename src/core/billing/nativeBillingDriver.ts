@@ -91,23 +91,25 @@ export class NativeBillingDriver implements BillingDriver {
       writeCachedStatus(appUserId, status);
       return status;
     } catch {
+      const nowMs = Date.now();
       const cached = readCachedStatus(appUserId);
-      if (isNativeOfflineCacheValid(cached, Date.now())) {
+      if (isNativeOfflineCacheValid(cached, nowMs)) {
         return { ...cached!, source: "offline_cache" };
       }
-      return (
-        cached ?? {
-          isActive: false,
-          isTrial: false,
-          isPromotional: false,
-          willRenew: false,
-          productIdentifier: null,
-          expirationDateMs: null,
-          managementUrl: null,
-          source: "offline_cache",
-          lastSyncedAtMs: Date.now(),
-        }
-      );
+      if (cached && !cached.isActive) {
+        return { ...cached, source: "offline_cache" };
+      }
+      return {
+        isActive: false,
+        isTrial: false,
+        isPromotional: false,
+        willRenew: false,
+        productIdentifier: null,
+        expirationDateMs: null,
+        managementUrl: null,
+        source: "offline_cache",
+        lastSyncedAtMs: nowMs,
+      };
     }
   }
 
