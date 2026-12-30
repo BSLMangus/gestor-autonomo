@@ -8,7 +8,7 @@ import type {
 import { CatalogRepository } from "../../core/db/repositories/catalogRepo";
 import { TracesRepository } from "../../core/db/repositories/tracesRepo";
 import { formatCentsEs } from "../../core/fiscal/fiscalEngine";
-import { runOnDeviceEvalsSuite } from "./evalRunnerClient";
+import { EVALS_RUNNER_ENABLED, runOnDeviceEvalsSuite } from "@eval-runner-client";
 
 interface InspectorViewProps {
   executor: SqliteExecutor;
@@ -291,69 +291,71 @@ export function InspectorView({ executor, refreshTick = 0 }: InspectorViewProps)
       </section>
 
       {/* Comprobación rápida de funcionamiento */}
-      <section className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-bold text-[#2C2621]">
-              Comprobación del asistente
-            </h3>
-            <p className="text-[11px] text-[#6B6860]">
-              Verifica automáticamente que los cálculos de IVA, búsquedas y presupuestos funcionan bien.
-            </p>
-          </div>
-          <button
-            type="button"
-            data-testid="run-evals-btn"
-            disabled={evalRunning}
-            onClick={() => void handleRunEvals()}
-            className="min-h-10 shrink-0 rounded-xl bg-[#4B7094] hover:bg-[#3F5F7E] px-3 font-bold text-[#FFFDF9] disabled:opacity-50 cursor-pointer transition-colors"
-          >
-            {evalRunning ? "Comprobando..." : "Comprobar ahora"}
-          </button>
-        </div>
-
-        {evalError && (
-          <div role="alert" className="rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8] p-2 text-[#5A121C]">
-            {evalError}
-          </div>
-        )}
-
-        {evalReport && (
-          <div data-testid="eval-report-panel" className="space-y-2 pt-1">
-            <div className="flex items-center justify-between rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-2 font-bold">
-              <span data-testid="eval-summary-score" className="font-mono tabular-nums">
-                {evalReport.passed} / {evalReport.total_cases} PASS ({evalReport.duration_ms} ms)
-              </span>
-              <span className="text-[#14532D]">Todo comprobado</span>
+      {EVALS_RUNNER_ENABLED && (
+        <section className="paper-sheet rounded-2xl border border-[#E5DFD2] bg-[#FFFDF7] p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#2C2621]">
+                Comprobación del asistente
+              </h3>
+              <p className="text-[11px] text-[#6B6860]">
+                Verifica automáticamente que los cálculos de IVA, búsquedas y presupuestos funcionan bien.
+              </p>
             </div>
+            <button
+              type="button"
+              data-testid="run-evals-btn"
+              disabled={evalRunning}
+              onClick={() => void handleRunEvals()}
+              className="min-h-10 shrink-0 rounded-xl bg-[#4B7094] hover:bg-[#3F5F7E] px-3 font-bold text-[#FFFDF9] disabled:opacity-50 cursor-pointer transition-colors"
+            >
+              {evalRunning ? "Comprobando..." : "Comprobar ahora"}
+            </button>
+          </div>
 
-            <div className="space-y-1">
-              {evalReport.results.map((r) => (
-                <div
-                  key={r.id}
-                  data-testid={`eval-case-${r.id}`}
-                  className={`flex items-start justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
-                    r.passed
-                      ? "border-[#1E8E5A]/30 bg-[#D4EDDA]/60"
-                      : "border-[#DC2626]/30 bg-[#FAD2D8]"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-[#2C2621]">{r.details}</div>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      r.passed ? "bg-[#1E8E5A] text-[#FFFDF9]" : "bg-[#DC2626] text-[#FFFDF9]"
+          {evalError && (
+            <div role="alert" className="rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8] p-2 text-[#5A121C]">
+              {evalError}
+            </div>
+          )}
+
+          {evalReport && (
+            <div data-testid="eval-report-panel" className="space-y-2 pt-1">
+              <div className="flex items-center justify-between rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] px-3 py-2 font-bold">
+                <span data-testid="eval-summary-score" className="font-mono tabular-nums">
+                  {evalReport.passed} / {evalReport.total_cases} PASS ({evalReport.duration_ms} ms)
+                </span>
+                <span className="text-[#14532D]">Todo comprobado</span>
+              </div>
+
+              <div className="space-y-1">
+                {evalReport.results.map((r) => (
+                  <div
+                    key={r.id}
+                    data-testid={`eval-case-${r.id}`}
+                    className={`flex items-start justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
+                      r.passed
+                        ? "border-[#1E8E5A]/30 bg-[#D4EDDA]/60"
+                        : "border-[#DC2626]/30 bg-[#FAD2D8]"
                     }`}
                   >
-                    {r.passed ? "OK" : "Revisar"}
-                  </span>
-                </div>
-              ))}
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#2C2621]">{r.details}</div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        r.passed ? "bg-[#1E8E5A] text-[#FFFDF9]" : "bg-[#DC2626] text-[#FFFDF9]"
+                      }`}
+                    >
+                      {r.passed ? "OK" : "Revisar"}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
     </div>
   );
 }

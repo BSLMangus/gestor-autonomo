@@ -27,6 +27,12 @@ const webBillingDriverPath = fileURLToPath(
 const noopWebBillingDriverPath = fileURLToPath(
   new URL("./src/core/billing/noopWebBillingDriver.ts", import.meta.url)
 );
+const evalRunnerClientPath = fileURLToPath(
+  new URL("./src/features/inspector/evalRunnerClient.ts", import.meta.url)
+);
+const noopEvalRunnerClientPath = fileURLToPath(
+  new URL("./src/features/inspector/noopEvalRunnerClient.ts", import.meta.url)
+);
 
 function injectWebVoiceCspForPwa() {
   return {
@@ -109,11 +115,15 @@ function stripPwaManifestForCapacitor() {
       if (fs.existsSync(whisperDir)) {
         fs.rmSync(whisperDir, { recursive: true, force: true });
       }
+      const mediapipeDir = path.join(distDir, "assets", "mediapipe");
+      if (fs.existsSync(mediapipeDir)) {
+        fs.rmSync(mediapipeDir, { recursive: true, force: true });
+      }
     },
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const isCapacitor = mode === "capacitor" || process.env.CAPACITOR_BUILD === "true";
   const isTest = mode === "test" || process.env.VITEST === "true";
   const loadedViteEnv = isTest ? {} : loadEnv(mode, process.cwd(), "VITE_");
@@ -123,6 +133,7 @@ export default defineConfig(({ mode }) => {
     ""
   ).trim();
   const useNoopWebBilling = isCapacitor || (!isTest && !effectiveWebBillingKey);
+  const useNoopEvalRunner = command === "build" && !isTest;
 
   return {
     plugins: [
@@ -237,6 +248,7 @@ export default defineConfig(({ mode }) => {
           : {}),
         "@web-whisper-engine": isCapacitor ? noopWhisperEnginePath : webWhisperEnginePath,
         "@web-billing-driver": useNoopWebBilling ? noopWebBillingDriverPath : webBillingDriverPath,
+        "@eval-runner-client": useNoopEvalRunner ? noopEvalRunnerClientPath : evalRunnerClientPath,
       } as Record<string, string>,
     },
     worker: {

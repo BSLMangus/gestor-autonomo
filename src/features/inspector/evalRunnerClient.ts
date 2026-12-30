@@ -1,5 +1,7 @@
 import type { EvalSuiteReport } from "../../core/contracts/types";
 
+export const EVALS_RUNNER_ENABLED = true;
+
 export function runOnDeviceEvalsSuite(): Promise<EvalSuiteReport> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("../../workers/evals.worker.ts", import.meta.url), {

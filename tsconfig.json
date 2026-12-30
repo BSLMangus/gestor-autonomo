@@ -14,7 +14,8 @@
     "types": ["vite/client", "node"],
     "paths": {
       "@web-whisper-engine": ["./src/features/voice/webWhisperEngine.ts"],
-      "@web-billing-driver": ["./src/core/billing/webBillingDriver.ts"]
+      "@web-billing-driver": ["./src/core/billing/webBillingDriver.ts"],
+      "@eval-runner-client": ["./src/features/inspector/evalRunnerClient.ts"]
     }
   },
   "include": ["src", "tests", "vite.config.ts", "playwright.config.ts"]
