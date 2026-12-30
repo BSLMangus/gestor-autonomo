@@ -216,7 +216,11 @@ test.describe("ObraLocal AI — Auth Local, Onboarding 2 Paneles, Presupuestos S
     await expect(page.getByTestId("generative-widget-overlay")).toBeHidden();
 
     // 8. Abrir factura ANT-2026-001 vinculada -> abre In-App Preview -> "Gestionar / Cobro" -> InvoiceDetailView con todos los datos (incluido IBAN)
-    const linkedInvoiceCard = page.locator('[data-testid^="quote-detail-invoice-"]').first();
+    const linkedInvoiceCard = page
+      .locator('[data-testid^="quote-detail-invoice-"]:not([data-testid="quote-detail-invoice-btn"])', {
+        hasText: "ANT-2026-001",
+      })
+      .first();
     await expect(linkedInvoiceCard).toBeVisible();
     await linkedInvoiceCard.click();
     await expect(page.getByTestId("document-preview-modal")).toBeVisible({ timeout: 15_000 });
