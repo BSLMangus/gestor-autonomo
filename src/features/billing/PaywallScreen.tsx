@@ -26,12 +26,12 @@ export type PaywallAccountDeletionResult =
 // eslint-disable-next-line react-refresh/only-export-components
 export async function runPaywallAccountDeletion(
   onDeleteAccount: (input: PaywallDeleteAccountInput) => Promise<void>,
-  input: { password: string; wipeLocalBusinessData: boolean }
+  input: { password: string; wipeLocalBusinessData?: boolean }
 ): Promise<PaywallAccountDeletionResult> {
   try {
     await onDeleteAccount({
       password: input.password.trim() || undefined,
-      wipeLocalBusinessData: input.wipeLocalBusinessData,
+      wipeLocalBusinessData: true,
     });
     return { status: "deleted" };
   } catch (err) {
@@ -71,7 +71,7 @@ export function PaywallScreen({
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
   const [deleteAccountPassword, setDeleteAccountPassword] = useState("");
-  const [wipeLocalOnAccountDelete, setWipeLocalOnAccountDelete] = useState(false);
+  const [wipeLocalOnAccountDelete, setWipeLocalOnAccountDelete] = useState(true);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
   const [requireReauthPassword, setRequireReauthPassword] = useState(false);
@@ -121,7 +121,7 @@ export function PaywallScreen({
   const handleOpenDeleteAccountModal = () => {
     if (!onDeleteAccount || actionsDisabled) return;
     setDeleteAccountPassword("");
-    setWipeLocalOnAccountDelete(false);
+    setWipeLocalOnAccountDelete(true);
     setDeleteAccountError(null);
     setRequireReauthPassword(false);
     setShowDeleteAccountModal(true);
@@ -135,7 +135,7 @@ export function PaywallScreen({
     try {
       const result = await runPaywallAccountDeletion(onDeleteAccount, {
         password: deleteAccountPassword,
-        wipeLocalBusinessData: wipeLocalOnAccountDelete,
+        wipeLocalBusinessData: true,
       });
       if (result.status === "deleted") {
         setShowDeleteAccountModal(false);
@@ -436,16 +436,16 @@ export function PaywallScreen({
             <p className="text-xs leading-relaxed text-[#6B6860]">
               Esta acción eliminará permanentemente tu cuenta de acceso ({account.email}) sin activar ninguna suscripción. Si necesitas usar la aplicación más adelante, tendrás que crear una cuenta nueva.
             </p>
-            <label className="flex items-start gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-xs text-[#2C2621] cursor-pointer">
+            <label className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8]/50 p-2.5 text-xs text-[#5A121C]">
               <input
                 type="checkbox"
-                disabled={deletingAccount}
                 checked={wipeLocalOnAccountDelete}
-                onChange={(e) => setWipeLocalOnAccountDelete(e.target.checked)}
+                disabled
+                readOnly
                 className="mt-0.5"
               />
               <span>
-                Eliminar también todos mis datos locales de este dispositivo (obras, clientes, facturas y actas).
+                Eliminar cuenta borra <strong>obligatoriamente</strong> todos los datos locales de este dispositivo (clientes, obras, presupuestos, facturas, tickets, actas, PDFs, documentos y notas de voz).
               </span>
             </label>
             {(requireReauthPassword || firebaseEnabled) && (

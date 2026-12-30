@@ -16,6 +16,7 @@ import { NodeBetterSqliteExecutor } from "../src/core/db/nodeSqliteExecutor";
 import { AiReportsRepository } from "../src/core/db/repositories/aiReportsRepo";
 import { AuthRepository } from "../src/core/db/repositories/authRepo";
 import { ClientsRepository } from "../src/core/db/repositories/clientsRepo";
+import { SettingsRepository } from "../src/core/db/repositories/settingsRepo";
 import { initializeSchema } from "../src/core/db/sqliteExecutor";
 import { PaywallScreen, runPaywallAccountDeletion } from "../src/features/billing/PaywallScreen";
 import { SettingsSheet } from "../src/features/settings/SettingsSheet";
@@ -86,7 +87,7 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     );
   });
 
-  it("sincroniza cuenta externa Firebase y permite borrarla con o sin borrado de datos locales", async () => {
+  it("sincroniza cuenta externa Firebase y borra obligatoriamente todos los datos locales al eliminarla", async () => {
     const synced = await authRepo.syncExternalAccount({
       firebase_uid: "fb_uid_123",
       email: "Facundo@Ejemplo.es",
@@ -106,19 +107,44 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     expect(resynced.id).toBe(synced.id);
     expect(resynced.display_name).toBe("Facundo Instalaciones");
 
+    const settingsRepo = new SettingsRepository(executor);
     await clientsRepo.create({ name: "Cliente Prueba", phone: "600000000" });
+    await aiReportsRepo.createReport({
+      thread_id: "thr_del",
+      message_id: "msg_del",
+      reason: "incorrect_or_fabricated",
+      details: "Reporte antes de borrar cuenta",
+      message_excerpt: "Extracto",
+    });
+    await settingsRepo.updateAdminLlmConfig({
+      strategy_override: "force_1b",
+      android_270m_url: "https://cdn.example.com/270m.task",
+      android_270m_companion_url: "",
+      android_1b_url: "https://cdn.example.com/1b.task",
+      android_1b_companion_url: "",
+      custom_model_uri: "",
+      max_tokens: 1024,
+      temperature_thousandths: 200,
+      topk: 16,
+    });
+    await executor.run(`UPDATE app_settings SET emitter_bank_name = 'Banco Demo' WHERE id = 1`);
 
+    // Incluso pasando wipeLocalBusinessData: false, el borrado local es obligatorio
     await authRepo.deleteAccount(synced.id, { wipeLocalBusinessData: false });
     expect(await authRepo.getActiveAccount()).toBeNull();
     expect(await authRepo.hasAnyAccount()).toBe(false);
-    expect((await clientsRepo.listPaginated()).items.length).toBe(1);
+    expect((await clientsRepo.listPaginated()).items.length).toBe(0);
+    expect((await executor.query<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM ai_content_reports`))[0]?.cnt).toBe(0);
+    expect((await executor.query<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM admin_llm_config`))[0]?.cnt).toBe(0);
+    expect((await settingsRepo.getAppSettings()).emitter_bank_name).toBe("");
 
     const second = await authRepo.syncExternalAccount({
       firebase_uid: "fb_uid_456",
       email: "otro@ejemplo.es",
       display_name: "Otro Autónomo",
     });
-    await authRepo.deleteAccount(second.id, { wipeLocalBusinessData: true });
+    await clientsRepo.create({ name: "Cliente Segundo", phone: "611111111" });
+    await authRepo.deleteAccount(second.id);
     expect(await authRepo.hasAnyAccount()).toBe(false);
     expect((await clientsRepo.listPaginated()).items.length).toBe(0);
   });
@@ -381,7 +407,7 @@ describe("Preparación Google Play Store: Auth sync/borrado, Deep Link suscripci
     expect(resEmptyPwd).toEqual({ status: "deleted" });
     expect(deleteOk).toHaveBeenNthCalledWith(1, {
       password: undefined,
-      wipeLocalBusinessData: false,
+      wipeLocalBusinessData: true,
     });
 
     const resWithPwd = await runPaywallAccountDeletion(deleteOk, {

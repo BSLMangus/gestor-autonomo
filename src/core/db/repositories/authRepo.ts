@@ -230,6 +230,10 @@ export class AuthRepository {
       `UPDATE app_settings SET active_account_id = NULL, updated_at_ms = ? WHERE id = 1`,
       [Date.now()]
     );
+    await new ResetService(this.executor).startFromScratch(
+      { PRE: 0, ANT: 0, FAC: 0, OBR: 0, ACT: 0 },
+      { includeSensitiveAdminAndReports: true }
+    );
   }
 
   async completeOnboarding(accountId: string): Promise<LocalAccountRecord> {
@@ -396,11 +400,11 @@ export class AuthRepository {
   }
 
   /**
-   * Elimina la cuenta local y opcionalmente limpia todos los datos de negocio del dispositivo.
+   * Elimina la cuenta local y borra obligatoriamente todos los datos de negocio del dispositivo.
    */
   async deleteAccount(
     accountId: string,
-    options: { wipeLocalBusinessData?: boolean } = {}
+    _options: { wipeLocalBusinessData?: boolean } = {}
   ): Promise<void> {
     await this.executor.inTransaction(async (tx) => {
       await tx.run(
@@ -410,13 +414,9 @@ export class AuthRepository {
       await tx.run(`DELETE FROM local_accounts WHERE id = ?`, [accountId]);
     });
 
-    if (options.wipeLocalBusinessData) {
-      await new ResetService(this.executor).startFromScratch({
-        PRE: 0,
-        ANT: 0,
-        FAC: 0,
-        OBR: 0,
-      });
-    }
+    await new ResetService(this.executor).startFromScratch(
+      { PRE: 0, ANT: 0, FAC: 0, OBR: 0, ACT: 0 },
+      { includeSensitiveAdminAndReports: true }
+    );
   }
 }

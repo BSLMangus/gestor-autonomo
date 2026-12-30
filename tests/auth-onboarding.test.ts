@@ -3,7 +3,10 @@ import { DemoSeeder } from "../src/agent/demoSeeder";
 import { GraphRunner } from "../src/agent/graphRunner";
 import { LocalInferenceAdapterImpl } from "../src/agent/inference/localInferenceAdapter";
 import { BackupService } from "../src/core/backup/backupService";
+import { wipeAllLocalDeviceFilesAndState } from "../src/core/backup/localWipeHelper";
 import { ResetService } from "../src/core/backup/resetService";
+import { CACHE_KEY_PREFIX } from "../src/core/billing/billingCache";
+import { AiReportsRepository } from "../src/core/db/repositories/aiReportsRepo";
 import { AuthRepository } from "../src/core/db/repositories/authRepo";
 import { SettingsRepository } from "../src/core/db/repositories/settingsRepo";
 import { TracesRepository } from "../src/core/db/repositories/tracesRepo";
@@ -12,6 +15,7 @@ import { initializeSchema } from "../src/core/db/sqliteExecutor";
 import { MemoryFileBridge } from "../src/core/files/memoryFileBridge";
 import { LocalMemoryCoordinator } from "../src/core/memory/memoryCoordinator";
 import { PdfMakeAdapter } from "../src/features/pdf/pdfMakeAdapter";
+import { OFFLINE_VOICE_NOTES_STORAGE_KEY } from "../src/features/voice/offlineVoiceQueue";
 import { MockFreezerPort, MockOcrPort, MockPdfPort } from "./mocks/ports";
 
 const TINY_PNG_DATA_URL =
@@ -132,13 +136,13 @@ describe("AuthRepository, Onboarding, Clean Boot por Defecto y IBAN/Logo en PDFs
     expect((await authRepo.getActiveAccount())?.id).toBe(created.id);
   });
 
-  it("purga datos demo legados al registrar cuenta nueva si boot_mode='demo', pero conserva datos reales en 'clean'", async () => {
+  it("purga datos demo al registrar cuenta nueva y purga todos los datos y ficheros locales al cerrar sesión", async () => {
     // Escenario 1: BD heredada con datos demo
     await resetService.restoreDemoData(new MockFreezerPort());
     expect((await executor.query<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM clients`))[0]?.cnt).toBe(4);
     expect((await settingsRepo.getAppSettings()).boot_mode).toBe("demo");
 
-    await authRepo.registerAccount({
+    const firstAccount = await authRepo.registerAccount({
       display_name: "Usuario Real",
       email: "real@reformas.es",
       password: "Password123",
@@ -149,18 +153,84 @@ describe("AuthRepository, Onboarding, Clean Boot por Defecto y IBAN/Logo en PDFs
     expect((await executor.query<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM quotes`))[0]?.cnt).toBe(0);
     expect((await settingsRepo.getAppSettings()).boot_mode).toBe("clean");
 
-    // Escenario 2: BD en modo clean con datos reales + nueva cuenta no borra datos propios
+    // Escenario 2: BD con datos reales, banco, reporte IA, config admin, ficheros y cachés locales -> logout purga todo
     await executor.run(
       `INSERT INTO clients (id, name, nif, fiscal_address, phone, email, notes, created_at_ms, updated_at_ms)
        VALUES ('cli_real_1', 'Cliente Propio', '', '', '', '', '', 1000, 1000)`
     );
+    await executor.run(
+      `UPDATE app_settings SET emitter_bank_name = 'Banco Prueba' WHERE id = 1`
+    );
+    await new AiReportsRepository(executor).createReport({
+      thread_id: "thr_priv",
+      message_id: "msg_priv",
+      reason: "incorrect_or_fabricated",
+      details: "Reporte privado de la primera cuenta",
+      message_excerpt: "Extracto privado",
+    });
+    await settingsRepo.updateAdminLlmConfig({
+      strategy_override: "force_1b",
+      android_270m_url: "https://cdn.example.com/270m.task",
+      android_270m_companion_url: "",
+      android_1b_url: "https://cdn.example.com/1b.task",
+      android_1b_companion_url: "",
+      custom_model_uri: "",
+      max_tokens: 1024,
+      temperature_thousandths: 200,
+      topk: 16,
+    });
+
+    const fileBridge = new MemoryFileBridge();
+    const bytes = new Uint8Array([1, 2, 3, 4]);
+    await fileBridge.writeDocumentBytes(bytes, "documentos/a.pdf");
+    const pdfUri = await fileBridge.savePdf(bytes, "f1.pdf");
+    const tmpTicket = await fileBridge.writeTempFile(bytes, "jpg");
+    const ticketUri = await fileBridge.commitMedia(tmpTicket, "tickets");
+    const tmpLog = await fileBridge.writeTempFile(bytes, "jpg");
+    const sitelogUri = await fileBridge.commitMedia(tmpLog, "sitelogs");
+    const tmpActa = await fileBridge.writeTempFile(bytes, "jpg");
+    const actaUri = await fileBridge.commitMedia(tmpActa, "actas");
+    await fileBridge.writeDocumentBytes(bytes, "voice_notes/v1.webm");
+    await fileBridge.writeDocumentBytes(bytes, "share_cache/1700000000000_doc.pdf");
+    const orphanTmp = await fileBridge.writeTempFile(bytes, "jpg");
+
+    const store = new Map<string, string>([
+      [OFFLINE_VOICE_NOTES_STORAGE_KEY, JSON.stringify([{ id: "vn_1" }])],
+      [`${CACHE_KEY_PREFIX}${firstAccount.id}`, JSON.stringify({ isActive: true })],
+    ]);
+    const storage = {
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    };
+
     await authRepo.logout();
+    await wipeAllLocalDeviceFilesAndState(fileBridge, {
+      appUserId: firstAccount.id,
+      storage,
+    });
+
     await authRepo.registerAccount({
       display_name: "Segundo Usuario",
       email: "socio@reformas.es",
       password: "Password123",
     });
-    expect((await executor.query<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM clients`))[0]?.cnt).toBe(1);
+
+    expect((await executor.query<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM clients`))[0]?.cnt).toBe(0);
+    expect((await executor.query<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM ai_content_reports`))[0]?.cnt).toBe(0);
+    expect((await executor.query<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM admin_llm_config`))[0]?.cnt).toBe(0);
+    expect((await settingsRepo.getAppSettings()).emitter_bank_name).toBe("");
+
+    expect(fileBridge.has("mem://documentos/a.pdf")).toBe(false);
+    expect(fileBridge.has(pdfUri)).toBe(false);
+    expect(fileBridge.has(ticketUri!)).toBe(false);
+    expect(fileBridge.has(sitelogUri!)).toBe(false);
+    expect(fileBridge.has(actaUri!)).toBe(false);
+    expect(fileBridge.has("mem://voice_notes/v1.webm")).toBe(false);
+    expect(fileBridge.has("mem://share_cache/1700000000000_doc.pdf")).toBe(false);
+    expect(fileBridge.has(orphanTmp)).toBe(false);
+    expect(store.has(OFFLINE_VOICE_NOTES_STORAGE_KEY)).toBe(false);
+    expect(store.has(`${CACHE_KEY_PREFIX}${firstAccount.id}`)).toBe(false);
   });
 
   it("persiste y respalda emitter_iban y emitter_logo_data_url preservando active_account_id y migrando BD legada", async () => {

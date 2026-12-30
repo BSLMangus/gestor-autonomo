@@ -385,7 +385,10 @@ export class ResetService {
     await freezer.freezeDemoGates();
   }
 
-  async startFromScratch(seedSequences?: Partial<Record<SeriesType, number>>): Promise<void> {
+  async startFromScratch(
+    seedSequences?: Partial<Record<SeriesType, number>>,
+    options?: { includeSensitiveAdminAndReports?: boolean }
+  ): Promise<void> {
     const now = Date.now();
     const fiscalYear = getFiscalYearFromIso(getLocalTodayIso());
 
@@ -398,12 +401,15 @@ export class ResetService {
     }
 
     await this.executor.inTransaction(async (tx) => {
-      await purgeDomainAndCheckpointsInTx(tx, this.checkpointsRepo, { includeDocumentos: true });
+      await purgeDomainAndCheckpointsInTx(tx, this.checkpointsRepo, {
+        includeDocumentos: true,
+        includeSensitiveAdminAndReports: options?.includeSensitiveAdminAndReports === true,
+      });
 
       await tx.run(
         `INSERT INTO app_settings (
           id, emitter_name, emitter_nif, emitter_fiscal_address, emitter_phone,
-          emitter_iban, emitter_logo_data_url,
+          emitter_iban, emitter_bank_name, emitter_logo_data_url,
           last_active_thread_id, pending_camera_context_json, llm_enabled, llm_model_uri,
           default_vat_rate, irpf_reserve_rate, hourly_rate_cents, boot_mode,
           default_quote_validity_days, default_payment_methods_json, default_payment_schedule_json, active_tax_models_json,
@@ -411,13 +417,14 @@ export class ResetService {
           emitter_installer_card, emitter_signature_data_url, default_acta_warranty_months,
           default_billing_mode, default_labor_submode, default_include_materials,
           updated_at_ms
-        ) VALUES (1, '', '', '', '', '', NULL, NULL, NULL, 1, NULL, 21, 20, 3800, 'clean', 30, '["transferencia"]', '[]', '["303","130","390","347","100"]', '', '', '', '', '', NULL, 24, 'solo_partidas', 'por_horas', 1, ?)
+        ) VALUES (1, '', '', '', '', '', '', NULL, NULL, NULL, 1, NULL, 21, 20, 3800, 'clean', 30, '["transferencia"]', '[]', '["303","130","390","347","100"]', '', '', '', '', '', NULL, 24, 'solo_partidas', 'por_horas', 1, ?)
         ON CONFLICT(id) DO UPDATE SET
           emitter_name = '',
           emitter_nif = '',
           emitter_fiscal_address = '',
           emitter_phone = '',
           emitter_iban = '',
+          emitter_bank_name = '',
           emitter_logo_data_url = NULL,
           last_active_thread_id = NULL,
           pending_camera_context_json = NULL,

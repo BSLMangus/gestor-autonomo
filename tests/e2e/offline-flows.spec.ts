@@ -282,6 +282,8 @@ test.describe("ObraLocal AI — Auth Local, Onboarding 2 Paneles, Presupuestos S
     await expect(page.getByTestId("settings-view")).toBeVisible();
     await expect(page.getByTestId("restore-demo-btn")).toHaveCount(0);
     await page.getByTestId("settings-logout-btn").click();
+    await expect(page.getByTestId("confirm-logout-dialog")).toBeVisible();
+    await page.getByTestId("confirm-logout-btn").click();
 
     await expect(page.getByTestId("auth-screen")).toBeVisible();
     await page.getByTestId("auth-email-input").fill("carmen@obralocal.es");
@@ -290,7 +292,7 @@ test.describe("ObraLocal AI — Auth Local, Onboarding 2 Paneles, Presupuestos S
 
     await expect(page.getByTestId("home-hub-view")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("onboarding-wizard")).toHaveCount(0);
-    await expect(page.getByTestId("home-card-quotes")).toContainText("1 total");
+    await expect(page.getByTestId("home-card-quotes")).toContainText("0 total");
 
     expect(externalRequests).toEqual([]);
     expect(pageErrors).toEqual([]);

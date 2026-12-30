@@ -6,8 +6,8 @@ import type { GraphRunner, StorageMode } from "./agent/graphRunner";
 import type { LocalInferenceAdapterImpl } from "./agent/inference/localInferenceAdapter";
 import type { SeedOverrides } from "./agent/ports";
 import { deleteFirebaseAccount, isFirebaseAuthConfigured, logoutFirebase } from "./core/auth/firebaseAuthService";
+import { wipeAllLocalDeviceFilesAndState } from "./core/backup/localWipeHelper";
 import {
-  clearCachedSubscriptionStatus,
   isSubscriptionEnforcementActive,
   SubscriptionService,
   type SubscriptionStatus,
@@ -313,6 +313,9 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   } | null>(null);
   const [deletingThread, setDeletingThread] = useState(false);
   const [deleteThreadError, setDeleteThreadError] = useState<string | null>(null);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const showCleanToast = useCallback((nextToast: ToastNotification) => {
     setToast(nextToast);
@@ -576,6 +579,8 @@ export function App({ runtime }: { runtime: AppRuntime }) {
   }, [navigate]);
 
   const handleLogout = useCallback(async () => {
+    const appUserId = activeAccount ? activeAccount.firebase_uid || activeAccount.id : null;
+    setSuperAdminUnlocked(false);
     setDrawerOpen(false);
     setVoiceOverlayOpen(false);
     setCameraChoiceOpen(false);
@@ -585,20 +590,49 @@ export function App({ runtime }: { runtime: AppRuntime }) {
     setOverlayError(null);
     setDocPreviewRequest(null);
     if (scannedDraftRef.current) {
-      void fileBridge.deleteTempMediaBatch(scannedDraftRef.current.tempUris).catch(() => undefined);
+      await fileBridge.deleteTempMediaBatch(scannedDraftRef.current.tempUris).catch(() => undefined);
     }
     setScannedDraft(null);
     setViewingDocumentId(null);
     await logoutFirebase();
     await subscriptionService.logoutUser();
     await authRepo.logout();
+    await wipeAllLocalDeviceFilesAndState(fileBridge, { appUserId });
+    setReportedMessageIds(new Set());
     selectAndSetActiveThreadId(null);
     await loadThreadsAndActive(null);
     setSubscriptionStatus(null);
     setActiveAccount(null);
     setHasExistingAccounts(await authRepo.hasAnyAccount());
     navigate({ name: "home" }, { replace: true });
-  }, [authRepo, subscriptionService, fileBridge, selectAndSetActiveThreadId, loadThreadsAndActive, navigate]);
+  }, [
+    activeAccount,
+    authRepo,
+    subscriptionService,
+    fileBridge,
+    selectAndSetActiveThreadId,
+    loadThreadsAndActive,
+    navigate,
+  ]);
+
+  const requestLogout = useCallback(async () => {
+    setLogoutError(null);
+    setConfirmLogoutOpen(true);
+  }, []);
+
+  const handleConfirmLogout = useCallback(async () => {
+    if (loggingOut) return;
+    setLogoutError(null);
+    setLoggingOut(true);
+    try {
+      await handleLogout();
+      setConfirmLogoutOpen(false);
+    } catch (err) {
+      setLogoutError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoggingOut(false);
+    }
+  }, [loggingOut, handleLogout]);
 
   const handleDeleteAccount = useCallback(
     async (input: { password?: string; wipeLocalBusinessData: boolean }) => {
@@ -607,15 +641,13 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         await deleteFirebaseAccount(input.password);
       }
       const appUserId = activeAccount.firebase_uid || activeAccount.id;
-      clearCachedSubscriptionStatus(appUserId);
+      setSuperAdminUnlocked(false);
       await subscriptionService.logoutUser();
       await authRepo.deleteAccount(activeAccount.id, {
-        wipeLocalBusinessData: input.wipeLocalBusinessData,
+        wipeLocalBusinessData: true,
       });
-      if (input.wipeLocalBusinessData) {
-        await fileBridge.deleteDocumentDirectory("documentos").catch(() => undefined);
-        await fileBridge.deleteDocumentDirectory("voice_notes").catch(() => undefined);
-      }
+      await wipeAllLocalDeviceFilesAndState(fileBridge, { appUserId });
+      setReportedMessageIds(new Set());
 
       setDrawerOpen(false);
       setVoiceOverlayOpen(false);
@@ -2075,6 +2107,29 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       );
     }
 
+    const logoutConfirmDialog = (
+      <ConfirmDeleteDialog
+        open={confirmLogoutOpen}
+        dialogTestId="confirm-logout-dialog"
+        confirmTestId="confirm-logout-btn"
+        cancelTestId="cancel-logout-btn"
+        title="¿Cerrar sesión y borrar los datos locales?"
+        description="Por seguridad, al cerrar sesión se borrarán todos los datos guardados en este dispositivo (clientes, obras, presupuestos, facturas, tickets, actas, PDFs, documentos y notas de voz) para que no queden visibles para otra cuenta."
+        warningNote="Esta aplicación guarda tu contabilidad en local. Si quieres conservarla antes de salir, pulsa Cancelar y exporta primero una copia de seguridad en Ajustes."
+        confirmLabel="Sí, cerrar sesión y borrar"
+        busy={loggingOut}
+        errorMsg={logoutError}
+        registerBackHandler={registerBackHandler}
+        onCancel={() => {
+          if (!loggingOut) {
+            setConfirmLogoutOpen(false);
+            setLogoutError(null);
+          }
+        }}
+        onConfirm={handleConfirmLogout}
+      />
+    );
+
     if (isSubscriptionEnforcementActive({ hasFirebaseUid: Boolean(activeAccount.firebase_uid?.trim()) })) {
       if (subscriptionLoading || !subscriptionStatus) {
         return (
@@ -2085,16 +2140,19 @@ export function App({ runtime }: { runtime: AppRuntime }) {
       }
       if (!subscriptionStatus.isActive) {
         return (
-          <PaywallScreen
-            account={activeAccount}
-            subscriptionService={subscriptionService}
-            onSubscribed={(nextStatus) => {
-              setSubscriptionStatus(nextStatus);
-            }}
-            onLogout={handleLogout}
-            onDeleteAccount={handleDeleteAccount}
-            registerBackHandler={registerBackHandler}
-          />
+          <>
+            <PaywallScreen
+              account={activeAccount}
+              subscriptionService={subscriptionService}
+              onSubscribed={(nextStatus) => {
+                setSubscriptionStatus(nextStatus);
+              }}
+              onLogout={requestLogout}
+              onDeleteAccount={handleDeleteAccount}
+              registerBackHandler={registerBackHandler}
+            />
+            {logoutConfirmDialog}
+          </>
         );
       }
     }
@@ -2136,7 +2194,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             activeThreadId={activeThreadId}
             activeAccount={activeAccount}
             onNavigate={(next) => navigate(next)}
-            onLogout={handleLogout}
+            onLogout={requestLogout}
             onSelectThread={handleSelectThread}
             onCreateThread={handleCreateThread}
             onRequestDeleteThread={(thr) => {
@@ -2744,7 +2802,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
               setRefreshTick((t) => t + 1);
             }}
             onReopenOnboarding={handleReopenOnboarding}
-            onLogout={handleLogout}
+            onLogout={requestLogout}
             subscriptionStatus={subscriptionStatus}
             onManageSubscription={
               Capacitor.isNativePlatform()
@@ -2777,7 +2835,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         activeAccount={activeAccount}
         onClose={() => setDrawerOpen(false)}
         onNavigate={(next) => navigate(next)}
-        onLogout={handleLogout}
+        onLogout={requestLogout}
         onSelectThread={handleSelectThread}
         onCreateThread={handleCreateThread}
         onRequestDeleteThread={(thr) => {
@@ -2878,6 +2936,8 @@ export function App({ runtime }: { runtime: AppRuntime }) {
         }}
         onConfirm={handleConfirmDeleteThread}
       />
+
+      {logoutConfirmDialog}
 
       <DocumentPreviewModal
         request={docPreviewRequest}

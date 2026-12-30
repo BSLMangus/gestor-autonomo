@@ -170,7 +170,7 @@ export function SettingsSheet({
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
   const [deleteAccountPassword, setDeleteAccountPassword] = useState("");
   const [requireReauthPassword, setRequireReauthPassword] = useState(false);
-  const [wipeLocalOnAccountDelete, setWipeLocalOnAccountDelete] = useState(false);
+  const [wipeLocalOnAccountDelete, setWipeLocalOnAccountDelete] = useState(true);
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
 
@@ -288,7 +288,7 @@ export function SettingsSheet({
     try {
       await onDeleteAccount({
         password: deleteAccountPassword.trim() || undefined,
-        wipeLocalBusinessData: wipeLocalOnAccountDelete,
+        wipeLocalBusinessData: true,
       });
       setShowDeleteAccountModal(false);
     } catch (err) {
@@ -1256,7 +1256,7 @@ export function SettingsSheet({
                 setDeleteAccountError(null);
                 setDeleteAccountPassword("");
                 setRequireReauthPassword(false);
-                setWipeLocalOnAccountDelete(false);
+                setWipeLocalOnAccountDelete(true);
                 setShowDeleteAccountModal(true);
               }}
               className="min-h-[44px] max-h-[48px] w-full rounded-xl border border-[#DC2626]/30 bg-transparent text-xs font-bold text-[#DC2626] hover:bg-[#FAD2D8]/50 cursor-pointer transition-colors"
@@ -1416,15 +1416,16 @@ export function SettingsSheet({
                 Gestionar o cancelar suscripción
               </a>
             )}
-            <label className="flex items-start gap-2 rounded-xl border border-[#E5DFD2] bg-[#F5F1E6] p-2.5 text-xs text-[#2C2621] cursor-pointer">
+            <label className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FAD2D8]/50 p-2.5 text-xs text-[#5A121C]">
               <input
                 type="checkbox"
                 checked={wipeLocalOnAccountDelete}
-                onChange={(e) => setWipeLocalOnAccountDelete(e.target.checked)}
+                disabled
+                readOnly
                 className="mt-0.5"
               />
               <span>
-                Eliminar también todos mis datos locales de este teléfono (obras, clientes, facturas y actas).
+                Eliminar cuenta borra <strong>obligatoriamente</strong> todos los datos locales de este dispositivo (clientes, obras, presupuestos, facturas, tickets, actas, PDFs, documentos y notas de voz).
               </span>
             </label>
             {(requireReauthPassword || firebaseEnabled) && (

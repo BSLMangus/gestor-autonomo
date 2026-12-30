@@ -399,6 +399,17 @@ export class NativeFileBridge implements LocalFileBridge {
     } catch {
       // ignore missing directory
     }
+    if (relativeDirPath === SHARE_CACHE_DIR) {
+      try {
+        await Filesystem.rmdir({
+          path: SHARE_CACHE_DIR,
+          directory: Directory.Cache,
+          recursive: true,
+        });
+      } catch {
+        // ignore missing cache directory
+      }
+    }
   }
 
   async resolveDocumentDisplayUrl(

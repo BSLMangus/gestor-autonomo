@@ -77,7 +77,7 @@ async function deriveAesKey(password: string, salt: Uint8Array): Promise<CryptoK
 export async function purgeDomainAndCheckpointsInTx(
   tx: Pick<SqliteExecutor, "query" | "run">,
   checkpointsRepo: CheckpointsRepository,
-  options?: { includeDocumentos?: boolean }
+  options?: { includeDocumentos?: boolean; includeSensitiveAdminAndReports?: boolean }
 ): Promise<void> {
   await tx.run(`DELETE FROM chat_messages`);
   await tx.run(`DELETE FROM chat_threads`);
@@ -102,6 +102,10 @@ export async function purgeDomainAndCheckpointsInTx(
   await tx.run(`DELETE FROM sequences`);
   if (options?.includeDocumentos) {
     await tx.run(`DELETE FROM documentos`);
+  }
+  if (options?.includeSensitiveAdminAndReports) {
+    await tx.run(`DELETE FROM ai_content_reports`);
+    await tx.run(`DELETE FROM admin_llm_config`);
   }
 }
 
