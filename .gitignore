@@ -25,5 +25,8 @@ public/assets/whisper/
 marketing/instagram_lanzamiento/.preview_dist/
 marketing/instagram_lanzamiento/.pw_profile_seed/
 marketing/instagram_lanzamiento/.phase2_tmp/
+.agents/
+skills-lock.json
+AUDITORIA_UX_MOVIL.md
 
 
